@@ -1,0 +1,13 @@
+{
+  "id": "spanish-week-1",
+  "name": "Spanish – Week 1 (placeholder)",
+  "worldId": "spanish",
+  "week": 1,
+  "promptLanguage": "es",
+  "answerLanguage": "sv",
+  "words": [
+    { "id": "w1", "prompt": "gato", "answers": ["katt"] },
+    { "id": "w2", "prompt": "casa", "answers": ["hus"] },
+    { "id": "w3", "prompt": "agua", "answers": ["vatten"] }
+  ]
+}

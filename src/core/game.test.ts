@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { addGold, applyAnswer, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord } from './game';
+import type { Level } from './types';
+
+const level: Level = {
+  id: 'l1',
+  name: 'L1',
+  worldId: 'w',
+  week: 1,
+  promptLanguage: 'en',
+  answerLanguage: 'sv',
+  words: [
+    { id: 'a', prompt: 'house', answers: ['hus'] },
+    { id: 'b', prompt: 'water', answers: ['vatten'] },
+  ],
+};
+
+describe('game', () => {
+  it('matches answers ignoring case and whitespace', () => {
+    expect(isCorrect(level.words[0]!, '  HUS ')).toBe(true);
+    expect(isCorrect(level.words[0]!, 'hu')).toBe(false);
+  });
+
+  it('continues at the first uncompleted level', () => {
+    const levels = [{ id: 'l1' }, { id: 'l2' }, { id: 'l3' }];
+    const done = (id: string) => ({ levelId: id, completed: true, masteredWordIds: [], correctCount: 0, wrongCount: 0 });
+    const p = { ...createProfile('p', 'P'), progress: { l1: done('l1') } };
+    expect(findContinueLevelId(p, levels)).toBe('l2');
+    const all = { ...p, progress: { l1: done('l1'), l2: done('l2'), l3: done('l3') } };
+    expect(findContinueLevelId(all, levels)).toBeUndefined();
+  });
+
+  it('adds gold without mutating the profile', () => {
+    const p = createProfile('p', 'P');
+    expect(addGold(p, 3).gold).toBe(3);
+    expect(p.gold).toBe(0);
+  });
+
+  it('completes a level once all words are mastered, without mutating input', () => {
+    const p0 = createProfile('p', 'P');
+    const p1 = applyAnswer(p0, level, level.words[0]!, 'hus');
+    expect(p0.progress).toEqual({});
+    expect(nextUnmasteredWord(p1, level)?.id).toBe('b');
+    const p2 = applyAnswer(p1, level, level.words[1]!, 'fel');
+    expect(p2.progress['l1']?.wrongCount).toBe(1);
+    expect(p2.progress['l1']?.completed).toBe(false);
+    const p3 = applyAnswer(p2, level, level.words[1]!, 'vatten');
+    expect(p3.progress['l1']?.completed).toBe(true);
+  });
+});

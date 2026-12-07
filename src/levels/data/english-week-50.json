@@ -1,0 +1,20 @@
+{
+  "id": "english-week-50",
+  "name": "Week 50 – Bionic Body",
+  "worldId": "english",
+  "week": 50,
+  "promptLanguage": "en",
+  "answerLanguage": "sv",
+  "words": [
+    { "id": "w1", "prompt": "everyone else", "answers": ["alla andra"] },
+    { "id": "w2", "prompt": "go ahead", "answers": ["fortsätta"] },
+    { "id": "w3", "prompt": "comfortable", "answers": ["bekväm"] },
+    { "id": "w4", "prompt": "gadget", "answers": ["pryl"] },
+    { "id": "w5", "prompt": "device", "answers": ["apparat"] },
+    { "id": "w6", "prompt": "impossible", "answers": ["omöjlig"] },
+    { "id": "w7", "prompt": "fall apart", "answers": ["falla sönder"] },
+    { "id": "w8", "prompt": "human", "answers": ["mänskliga"] },
+    { "id": "w9", "prompt": "feeling", "answers": ["känsel"] },
+    { "id": "w10", "prompt": "lean over", "answers": ["luta sig över"] }
+  ]
+}
