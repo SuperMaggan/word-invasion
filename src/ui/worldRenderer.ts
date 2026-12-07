@@ -40,7 +40,7 @@ export interface Overlay {
   battle: BattleState;
   /** What the player has typed so far; shown underneath the base. */
   typed: string;
-  gold: number;
+  gold?: number;
   /** Purchased house level (0-10). */
   houses: number;
   /** Purchased wall level (0-10). */
@@ -483,7 +483,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
   }
 }
 
-function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold: number): void {
+function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold?: number): void {
   const half = world.size / 2;
   const y = -half + 28;
   ctx.save();
@@ -497,9 +497,11 @@ function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number,
   const lives = Math.max(0, health);
   ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, maxHealth - lives)), -half + 16, y);
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ffd34d';
-  ctx.fillText(`● ${gold}`, half - 16, y);
+  if (gold !== undefined) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffd34d';
+    ctx.fillText(`● ${gold}`, half - 16, y);
+  }
   ctx.restore();
 }
 
@@ -584,6 +586,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true): vo
   if (e.type === 'scarab') drawScarab(ctx);
   else if (e.type === 'overlord') drawOverlord(ctx);
   else if (e.type === 'crawler' || e.type === 'boss') drawCrawler(ctx);
+  else if (e.type === 'missile') drawMissile(ctx);
   else drawDrone(ctx);
   ctx.restore();
   if (!decorate) {
@@ -612,6 +615,32 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true): vo
   ctx.fillStyle = '#ff5a5a';
   ctx.fillText(hearts, 0, heartsY);
   ctx.restore();
+}
+
+function drawMissile(ctx: CanvasRenderingContext2D): void {
+  // Like the enemies, drawn with the nose up (towards the base).
+  ctx.fillStyle = '#ff9a2e';
+  ctx.beginPath();
+  ctx.moveTo(-5, -14);
+  ctx.lineTo(0, -28);
+  ctx.lineTo(5, -14);
+  ctx.fill();
+  ctx.fillStyle = '#d8d8d8';
+  ctx.fillRect(-5, -14, 10, 24);
+  ctx.fillStyle = '#c0392b';
+  ctx.beginPath();
+  ctx.moveTo(-5, 10);
+  ctx.lineTo(0, 22);
+  ctx.lineTo(5, 10);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-5, -6);
+  ctx.lineTo(-12, 6);
+  ctx.lineTo(-5, 6);
+  ctx.moveTo(5, -6);
+  ctx.lineTo(12, 6);
+  ctx.lineTo(5, 6);
+  ctx.fill();
 }
 
 function drawScarab(ctx: CanvasRenderingContext2D): void {

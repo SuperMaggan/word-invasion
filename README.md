@@ -20,6 +20,24 @@ Open http://localhost:5173/. The game cannot be run by opening `index.html` dire
 | `npm run preview`   | Preview the production build |
 | `npm run typecheck` | Typecheck only               |
 | `npm test`          | Run unit tests (Vitest)      |
+| `npm run server`    | Start the multiplayer server (ws://localhost:8787) |
+
+## Multiplayer
+
+Run `npm run server` alongside `npm run dev`, then choose **Multiplayer** on the intro screen. Everyone who enters the same room name joins the same match (up to 4); the first to join is the host and picks level and difficulty. The server runs the game; clients only send typed answers. No upgrades are used, so everyone starts equal.
+
+- **Co-op** – all players defend one shared base and type against the same enemies.
+- **Versus** – everyone has their own base and enemy mobs. Now and then a word appears at the bottom of an opponent's card; type its translation to launch a missile at that base. The victim destroys the missile by typing the missile's word. Last base standing wins.
+
+The server address can be changed on the connect screen (`PORT` env var changes the server port). GitHub Pages only hosts the client, so the server must be hosted elsewhere.
+
+### Deploying the server to Fly.io
+
+1. Create the Fly app once: `fly apps create word-invasion` (the name is set in `fly.toml`).
+2. Add a repository secret `FLY_API_TOKEN` (from `fly tokens create deploy`). Pushes to `main` that touch the server then deploy via `.github/workflows/fly-deploy.yml`.
+3. Add a repository variable `SERVER_URL` (`wss://word-invasion.fly.dev`) so the GitHub Pages build defaults to that server.
+
+The server must run as a single machine because rooms live in memory.
 
 ## Gameplay
 

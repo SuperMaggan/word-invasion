@@ -1,0 +1,19 @@
+name: Deploy server to Fly.io
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'src/**', 'package*.json', 'Dockerfile', 'fly.toml']
+  workflow_dispatch:
+
+concurrency: fly-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

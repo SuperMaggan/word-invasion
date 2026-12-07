@@ -1,0 +1,20 @@
+# The Fly app name; it must be globally unique.
+app = 'word-invasion'
+primary_region = 'arn'
+
+[build]
+
+[env]
+  PORT = '8080'
+
+# Rooms live in this process's memory, so run exactly one machine and keep it up.
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = false
+  min_machines_running = 1
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

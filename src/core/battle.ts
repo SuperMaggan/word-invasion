@@ -3,7 +3,7 @@ import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
 
-export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'boss' | 'overlord';
+export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'boss' | 'overlord' | 'missile';
 
 /** The bosses: 'boss' guards difficulty 5, the unique 'overlord' difficulty 10. */
 export function isBoss(type: EnemyType): boolean {
@@ -11,22 +11,22 @@ export function isBoss(type: EnemyType): boolean {
 }
 
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 22, crawler: 14, drone: 30, boss: 8, overlord: 6 };
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 22, crawler: 14, drone: 30, boss: 8, overlord: 6, missile: 20 };
 /** Types that spawn as regular enemies; bosses are spawned separately. */
 const ENEMY_TYPES: EnemyType[] = ['scarab', 'crawler', 'drone'];
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, boss: 25, overlord: 50 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, boss: 25, overlord: 50, missile: 0 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
-export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, boss: 5, overlord: 10 };
+export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, boss: 5, overlord: 10, missile: 1 };
 
 const SPAWN_RADIUS = 470;
 const BEAM_SECONDS = 0.2;
 export const STARTING_HEALTH = 3;
 
 /** Base damage when reaching the wall; bigger, slower enemies hit harder. */
-export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, boss: 3, overlord: 3 };
+export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, boss: 3, overlord: 3, missile: 2 };
 
 /** Damage taken from an enemy after wall reduction; never below 1. */
 export function damageTaken(type: EnemyType, wallLevel: number): number {
@@ -146,7 +146,7 @@ export function stepBattle(
     bossSpawned = true;
   }
 
-  const stillToSpawn = quota - killed - enemies.filter((e) => !isBoss(e.type)).length;
+  const stillToSpawn = quota - killed - enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
   if (spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
     const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;

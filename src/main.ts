@@ -7,6 +7,7 @@ import { buyUpgrade, goldForKill, maxLives, nextUpgradeCost, UPGRADE_SECTIONS, U
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { StaticLevelProvider } from './levels/staticLevelProvider';
 import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld } from './ui/worldRenderer';
+import { showMultiplayer } from './ui/multiplayerScreens';
 
 const PLAYER_ID = 'local-player';
 const LAST_USER_KEY = 'word-invasion:last-user';
@@ -142,6 +143,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="screen intro"><h1>Word Invasion</h1>
     <button id="continue">Continue</button>
     <button id="select">Level select</button>
+    <button id="multiplayer">Multiplayer</button>
     <button id="upgrade">Upgrade <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <p id="note"></p>
   </div><div class="account"></div></div>`;
@@ -172,6 +174,20 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     root.querySelector('#note')!.textContent = list.length ? 'All levels completed!' : 'No levels available.';
   }
   root.querySelector('#select')!.addEventListener('click', () => void showWorldSelect(profile));
+  root.querySelector('#multiplayer')!.addEventListener('click', () => {
+    let current = profile;
+    showMultiplayer({
+      root,
+      levels,
+      world,
+      profile,
+      saveProfile: (p) => {
+        current = p;
+        void repo.save(p);
+      },
+      exit: () => void showIntro(current),
+    });
+  });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
 }
 
