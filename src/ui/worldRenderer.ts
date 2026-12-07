@@ -1,4 +1,4 @@
-import { EXPLOSION_SECONDS, POPUP_SECONDS, type BattleState, type Enemy } from '../core/battle';
+import { EXPLOSION_SECONDS, isBoss, POPUP_SECONDS, type BattleState, type Enemy } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { housePosition, MAX_HOUSES, type Point, type World } from '../core/world';
 
@@ -134,16 +134,112 @@ function drawRefinery(ctx: CanvasRenderingContext2D, level: number, time: number
   ctx.restore();
 }
 
-function drawHouse(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  ctx.fillStyle = '#6b4a2b';
-  ctx.fillRect(x - 11, y - 9, 22, 18);
-  ctx.fillStyle = '#b5532f';
-  ctx.beginPath();
-  ctx.moveTo(x - 14, y - 9);
-  ctx.lineTo(x, y - 20);
-  ctx.lineTo(x + 14, y - 9);
-  ctx.closePath();
-  ctx.fill();
+function drawHouse(ctx: CanvasRenderingContext2D, x: number, y: number, level = 3): void {
+  const lv = Math.max(1, Math.min(10, Math.round(level)));
+  const rect = (color: string, dx: number, dy: number, w: number, h: number) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x + dx, y + dy, w, h);
+  };
+  const tri = (color: string, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + x1, y + y1);
+    ctx.lineTo(x + x2, y + y2);
+    ctx.lineTo(x + x3, y + y3);
+    ctx.closePath();
+    ctx.fill();
+  };
+  const dome = (color: string, cx: number, cy: number, r: number) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x + cx, y + cy, r, Math.PI, 0);
+    ctx.fill();
+  };
+  const flag = (fx: number, fy: number) => {
+    rect('#3a2a18', fx, fy, 1.5, 12);
+    tri('#d33a3a', fx + 1.5, fy, fx + 9, fy + 3, fx + 1.5, fy + 6);
+  };
+
+  if (lv === 1) {
+    // Tent
+    tri('#d9bf8c', -13, 9, 0, -14, 13, 9);
+    tri('#6b4a2b', -4, 9, 0, -2, 4, 9);
+  } else if (lv === 2) {
+    // Mud hut with a thatched roof
+    rect('#a9794a', -11, -7, 22, 16);
+    rect('#d8b85a', -13, -12, 26, 6);
+    rect('#4a3220', -3, 1, 6, 8);
+  } else if (lv === 3) {
+    // Wooden house
+    rect('#6b4a2b', -11, -9, 22, 18);
+    tri('#b5532f', -14, -9, 0, -20, 14, -9);
+    rect('#3a2a18', -3, 1, 6, 8);
+  } else if (lv === 4) {
+    rect('#6b4a2b', -12, -9, 24, 18);
+    rect('#7a7068', 6, -22, 5, 10);
+    tri('#b5532f', -15, -9, 0, -21, 15, -9);
+    rect('#3a2a18', -8, 0, 6, 9);
+    rect('#f2d98a', 2, -4, 6, 6);
+  } else if (lv === 5) {
+    // Stone house
+    rect('#9a9a9a', -13, -9, 26, 18);
+    rect('#6e6e6e', 7, -23, 5, 12);
+    tri('#b5532f', -16, -9, 0, -22, 16, -9);
+    rect('#3a2a18', -8, 0, 6, 9);
+    rect('#f2d98a', 3, -4, 6, 6);
+  } else if (lv === 6) {
+    // Stone house with a tiled roof and a side wing
+    rect('#a8a8a8', -17, -3, 12, 12);
+    rect('#a8a8a8', -9, -10, 22, 19);
+    tri('#a04325', -20, -3, -11, -10, -2, -3);
+    tri('#a04325', -12, -10, 2, -23, 16, -10);
+    rect('#7a2f1a', -9, -10, 22, 2);
+    rect('#3a2a18', -2, 0, 6, 9);
+    rect('#f2d98a', 6, -5, 5, 5);
+  } else if (lv === 7) {
+    // Two floors with a balcony
+    rect('#c9b79a', -12, -18, 24, 27);
+    rect('#8a6a43', -14, -6, 28, 3);
+    tri('#8c3b22', -15, -18, 0, -30, 15, -18);
+    rect('#3a2a18', -3, 2, 6, 7);
+    rect('#f2d98a', -9, -14, 5, 5);
+    rect('#f2d98a', 4, -14, 5, 5);
+  } else if (lv === 8) {
+    // Manor with a corner tower
+    rect('#d6c7a6', -15, -10, 30, 19);
+    rect('#bfae8a', 7, -26, 10, 35);
+    dome('#2f6f8f', 12, -26, 7);
+    tri('#8c3b22', -18, -10, -4, -22, 10, -10);
+    rect('#3a2a18', -8, 0, 6, 9);
+    rect('#f2d98a', -13, -5, 4, 4);
+    rect('#f2d98a', 1, -5, 4, 4);
+    rect('#f2d98a', 10, -20, 4, 5);
+  } else if (lv === 9) {
+    // Mansion with two towers and a flag
+    rect('#e3d6b8', -17, -10, 34, 19);
+    rect('#cdbd98', -19, -24, 9, 33);
+    rect('#cdbd98', 10, -24, 9, 33);
+    tri('#2f6f8f', -21, -24, -14.5, -34, -8, -24);
+    tri('#2f6f8f', 8, -24, 14.5, -34, 21, -24);
+    tri('#8c3b22', -12, -10, 0, -20, 12, -10);
+    rect('#3a2a18', -3, 0, 6, 9);
+    rect('#f2d98a', -16, -18, 5, 5);
+    rect('#f2d98a', 11, -18, 5, 5);
+    flag(0, -32);
+  } else {
+    // Golden palace
+    rect('#f1e6c4', -20, -10, 40, 19);
+    rect('#e7d9ae', -23, -26, 10, 35);
+    rect('#e7d9ae', 13, -26, 10, 35);
+    dome('#e0b030', -18, -26, 7);
+    dome('#e0b030', 18, -26, 7);
+    dome('#f0c93c', 0, -12, 13);
+    rect('#e0b030', -20, -10, 40, 2);
+    rect('#7a2f1a', -4, -1, 8, 10);
+    rect('#f2d98a', -17, -19, 5, 5);
+    rect('#f2d98a', 12, -19, 5, 5);
+    flag(0, -36);
+  }
 }
 
 /** Draws the graphic for an upgrade at its current level (dimmed at level 0) into a small canvas. */
@@ -174,9 +270,7 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     ctx.scale(0.3, 0.3);
     drawWallRing(ctx, 120, level);
   } else if (upgradeId === 'houses') {
-    const count = Math.max(1, Math.min(3, Math.ceil(level / 4)));
-    const xs = count === 1 ? [0] : count === 2 ? [-13, 13] : [-18, 0, 18];
-    xs.forEach((x, i) => drawHouse(ctx, x, 6 + (count === 3 && i === 1 ? -4 : 0)));
+    drawHouse(ctx, 0, 8, Math.max(level, 1));
   }
 }
 
@@ -192,7 +286,7 @@ function drawHouses(ctx: CanvasRenderingContext2D, overlay: Overlay): void {
   );
   for (let i = 0; i < count; i++) {
     const { x, y } = housePosition(i);
-    drawHouse(ctx, x, y);
+    drawHouse(ctx, x, y, level);
   }
   if (byDistance.length === 0) return;
   for (let i = 0; i < count; i++) {
@@ -223,22 +317,7 @@ function drawHouses(ctx: CanvasRenderingContext2D, overlay: Overlay): void {
 
 const duneCache = new WeakMap<World, Dune[]>();
 
-/** Draws the world top-down, fitted and centred in the canvas. */
-export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: Overlay): void {
-  const dpr = window.devicePixelRatio || 1;
-  const width = Math.round(canvas.clientWidth * dpr);
-  const height = Math.round(canvas.clientHeight * dpr);
-  if (canvas.width !== width) canvas.width = width;
-  if (canvas.height !== height) canvas.height = height;
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  const scale = Math.min(width, height) / world.size;
-  ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
-
+function drawGround(ctx: CanvasRenderingContext2D, world: World): void {
   const half = world.size / 2;
   const sand = ctx.createRadialGradient(0, 0, 0, 0, 0, half * 1.4);
   sand.addColorStop(0, '#e8c987');
@@ -272,9 +351,125 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
   }
 
   ctx.restore(); // end world clip
+}
+
+function prepareCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; width: number; height: number } | null {
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.round(canvas.clientWidth * dpr);
+  const height = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  return { ctx, width, height };
+}
+
+export interface IntroScene {
+  /** Seconds since the intro screen opened. */
+  time: number;
+  houses: number;
+  wall: number;
+}
+
+const INTRO_ZOOM = 3.3;
+const INTRO_TURRET: Point = { x: -88, y: 5 };
+const INTRO_TARGET: Point = { x: 0, y: -62 };
+export const INTRO_SHOT_CYCLE = 4;
+const INTRO_SHOT_SECONDS = 0.25;
+const INTRO_MONSTERS: { type: 'crawler' | 'scarab' | 'drone'; angle: number }[] = [
+  { type: 'crawler', angle: -150 },
+  { type: 'drone', angle: -100 },
+  { type: 'scarab', angle: -35 },
+  { type: 'crawler', angle: 25 },
+  { type: 'drone', angle: 75 },
+  { type: 'scarab', angle: 125 },
+  { type: 'crawler', angle: 170 },
+];
+
+/** Draws the menu backdrop: the player's base zoomed in, its turret shooting at the title. */
+export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: IntroScene): void {
+  const prepared = prepareCanvas(canvas);
+  if (!prepared) return;
+  const { ctx, width, height } = prepared;
+  const scale = Math.min(width, height) / world.size;
+  ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
+  drawGround(ctx, world);
+
+  ctx.scale(INTRO_ZOOM, INTRO_ZOOM);
+  drawBase(ctx, { ...world, base: { ...world.base, structures: [] } }, 0, scene.wall);
+  for (let i = 0; i < Math.min(scene.houses, MAX_HOUSES); i++) {
+    const { x, y } = housePosition(i);
+    drawHouse(ctx, x, y, scene.houses);
+  }
+
+  const phase = scene.time % INTRO_SHOT_CYCLE;
+  const aim = Math.atan2(INTRO_TARGET.y - INTRO_TURRET.y, INTRO_TARGET.x - INTRO_TURRET.x);
+  // Scans back and forth, then settles on the title just before firing.
+  const sway = Math.sin(scene.time * 1.3) * 0.35 * Math.max(0, 1 - phase / (INTRO_SHOT_CYCLE - 0.5));
+  drawParticleTurret(ctx, INTRO_TURRET, aim + sway);
+  if (phase < INTRO_SHOT_SECONDS) {
+    const alpha = 1 - phase / INTRO_SHOT_SECONDS;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(INTRO_TURRET.x + Math.cos(aim) * 14, INTRO_TURRET.y + Math.sin(aim) * 14);
+    ctx.lineTo(INTRO_TARGET.x, INTRO_TARGET.y);
+    ctx.strokeStyle = 'rgba(60, 200, 255, 0.6)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = '#e8fdff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Monsters pace outside the wall, lunging at it. Drawn at normal scale, not zoomed.
+  ctx.scale(1 / INTRO_ZOOM, 1 / INTRO_ZOOM);
+  const wallOuter = (126 + scene.wall * 2.4) * INTRO_ZOOM;
+  INTRO_MONSTERS.forEach((m, i) => {
+    const lunge = Math.abs(Math.sin(scene.time * 1.4 + i * 1.7)) * 28;
+    const r = wallOuter + 38 - lunge;
+    const a = (m.angle * Math.PI) / 180;
+    drawEnemy(
+      ctx,
+      { id: i, type: m.type, word: { id: '', prompt: '', answers: [] }, pos: { x: Math.cos(a) * r, y: Math.sin(a) * r }, lives: 1, maxLives: 1 },
+      false,
+    );
+  });
+
+  // A boss lurks at the edge of the screen, only partly in view.
+  const lurkers: { type: 'boss' | 'overlord'; angle: number; sway: number; r: number }[] = [
+    { type: 'boss', angle: 62, sway: 0, r: 590 },
+    { type: 'overlord', angle: -128, sway: 2, r: 660 },
+  ];
+  for (const l of lurkers) {
+    const a = (l.angle * Math.PI) / 180;
+    const r = Math.max(wallOuter + 110, l.r) + Math.sin(scene.time * 0.8 + l.sway) * 8;
+    drawEnemy(
+      ctx,
+      { id: 99, type: l.type, word: { id: '', prompt: '', answers: [] }, pos: { x: Math.cos(a) * r, y: Math.sin(a) * r }, lives: 1, maxLives: 1 },
+      false,
+    );
+  }
+}
+
+/** Draws the world top-down, fitted and centred in the canvas. */
+export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: Overlay): void {
+  const prepared = prepareCanvas(canvas);
+  if (!prepared) return;
+  const { ctx, width, height } = prepared;
+
+  const scale = Math.min(width, height) / world.size;
+  ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
+  drawGround(ctx, world);
 
   const angle = overlay?.battle.turretAngle ?? -Math.PI / 2;
-  drawBase(ctx, world, angle, overlay?.wall ?? 0);
+  const battle = overlay?.battle;
+  const damage = battle ? 1 - battle.baseHealth / battle.maxHealth : 0;
+  drawBase(ctx, world, angle, overlay?.wall ?? 0, Math.max(0, Math.min(1, damage)));
 
   if (overlay) {
     drawRefinery(ctx, overlay.refinery, overlay.time);
@@ -378,20 +573,24 @@ function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState): void {
   ctx.restore();
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy): void {
+function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true): void {
   ctx.save();
   ctx.translate(e.pos.x, e.pos.y);
 
   ctx.save();
   // Bodies are drawn facing up; rotate so they face the base.
   ctx.rotate(Math.atan2(-e.pos.y, -e.pos.x) + Math.PI / 2);
-  if (e.type === 'boss') ctx.scale(2.8, 2.8);
+  if (isBoss(e.type)) ctx.scale(2.8, 2.8);
   if (e.type === 'scarab') drawScarab(ctx);
+  else if (e.type === 'overlord') drawOverlord(ctx);
   else if (e.type === 'crawler' || e.type === 'boss') drawCrawler(ctx);
   else drawDrone(ctx);
   ctx.restore();
-
-  const boss = e.type === 'boss';
+  if (!decorate) {
+    ctx.restore();
+    return;
+  }
+  const boss = isBoss(e.type);
   const labelY = boss ? -105 : -50;
   ctx.font = `bold ${boss ? 26 : 20}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
@@ -456,6 +655,74 @@ function drawCrawler(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
 }
 
+/** The difficulty-10 boss: a giant scorpion, claws forward and stinger tail curled over its back. */
+function drawOverlord(ctx: CanvasRenderingContext2D): void {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#1a0f26';
+  ctx.lineWidth = 2.5;
+  for (const side of [-1, 1]) {
+    for (const y of [-6, 0, 6, 12]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 8, y);
+      ctx.lineTo(side * 19, y + 2);
+      ctx.lineTo(side * 22, y + 8);
+      ctx.stroke();
+    }
+    // Claw arm and pincer
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(side * 7, -12);
+    ctx.lineTo(side * 17, -22);
+    ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(side * 17, -28, 7, 9, side * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#5b2a86';
+    ctx.fill();
+    ctx.strokeStyle = '#1a0f26';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(side * 17, -33);
+    ctx.lineTo(side * 17, -24);
+    ctx.stroke();
+  }
+  // Tail with a stinger
+  ctx.strokeStyle = '#3d1c5c';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 14);
+  ctx.bezierCurveTo(-14, 30, 14, 34, 4, 18);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(4, 18);
+  ctx.lineTo(7, 10);
+  ctx.lineTo(1, 13);
+  ctx.closePath();
+  ctx.fillStyle = '#ff4de2';
+  ctx.fill();
+  // Segmented body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11, 17, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#3d1c5c';
+  ctx.fill();
+  ctx.strokeStyle = '#1a0f26';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 1;
+  for (const y of [-6, 0, 6]) {
+    ctx.beginPath();
+    ctx.moveTo(-9, y);
+    ctx.lineTo(9, y);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(-4, -11, 2.2, 0, Math.PI * 2);
+  ctx.arc(4, -11, 2.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff4de2';
+  ctx.fill();
+}
+
 function drawDrone(ctx: CanvasRenderingContext2D): void {
   ctx.beginPath();
   ctx.moveTo(0, -20);
@@ -489,7 +756,7 @@ function drawTyped(ctx: CanvasRenderingContext2D, world: World, typed: string): 
   ctx.fillText(text, 0, y);
 }
 
-function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number): void {
+function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number, damage = 0): void {
   const { wallRadius, structures } = world.base;
 
   // Packed ground inside the walls.
@@ -499,10 +766,67 @@ function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: numb
   ctx.fill();
 
   drawWallRing(ctx, wallRadius, wallLevel);
+  drawWallDamage(ctx, wallRadius, wallLevel, damage);
 
   for (const s of structures) {
     if (s.type === 'particle-turret') drawParticleTurret(ctx, s.offset, turretAngle);
   }
+}
+
+const MAX_BREACHES = 7;
+const MAX_CRACKS = 16;
+
+/** Cracks, breaches and rubble that accumulate on the wall as the base loses health (damage 0-1). */
+function drawWallDamage(ctx: CanvasRenderingContext2D, wallRadius: number, wallLevel: number, damage: number): void {
+  if (damage <= 0) return;
+  const thickness = 12 + wallLevel * 2.4;
+  const inner = wallRadius - 6;
+  const outer = inner + thickness;
+  const rand = mulberry32(7);
+  const cracks = Math.ceil(damage * MAX_CRACKS);
+  const breaches = Math.floor(damage * (MAX_BREACHES + 1));
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  // Random numbers are drawn for every slot so existing damage never moves as more is added.
+  for (let i = 0; i < MAX_CRACKS; i++) {
+    const a = rand() * Math.PI * 2;
+    const len = thickness * (0.5 + rand() * 0.6);
+    const jitter = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
+    if (i >= cracks) continue;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (inner + 1), Math.sin(a) * (inner + 1));
+    jitter.forEach((j, k) => {
+      const r = inner + 1 + (len * (k + 1)) / 3;
+      const aa = a + j * 0.08;
+      ctx.lineTo(Math.cos(aa) * r, Math.sin(aa) * r);
+    });
+    ctx.strokeStyle = 'rgba(25, 20, 15, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+  for (let i = 0; i < MAX_BREACHES; i++) {
+    const a = ((i + rand() * 0.6) / MAX_BREACHES) * Math.PI * 2;
+    const half = 0.03 + rand() * 0.035;
+    const stones = [rand(), rand(), rand()];
+    if (i >= breaches) continue;
+    ctx.beginPath();
+    ctx.arc(0, 0, outer + 2, a - half, a + half);
+    ctx.arc(0, 0, inner - 2, a + half, a - half, true);
+    ctx.closePath();
+    ctx.fillStyle = '#b98a4a';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(25, 20, 15, 0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    stones.forEach((s, k) => {
+      const aa = a + (k - 1) * half * 1.2;
+      const r = outer + 3 + s * 8;
+      ctx.fillStyle = '#6b6155';
+      ctx.fillRect(Math.cos(aa) * r - 3, Math.sin(aa) * r - 3, 3 + s * 4, 3 + s * 3);
+    });
+  }
+  ctx.restore();
 }
 
 function drawWallRing(ctx: CanvasRenderingContext2D, wallRadius: number, wallLevel: number): void {

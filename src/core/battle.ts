@@ -1,27 +1,32 @@
-import { difficultySettings, type DifficultySettings } from './difficulty';
+import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
 
-export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'boss';
+export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'boss' | 'overlord';
+
+/** The bosses: 'boss' guards difficulty 5, the unique 'overlord' difficulty 10. */
+export function isBoss(type: EnemyType): boolean {
+  return type === 'boss' || type === 'overlord';
+}
 
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 22, crawler: 14, drone: 30, boss: 8 };
-/** Types that spawn as regular enemies; the boss is spawned separately. */
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 22, crawler: 14, drone: 30, boss: 8, overlord: 6 };
+/** Types that spawn as regular enemies; bosses are spawned separately. */
 const ENEMY_TYPES: EnemyType[] = ['scarab', 'crawler', 'drone'];
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, boss: 25 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, boss: 25, overlord: 50 };
 
-/** Hits needed to destroy; the bigger, slower enemies are tougher. The boss's lives come from the difficulty. */
-export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, boss: 5 };
+/** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
+export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, boss: 5, overlord: 10 };
 
 const SPAWN_RADIUS = 470;
 const BEAM_SECONDS = 0.2;
-export const STARTING_HEALTH = 10;
+export const STARTING_HEALTH = 3;
 
 /** Base damage when reaching the wall; bigger, slower enemies hit harder. */
-export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, boss: 8 };
+export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, boss: 3, overlord: 3 };
 
 /** Damage taken from an enemy after wall reduction; never below 1. */
 export function damageTaken(type: EnemyType, wallLevel: number): number {
@@ -93,7 +98,8 @@ export function isDefeated(state: BattleState): boolean {
 }
 
 /**
- * Advances the battle. `masteredWordIds` words are no longer sent as enemies.
+ * Advances the battle. `masteredWordIds` lists the word of every enemy slain this run (repeats included);
+ * the level is cleared once `enemyQuota` of them have been slain.
  * `rand` returns [0, 1) and is injectable for deterministic tests.
  */
 export function stepBattle(
@@ -129,20 +135,25 @@ export function stepBattle(
   spawnTimer -= dt;
 
   // The boss only arrives once every regular enemy has been slain.
-  const allMastered = level.words.length > 0 && level.words.every((w) => masteredWordIds.includes(w.id));
-  if (difficulty.boss && !bossSpawned && allMastered && enemies.length === 0) {
+  const quota = enemyQuota(difficulty.level, level.words.length);
+  const killed = masteredWordIds.length;
+  const allSlain = level.words.length > 0 && killed >= quota;
+  if (difficulty.boss && !bossSpawned && allSlain && enemies.length === 0) {
     const word = level.words[Math.floor(rand() * level.words.length)]!;
     const angle = rand() * Math.PI * 2;
     const pos = { x: Math.cos(angle) * SPAWN_RADIUS, y: Math.sin(angle) * SPAWN_RADIUS };
-    enemies.push({ id: nextId++, type: 'boss', word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
+    enemies.push({ id: nextId++, type: difficulty.level >= 10 ? 'overlord' : 'boss', word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
     bossSpawned = true;
   }
 
-  if (spawnTimer <= 0 && enemies.length < difficulty.maxEnemies) {
+  const stillToSpawn = quota - killed - enemies.filter((e) => !isBoss(e.type)).length;
+  if (spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
-    const candidates = level.words.filter(
-      (w) => !masteredWordIds.includes(w.id) && !taken.has(w.id),
-    );
+    const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;
+    const free = level.words.filter((w) => !taken.has(w.id));
+    // Favour the words slain least so far, so repeats are spread evenly.
+    const fewest = Math.min(...free.map((w) => slainCount(w.id)));
+    const candidates = free.filter((w) => slainCount(w.id) === fewest);
     if (candidates.length > 0) {
       const word = candidates[Math.floor(rand() * candidates.length)]!;
       const type = ENEMY_TYPES[Math.floor(rand() * ENEMY_TYPES.length)]!;

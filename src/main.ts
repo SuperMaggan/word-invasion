@@ -1,14 +1,15 @@
 import { addGold, applyAnswer, createProfile, findContinueLevelId } from './core/game';
-import { createBattle, ENEMY_GOLD, fire, isDefeated, stepBattle } from './core/battle';
-import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
+import { createBattle, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle } from './core/battle';
+import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import type { PlayerProfile } from './core/types';
 import { createWorld } from './core/world';
 import { buyUpgrade, goldForKill, maxLives, nextUpgradeCost, UPGRADE_SECTIONS, UPGRADES, upgradeLevel } from './core/upgrades';
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { StaticLevelProvider } from './levels/staticLevelProvider';
-import { drawUpgradeIcon, renderWorld } from './ui/worldRenderer';
+import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld } from './ui/worldRenderer';
 
 const PLAYER_ID = 'local-player';
+const LAST_USER_KEY = 'word-invasion:last-user';
 const repo = new LocalStoragePlayerRepository(window.localStorage);
 const levels = new StaticLevelProvider();
 const world = createWorld();
@@ -16,7 +17,23 @@ const root = document.getElementById('app')!;
 
 const CANVAS_HTML = '<canvas></canvas>';
 
-async function startLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
+async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
+  const level = await levels.get(levelId);
+  if (!level) return;
+  root.innerHTML = `<div class="screen"><h1></h1><p></p><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
+  root.querySelector('h1')!.textContent = level.name;
+  root.querySelector('p')!.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${enemyQuota(difficulty, level.words.length)} enemies`;
+  const list = root.querySelector('#words')!;
+  for (const w of level.words) {
+    const li = document.createElement('li');
+    li.textContent = `${w.prompt} → ${w.answers.join(' / ')}`;
+    list.append(li);
+  }
+  root.querySelector('#defend')!.addEventListener('click', () => void runLevel(profile, levelId, difficulty));
+  root.querySelector('#back')!.addEventListener('click', () => void showDifficultySelect(profile, levelId));
+}
+
+async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
   const level = await levels.get(levelId);
   if (!level) return;
 
@@ -83,8 +100,8 @@ async function startLevel(initial: PlayerProfile, levelId: string, difficulty = 
           sessionMastered.push(result.hit.word.id);
         }
         void repo.save(profile);
-        if (result.killed && result.hit.type === 'boss') void finish('Boss defeated! Level complete!', true);
-        else if (!settings.boss && level!.words.every((w) => sessionMastered.includes(w.id))) void finish('Level complete!', true);
+        if (result.killed && isBoss(result.hit.type)) void finish('Boss defeated! Level complete!', true);
+        else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
       }
       typed = '';
     } else if (e.key === 'Backspace') {
@@ -122,23 +139,73 @@ async function startLevel(initial: PlayerProfile, levelId: string, difficulty = 
 async function showIntro(profile: PlayerProfile): Promise<void> {
   const list = await levels.list();
   const continueId = findContinueLevelId(profile, list);
-  root.innerHTML = `<div class="screen"><h1>Word Invasion</h1>
+  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="screen intro"><h1>Word Invasion</h1>
     <button id="continue">Continue</button>
     <button id="select">Level select</button>
-    <button id="upgrade">Upgrade</button>
+    <button id="upgrade">Upgrade <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <p id="note"></p>
-    <p>Gold: ${profile.gold}</p>
-  </div>`;
+  </div><div class="account"></div></div>`;
+  renderAccount(root.querySelector<HTMLElement>('.account')!, profile);
+
+  const canvas = root.querySelector('canvas')!;
+  root.querySelector<HTMLElement>('h1')!.style.animationDuration = `${INTRO_SHOT_CYCLE}s`;
+  const start = performance.now();
+  const animate = (now: number) => {
+    if (!canvas.isConnected) return;
+    renderIntro(canvas, world, {
+      time: (now - start) / 1000,
+      houses: upgradeLevel(profile, 'houses'),
+      wall: upgradeLevel(profile, 'wall'),
+    });
+    requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
 
   const cont = root.querySelector<HTMLButtonElement>('#continue')!;
   if (continueId) {
-    cont.addEventListener('click', () => void startLevel(profile, continueId));
+    const next = list.find((l) => l.id === continueId);
+    const difficulty = unlockedDifficulty(profile.difficultyCleared[continueId] ?? 0);
+    if (next) cont.textContent = `Continue: ${next.name} (difficulty ${difficulty})`;
+    cont.addEventListener('click', () => void startLevel(profile, continueId, difficulty));
   } else {
     cont.disabled = true;
     root.querySelector('#note')!.textContent = list.length ? 'All levels completed!' : 'No levels available.';
   }
   root.querySelector('#select')!.addEventListener('click', () => void showWorldSelect(profile));
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
+}
+
+async function switchPlayer(name: string | null): Promise<void> {
+  if (name) window.localStorage.setItem(LAST_USER_KEY, name);
+  else window.localStorage.removeItem(LAST_USER_KEY);
+  await showIntro(await loadPlayer(name));
+}
+
+function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
+  if (profile.id !== PLAYER_ID) {
+    const who = document.createElement('button');
+    who.className = 'account-name';
+    who.textContent = `👤 ${profile.name}`;
+    who.title = 'Click to log out';
+    who.addEventListener('click', () => void switchPlayer(null));
+    box.replaceChildren(who);
+    return;
+  }
+  const login = document.createElement('button');
+  login.textContent = 'Log in';
+  login.addEventListener('click', () => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input maxlength="20" placeholder="Your name" aria-label="Name"> <button>OK</button>';
+    const input = form.querySelector('input')!;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (name) void switchPlayer(name);
+    });
+    box.replaceChildren(form);
+    input.focus();
+  });
+  box.replaceChildren(login);
 }
 
 function showUpgrade(profile: PlayerProfile): void {
@@ -230,5 +297,9 @@ async function showDifficultySelect(profile: PlayerProfile, levelId: string): Pr
   }
 }
 
-const profile = (await repo.load(PLAYER_ID)) ?? createProfile(PLAYER_ID, 'Player');
-await showIntro(profile);
+async function loadPlayer(name: string | null): Promise<PlayerProfile> {
+  const id = name ? `user:${name.toLowerCase()}` : PLAYER_ID;
+  return (await repo.load(id)) ?? createProfile(id, name ?? 'Player');
+}
+
+await showIntro(await loadPlayer(window.localStorage.getItem(LAST_USER_KEY)));

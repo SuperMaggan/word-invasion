@@ -29,6 +29,15 @@ export function difficultySettings(level: number): DifficultySettings {
   };
 }
 
+/**
+ * Enemies that must be slain to clear a level. Higher difficulties send more of them, so the
+ * level's words come back repeatedly: 1x the word count at difficulty 1, +50% per step up.
+ */
+export function enemyQuota(difficulty: number, wordCount: number): number {
+  const d = Math.max(1, Math.min(MAX_DIFFICULTY, Math.round(difficulty)));
+  return Math.round(wordCount * (1 + 0.5 * (d - 1)));
+}
+
 /** Highest difficulty the player may start: one above the highest cleared. */
 export function unlockedDifficulty(cleared: number): number {
   return Math.min(MAX_DIFFICULTY, cleared + 1);

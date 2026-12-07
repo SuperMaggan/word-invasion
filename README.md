@@ -23,7 +23,7 @@ Open http://localhost:5173/. The game cannot be run by opening `index.html` dire
 
 ## Gameplay
 
-- Pick a world and week, then a difficulty (1–10). Clearing a difficulty unlocks the next.
+- Pick a world and week, then a difficulty (1–10). Clearing a difficulty unlocks the next. Higher difficulties send more enemies (+50% of the word count per step), so words come back repeatedly.
 - Type the translation of an enemy's word and press Enter to hit it.
 - Enemies differ in speed, lives (hearts below them) and damage. Difficulties 5 and 10 end with a boss once all other enemies are slain.
 - Press Esc to pause. From the pause menu you can resume or abandon the base.

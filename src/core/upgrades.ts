@@ -1,4 +1,5 @@
 import type { PlayerProfile } from './types';
+import { STARTING_HEALTH } from './battle';
 
 export interface UpgradeSection {
   id: string;
@@ -57,9 +58,9 @@ export const UPGRADES: UpgradeDef[] = [
   },
 ];
 
-/** Starting lives for a battle: 10 plus 1 per Lives level. */
+/** Starting lives for a battle: 3 plus 1 per Lives level. */
 export function maxLives(profile: PlayerProfile): number {
-  return 10 + upgradeLevel(profile, 'lives');
+  return STARTING_HEALTH + upgradeLevel(profile, 'lives');
 }
 
 /** Gold awarded for a kill: base reward plus 1 per refinery level, scaled by difficulty. */
