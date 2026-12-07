@@ -4,6 +4,7 @@ import { addGold, applyAnswer, createProfile, findContinueLevelId } from './core
 import { createBattle, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import type { PlayerProfile } from './core/types';
+import { inDirection, languageName } from './core/levelDirection';
 import { createWorld } from './core/world';
 import {
   buyUpgrade,
@@ -39,10 +40,25 @@ const root = document.getElementById('app')!;
 
 const CANVAS_HTML = '<canvas></canvas>';
 
-async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
+const DIRECTION_KEY = 'word-invasion:reverse';
+const isReversed = (): boolean => window.localStorage.getItem(DIRECTION_KEY) === '1';
+
+/** Loads a level in the translation direction the player has chosen. */
+async function getLevel(levelId: string) {
   const level = await levels.get(levelId);
+  return level && inDirection(level, isReversed());
+}
+
+async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
+  const level = await getLevel(levelId);
   if (!level) return;
-  root.innerHTML = `<div class="screen"><h1></h1><p></p><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
+  root.innerHTML = `<div class="screen"><h1></h1><p></p><button id="direction" title="Switch translation direction"></button><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
+  const direction = root.querySelector('#direction')!;
+  direction.textContent = `${languageName(level.promptLanguage)} → ${languageName(level.answerLanguage)}  ⇄`;
+  direction.addEventListener('click', () => {
+    window.localStorage.setItem(DIRECTION_KEY, isReversed() ? '0' : '1');
+    void startLevel(profile, levelId, difficulty);
+  });
   root.querySelector('h1')!.textContent = level.name;
   root.querySelector('p')!.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${enemyQuota(difficulty, level.words.length)} enemies`;
   const list = root.querySelector('#words')!;
@@ -63,7 +79,7 @@ interface RunSummary {
 }
 
 async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
-  const level = await levels.get(levelId);
+  const level = await getLevel(levelId);
   if (!level) return;
 
   const settings = difficultySettings(difficulty);
@@ -218,7 +234,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
 }
 
 async function showLevelComplete(profile: PlayerProfile, levelId: string, difficulty: number, summary: RunSummary): Promise<void> {
-  const level = await levels.get(levelId);
+  const level = await getLevel(levelId);
   if (!level) return;
   const { stats } = summary;
   const minutes = Math.floor(stats.seconds / 60);

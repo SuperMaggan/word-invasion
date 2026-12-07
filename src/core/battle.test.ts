@@ -77,8 +77,20 @@ describe('battle', () => {
     expect(Math.hypot(s.explosions[0]!.pos.x, s.explosions[0]!.pos.y)).toBeCloseTo(world.base.wallRadius);
   });
 
+  it('only spawns one-life enemies on difficulty 1 and 2 and at most two lives on 3', () => {
+    for (const d of [1, 2]) {
+      const s = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, difficultySettings(d));
+      expect(s.enemies.map((e) => [e.lives, e.maxLives])).toEqual([[1, 1]]);
+    }
+    // rand 0 picks a scarab (2 lives), 0.4 a crawler (3 lives)
+    const three = stepBattle(createBattle(), 0.1, level, [], world, () => 0.4, 0, difficultySettings(3));
+    expect(three.enemies[0]).toMatchObject({ type: 'crawler', lives: 2, maxLives: 2 });
+    const four = stepBattle(createBattle(), 0.1, level, [], world, () => 0.4, 0, difficultySettings(4));
+    expect(four.enemies[0]).toMatchObject({ type: 'crawler', lives: ENEMY_LIVES.crawler });
+  });
+
   it('destroys the matching enemy and aims the turret at it', () => {
-    const s = stepBattle(createBattle(), 0.1, level, [], world, () => 0);
+    const s = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, difficultySettings(3));
     const word = s.enemies[0]!.word;
     expect(fire(s, 'nope').hit).toBeNull();
     const answer = ` ${word.answers[0]!.toUpperCase()} `;

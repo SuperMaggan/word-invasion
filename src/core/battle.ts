@@ -11,7 +11,7 @@ export function isBoss(type: EnemyType): boolean {
 }
 
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 22, crawler: 14, drone: 30, boss: 8, overlord: 6, missile: 20 };
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, boss: 4, overlord: 3, missile: 11 };
 /** Types that spawn as regular enemies; bosses are spawned separately. */
 const ENEMY_TYPES: EnemyType[] = ['scarab', 'crawler', 'drone'];
 
@@ -107,6 +107,10 @@ export interface BattleState {
 }
 
 export const BOSS_SHOT_INTERVAL = 6;
+/** Most lives a regular enemy can spawn with: 1 on difficulty 1-2, 2 on difficulty 3; tougher ones come from 4. */
+function maxSpawnLives(difficultyLevel: number): number {
+  return difficultyLevel <= 2 ? 1 : difficultyLevel === 3 ? 2 : Infinity;
+}
 
 /** Several bases share one battlefield: enemies head for their target's anchor and spawn on a ring of spawnRadius. */
 export interface BattleField {
@@ -234,7 +238,8 @@ export function stepBattle(
       const type = ENEMY_TYPES[Math.floor(rand() * ENEMY_TYPES.length)]!;
       const angle = rand() * Math.PI * 2;
       const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
-      enemies.push({ id: nextId++, type, word, pos, lives: ENEMY_LIVES[type], maxLives: ENEMY_LIVES[type] });
+      const lives = Math.min(ENEMY_LIVES[type], maxSpawnLives(difficulty.level));
+      enemies.push({ id: nextId++, type, word, pos, lives, maxLives: lives });
       spawnTimer = difficulty.spawnInterval;
     } else {
       spawnTimer = 0;

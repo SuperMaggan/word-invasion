@@ -40,7 +40,8 @@ export function applyAnswer(
     masteredWordIds: mastered,
     correctCount: current.correctCount + (correct ? 1 : 0),
     wrongCount: current.wrongCount + (correct ? 0 : 1),
-    completed: level.words.every((w) => mastered.includes(w.id)),
+    // Finishing a level in either translation direction completes it, and it stays completed.
+    completed: current.completed || level.words.every((w) => mastered.includes(w.id)),
   };
   return { ...profile, progress: { ...profile.progress, [level.id]: next } };
 }
