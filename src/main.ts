@@ -343,7 +343,12 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     root.querySelector('#note')!.textContent = list.length ? 'All levels completed!' : 'No levels available.';
   }
   root.querySelector('#select')!.addEventListener('click', () => void showWorldSelect(profile));
-  root.querySelector('#multiplayer')!.addEventListener('click', () => {
+  const multiplayerButton = root.querySelector<HTMLButtonElement>('#multiplayer')!;
+  if (profile.id === PLAYER_ID) {
+    multiplayerButton.disabled = true;
+    multiplayerButton.title = 'Log in with a name to play multiplayer';
+  }
+  multiplayerButton.addEventListener('click', () => {
     let current = profile;
     showMultiplayer({
       useLevelTheme,

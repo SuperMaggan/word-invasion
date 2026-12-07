@@ -916,6 +916,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   else if (e.type === 'overlord') drawOverlord(ctx);
   else if (e.type === 'crawler' || e.type === 'boss') drawCrawler(ctx);
   else if (e.type === 'missile') drawMissile(ctx);
+  else if (e.type === 'wasp') drawWasp(ctx);
+  else if (e.type === 'wraith') drawWraith(ctx);
+  else if (e.type === 'golem') drawGolem(ctx);
   else drawDrone(ctx);
   ctx.restore();
   if (!decorate) {
@@ -1086,6 +1089,83 @@ function drawOverlord(ctx: CanvasRenderingContext2D): void {
   ctx.arc(4, -11, 2.2, 0, Math.PI * 2);
   ctx.fillStyle = '#ff4de2';
   ctx.fill();
+}
+
+/** A fast, slender flier with blurred wings. */
+function drawWasp(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = 'rgba(220, 240, 255, 0.55)';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(s * 12, -2, 12, 5, s * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 6, 14, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#e0b020';
+  ctx.fill();
+  ctx.strokeStyle = '#2a2208';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#2a2208';
+  for (const y of [0, 7]) ctx.fillRect(-6, y, 12, 3);
+  ctx.beginPath();
+  ctx.arc(0, -12, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-2, 17);
+  ctx.lineTo(0, 24);
+  ctx.lineTo(2, 17);
+  ctx.fill();
+}
+
+/** A ghostly, ragged-hemmed spirit. */
+function drawWraith(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.moveTo(-14, 18);
+  ctx.quadraticCurveTo(-18, -14, 0, -20);
+  ctx.quadraticCurveTo(18, -14, 14, 18);
+  for (let i = 0; i < 4; i++) ctx.lineTo(14 - (i + 0.5) * 7, i % 2 === 0 ? 10 : 18);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(150, 110, 210, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = '#3a2468';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#e8ffd0';
+  ctx.beginPath();
+  ctx.ellipse(-5, -6, 3, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, -6, 3, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A heavy stone brute. */
+function drawGolem(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = '#7d766a';
+  ctx.strokeStyle = '#3d382f';
+  ctx.lineWidth = 2.5;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.roundRect(s * 20 - 7, -8, 14, 22, 5);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.roundRect(-16, -14, 32, 32, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(-8, -24, 16, 12, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ff8a2a';
+  ctx.fillRect(-5, -20, 4, 3);
+  ctx.fillRect(1, -20, 4, 3);
+  ctx.strokeStyle = '#5a5448';
+  ctx.beginPath();
+  ctx.moveTo(-8, -2);
+  ctx.lineTo(0, 6);
+  ctx.lineTo(8, 0);
+  ctx.stroke();
 }
 
 function drawDrone(ctx: CanvasRenderingContext2D): void {

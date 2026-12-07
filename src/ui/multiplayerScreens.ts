@@ -84,40 +84,35 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   let lastResult = '';
   let rooms: RoomInfo[] = [];
 
-  function showConnect(error = ''): void {
+  /** Connects with the logged-in player's name and the saved or default server, then opens the room browser. */
+  async function showConnect(error = ''): Promise<void> {
     endMatchView();
     showingResult = false;
     lobby = null;
-    root.innerHTML = `<div class="screen"><h1>Multiplayer</h1><form class="mp-form">
-      <label>Your name<input id="name" maxlength="20" required></label>
-      <label>Server<input id="server"></label>
-      <p class="error" id="error"></p>
-      <button id="go">Connect</button><button type="button" id="back">Back</button></form></div>`;
-    const name = root.querySelector<HTMLInputElement>('#name')!;
-    const server = root.querySelector<HTMLInputElement>('#server')!;
+    root.innerHTML = `<div class="screen"><h1>Multiplayer</h1><p id="status"></p><p class="error" id="error"></p>
+      <button id="retry" hidden>Retry</button><button id="back">Back</button></div>`;
+    const status = root.querySelector('#status')!;
     const err = root.querySelector('#error')!;
-    name.value = playerName || (deps.profile.name === 'Player' ? '' : deps.profile.name);
-    server.value = window.localStorage.getItem(SERVER_KEY) ?? defaultServerUrl();
-    err.textContent = error;
+    const retry = root.querySelector<HTMLButtonElement>('#retry')!;
     root.querySelector('#back')!.addEventListener('click', leave);
-    root.querySelector('form')!.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      err.textContent = 'Connecting…';
-      try {
-        client.close();
-        await client.connect(server.value.trim());
-      } catch (ex) {
-        err.textContent = (ex as Error).message;
-        return;
-      }
-      window.localStorage.setItem(SERVER_KEY, server.value.trim());
-      playerName = name.value.trim();
-      client.onMessage = onMessage;
-      client.onClose = () => showConnect('Connection to the server was lost.');
-      showBrowser();
-    });
+    retry.addEventListener('click', () => void showConnect());
+    err.textContent = error;
+    status.textContent = 'Connecting…';
+    const url = window.localStorage.getItem(SERVER_KEY) ?? defaultServerUrl();
+    try {
+      client.close();
+      await client.connect(url);
+    } catch (ex) {
+      status.textContent = '';
+      err.textContent = (ex as Error).message;
+      retry.hidden = false;
+      return;
+    }
+    playerName = deps.profile.name;
+    client.onMessage = onMessage;
+    client.onClose = () => void showConnect('Connection to the server was lost.');
+    showBrowser();
   }
-
   /** Lists the open rooms (kept live by the server) and lets the player host a new one. */
   function showBrowser(error = ''): void {
     void useLevelTheme();
@@ -149,10 +144,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const room = root.querySelector<HTMLInputElement>('#room')!;
     room.value = `${playerName || 'Player'}'s room`.slice(0, 20);
     root.querySelector('#error')!.textContent = error;
-    root.querySelector('#back')!.addEventListener('click', () => {
-      client.send({ t: 'leave' });
-      showConnect();
-    });
+    root.querySelector('#back')!.addEventListener('click', leave);
     root.querySelector('#host')!.addEventListener('submit', (e) => {
       e.preventDefault();
       client.send({ t: 'join', create: true, room: room.value, name: playerName, mode, loadout: loadoutOf(profile) });

@@ -3,7 +3,7 @@ import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
 
-export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'boss' | 'overlord' | 'missile';
+export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'boss' | 'overlord' | 'missile';
 
 /** The bosses: 'boss' guards difficulty 5, the unique 'overlord' difficulty 10. */
 export function isBoss(type: EnemyType): boolean {
@@ -11,22 +11,29 @@ export function isBoss(type: EnemyType): boolean {
 }
 
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, boss: 4, overlord: 3, missile: 11 };
-/** Types that spawn as regular enemies; bosses are spawned separately. */
-const ENEMY_TYPES: EnemyType[] = ['scarab', 'crawler', 'drone'];
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, boss: 4, overlord: 3, missile: 11 };
+/** Types that spawn as regular enemies, with the first difficulty they appear on; bosses are spawned separately. */
+const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
+  { type: 'scarab', from: 1 },
+  { type: 'crawler', from: 1 },
+  { type: 'drone', from: 1 },
+  { type: 'wasp', from: 3 },
+  { type: 'wraith', from: 4 },
+  { type: 'golem', from: 5 },
+];
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, boss: 25, overlord: 50, missile: 0 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, boss: 25, overlord: 50, missile: 0 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
-export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, boss: 5, overlord: 10, missile: 1 };
+export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, boss: 5, overlord: 10, missile: 1 };
 
 const SPAWN_RADIUS = 470;
 const BEAM_SECONDS = 0.2;
 export const STARTING_HEALTH = 3;
 
 /** Base damage when reaching the wall; bigger, slower enemies hit harder. */
-export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, boss: 3, overlord: 3, missile: 2 };
+export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, boss: 3, overlord: 3, missile: 2 };
 
 /** Damage taken from an enemy after wall reduction; never below 1. */
 export function damageTaken(type: EnemyType, wallLevel: number): number {
@@ -236,7 +243,8 @@ export function stepBattle(
     const candidates = free.filter((w) => slainCount(w.id) === fewest);
     if (candidates.length > 0) {
       const word = candidates[Math.floor(rand() * candidates.length)]!;
-      const type = ENEMY_TYPES[Math.floor(rand() * ENEMY_TYPES.length)]!;
+      const available = ENEMY_TYPES.filter((t) => t.from <= difficulty.level);
+      const type = available[Math.floor(rand() * available.length)]!.type;
       const angle = rand() * Math.PI * 2;
       const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
       const lives = Math.min(ENEMY_LIVES[type], maxSpawnLives(difficulty.level));
