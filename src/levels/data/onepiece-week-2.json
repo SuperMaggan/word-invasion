@@ -1,0 +1,26 @@
+{
+  "id": "onepiece-week-2",
+  "name": "Week 2 – Seas and Fruits",
+  "worldId": "onepiece",
+  "week": 2,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Luffy's Devil Fruit type?", "answers": ["Rubber", "Gomu"] },
+    { "id": "q2", "prompt": "Name of the ultimate treasure?", "answers": ["One Piece"] },
+    { "id": "q3", "prompt": "Pirate King before Luffy?", "answers": ["Roger"] },
+    { "id": "q4", "prompt": "Dangerous sea route with Marines' HQ?", "answers": ["Grand Line"] },
+    { "id": "q5", "prompt": "Island of the Sky?", "answers": ["Skypiea"] },
+    { "id": "q6", "prompt": "Home of the Marines' HQ?", "answers": ["Marineford"] },
+    { "id": "q7", "prompt": "Currency of the world?", "answers": ["Berry", "Berries"] },
+    { "id": "q8", "prompt": "Mihawk's nickname: ___-Eyes?", "answers": ["Hawk", "Hawkeyes"] },
+    { "id": "q9", "prompt": "Whitebeard is Edward ___?", "answers": ["Newgate"] },
+    { "id": "q10", "prompt": "Blackbeard is Marshall D. ___?", "answers": ["Teach"] },
+    { "id": "q11", "prompt": "Island where Chopper joined?", "answers": ["Drum"] },
+    { "id": "q12", "prompt": "Desert kingdom of Vivi?", "answers": ["Alabasta"] },
+    { "id": "q13", "prompt": "Warlord and crocodile-man?", "answers": ["Crocodile"] },
+    { "id": "q14", "prompt": "Haki that senses others?", "answers": ["Observation", "Kenbunshoku"] },
+    { "id": "q15", "prompt": "Sun god of Gear 5?", "answers": ["Nika"] }
+  ]
+}

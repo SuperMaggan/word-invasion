@@ -1,5 +1,6 @@
 import type { Level, WorldInfo } from '../core/types';
 import type { LevelProvider } from './levelProvider';
+import { prepareLevel } from '../core/game';
 import worldsData from './worlds.json';
 
 // Every JSON file in ./data is a level; drop in new files to add levels.
@@ -13,7 +14,7 @@ export class StaticLevelProvider implements LevelProvider {
     private readonly worlds: WorldInfo[] = worldsData,
   ) {
     const order = (l: Level) => this.worlds.findIndex((w) => w.id === l.worldId);
-    this.levels = [...levels].sort((a, b) => order(a) - order(b) || a.week - b.week);
+    this.levels = levels.map(prepareLevel).sort((a, b) => order(a) - order(b) || a.week - b.week);
   }
 
   async listWorlds() {

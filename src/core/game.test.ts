@@ -15,6 +15,20 @@ const level: Level = {
   ],
 };
 
+describe('isCorrect', () => {
+  const quiz = { id: 'q', prompt: 'Captain?', answers: ['Luffy', 'Monkey D. Luffy'], fuzzy: true };
+
+  it('forgives small typos, accents and spacing in quiz answers', () => {
+    expect(isCorrect(quiz, 'luffi')).toBe(true);
+    expect(isCorrect(quiz, 'monkey d luffy')).toBe(true);
+    expect(isCorrect(quiz, 'zoro')).toBe(false);
+  });
+
+  it('stays exact for translation words', () => {
+    expect(isCorrect({ ...quiz, fuzzy: false }, 'luffi')).toBe(false);
+  });
+});
+
 describe('game', () => {
   it('matches answers ignoring case and whitespace', () => {
     expect(isCorrect(level.words[0]!, '  HUS ')).toBe(true);

@@ -20,5 +20,5 @@ export function reverseLevel(level: Level): Level {
 }
 
 export function inDirection(level: Level, reverse: boolean): Level {
-  return reverse ? reverseLevel(level) : level;
+  return reverse && !level.quiz ? reverseLevel(level) : level;
 }

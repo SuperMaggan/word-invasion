@@ -6,6 +6,8 @@ export interface Word {
   prompt: string;
   /** Accepted answers in the language being practised. */
   answers: string[];
+  /** Quiz answers tolerate small spelling mistakes. */
+  fuzzy?: boolean;
 }
 
 export interface Level {
@@ -17,6 +19,8 @@ export interface Level {
   week: number;
   promptLanguage: LanguageCode;
   answerLanguage: LanguageCode;
+  /** A trivia level: prompts are questions, not translations, and answers are matched loosely. */
+  quiz?: boolean;
   words: Word[];
 }
 

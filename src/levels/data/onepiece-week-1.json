@@ -1,0 +1,26 @@
+{
+  "id": "onepiece-week-1",
+  "name": "Week 1 – The Straw Hats",
+  "worldId": "onepiece",
+  "week": 1,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Captain of the Straw Hats?", "answers": ["Luffy"] },
+    { "id": "q2", "prompt": "Three-sword swordsman?", "answers": ["Zoro"] },
+    { "id": "q3", "prompt": "Navigator who loves money?", "answers": ["Nami"] },
+    { "id": "q4", "prompt": "Liar and sniper?", "answers": ["Usopp"] },
+    { "id": "q5", "prompt": "Cook who loves women?", "answers": ["Sanji"] },
+    { "id": "q6", "prompt": "Reindeer doctor?", "answers": ["Chopper"] },
+    { "id": "q7", "prompt": "Archaeologist of the crew?", "answers": ["Robin"] },
+    { "id": "q8", "prompt": "Cyborg shipwright?", "answers": ["Franky"] },
+    { "id": "q9", "prompt": "Skeleton musician?", "answers": ["Brook"] },
+    { "id": "q10", "prompt": "Fishman helmsman?", "answers": ["Jinbe"] },
+    { "id": "q11", "prompt": "Luffy's first ship?", "answers": ["Going Merry", "Merry"] },
+    { "id": "q12", "prompt": "Luffy's brother who ate the Flame-Flame fruit?", "answers": ["Ace"] },
+    { "id": "q13", "prompt": "Luffy's hometown village?", "answers": ["Foosha", "Fuusha"] },
+    { "id": "q14", "prompt": "Red-haired pirate who gave Luffy his hat?", "answers": ["Shanks"] },
+    { "id": "q15", "prompt": "Luffy's grandfather, a Marine hero?", "answers": ["Garp"] }
+  ]
+}

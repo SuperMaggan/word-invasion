@@ -53,7 +53,8 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
   const level = await getLevel(levelId);
   if (!level) return;
   root.innerHTML = `<div class="screen"><h1></h1><p></p><button id="direction" title="Switch translation direction"></button><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
-  const direction = root.querySelector('#direction')!;
+  const direction = root.querySelector<HTMLButtonElement>('#direction')!;
+  if (level.quiz) direction.remove();
   direction.textContent = `${languageName(level.promptLanguage)} → ${languageName(level.answerLanguage)}  ⇄`;
   direction.addEventListener('click', () => {
     window.localStorage.setItem(DIRECTION_KEY, isReversed() ? '0' : '1');
@@ -204,7 +205,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       profile = addGold(profile, gold);
       factoryEarned += gold;
     }
-    hud.textContent = `Difficulty ${settings.level} · Translate ${level.promptLanguage} → ${level.answerLanguage}, then press Enter · Esc to pause`;
+    hud.textContent = `Difficulty ${settings.level} · ${level.quiz ? 'Answer the question' : `Translate ${level.promptLanguage} → ${level.answerLanguage}`}, then press Enter · Esc to pause`;
     renderWorld(canvas, world, {
       battle,
       typed,
