@@ -12,6 +12,8 @@ export interface MultiplayerDeps {
   root: HTMLElement;
   levels: LevelProvider;
   world: World;
+  /** Applies the theme of the world a level belongs to; no level means the default look. */
+  useLevelTheme: (levelId?: string) => Promise<void>;
   profile: PlayerProfile;
   /** Called with the updated profile when a finished match clears a difficulty. */
   saveProfile: (profile: PlayerProfile) => void;
@@ -44,7 +46,7 @@ interface MatchHandlers {
 }
 
 export function showMultiplayer(deps: MultiplayerDeps): void {
-  const { root, levels, world } = deps;
+  const { root, levels, world, useLevelTheme } = deps;
   const client = new GameClient();
   let lobby: Lobby | null = null;
   let stopMatch: (() => void) | null = null;
@@ -118,6 +120,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
 
   /** Lists the open rooms (kept live by the server) and lets the player host a new one. */
   function showBrowser(error = ''): void {
+    void useLevelTheme();
     endMatchView();
     showingResult = false;
     lastResult = '';
@@ -204,6 +207,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const list = await levels.list();
     // A newer message may have arrived while the levels loaded.
     if (lobby !== l || showingResult || stopMatch) return;
+    await useLevelTheme(l.levelId ?? undefined);
+    if (lobby !== l || showingResult || stopMatch) return;
     root.innerHTML = `<div class="screen"><h1>${l.mode === 'coop' ? 'Co-op' : 'Versus'}</h1>
       ${lastResult}<p>Room <b>${escapeHtml(l.room)}</b></p><ul class="players"></ul>
       <div class="mp-form" id="config"></div><p class="error" id="error"></p>
@@ -251,6 +256,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   }
 
   function startMatchView(): void {
+    void useLevelTheme(lobby?.levelId ?? undefined);
     showingResult = false;
     lastResult = '';
     root.innerHTML = `<div class="battle"><canvas></canvas><div class="mp-hud"></div><div class="mp-toast"></div><p class="hint"></p></div>`;
@@ -286,6 +292,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
           shared: s.mode === 'coop',
           typed,
           gold: profile.gold + earned,
+          enemiesLeft: s.enemiesLeft,
           names,
           time: now / 1000,
           bases: s.players.map((p, i) => ({

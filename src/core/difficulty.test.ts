@@ -4,7 +4,7 @@ import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from './diffic
 describe('difficulty', () => {
   it('level 1 is the baseline and each level is harder but pays more', () => {
     const base = difficultySettings(1);
-    expect(base).toMatchObject({ speedMultiplier: 1, spawnInterval: 4, maxEnemies: 4, goldMultiplier: 1 });
+    expect(base).toMatchObject({ speedMultiplier: 1, spawnInterval: 6, maxEnemies: 3, goldMultiplier: 1 });
     for (let d = 2; d <= MAX_DIFFICULTY; d++) {
       const a = difficultySettings(d - 1);
       const b = difficultySettings(d);

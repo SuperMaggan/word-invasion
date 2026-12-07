@@ -26,9 +26,23 @@ export interface Level {
 
 export type LevelSummary = Pick<Level, 'id' | 'name' | 'worldId' | 'week'>;
 
+/** Optional look of a world; anything left out falls back to the desert defaults. */
+export interface WorldTheme {
+  /** Field colours, centre then edge. */
+  ground?: string[];
+  /** Dune (wave) shade and highlight. */
+  dune?: string[];
+  /** Menu screen background, centre then edge. */
+  screen?: string[];
+  /** Button gradient, top then bottom, and border. */
+  button?: string[];
+  frame?: string;
+}
+
 export interface WorldInfo {
   id: string;
   name: string;
+  theme?: WorldTheme;
 }
 
 export interface LevelProgress {

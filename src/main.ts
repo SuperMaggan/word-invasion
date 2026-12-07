@@ -26,7 +26,7 @@ import {
 } from './core/upgrades';
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { StaticLevelProvider } from './levels/staticLevelProvider';
-import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld } from './ui/worldRenderer';
+import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 
 const PLAYER_ID = 'local-player';
@@ -40,6 +40,28 @@ const root = document.getElementById('app')!;
 
 const CANVAS_HTML = '<canvas></canvas>';
 
+/** Gives menus and the field the look of a world; no world means the default desert. */
+async function useWorldTheme(worldId?: string): Promise<void> {
+  const theme = worldId ? (await levels.listWorlds()).find((w) => w.id === worldId)?.theme : undefined;
+  const vars: Record<string, string | undefined> = {
+    '--screen-inner': theme?.screen?.[0],
+    '--screen-outer': theme?.screen?.[1],
+    '--btn-top': theme?.button?.[0],
+    '--btn-bottom': theme?.button?.[1],
+    '--btn-border': theme?.button?.[2],
+    '--frame': theme?.frame,
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    if (value) root.style.setProperty(name, value);
+    else root.style.removeProperty(name);
+  }
+  setGroundTheme(theme);
+}
+
+async function useLevelTheme(levelId?: string): Promise<void> {
+  await useWorldTheme(levelId ? (await levels.get(levelId))?.worldId : undefined);
+}
+
 const DIRECTION_KEY = 'word-invasion:reverse';
 const isReversed = (): boolean => window.localStorage.getItem(DIRECTION_KEY) === '1';
 
@@ -52,6 +74,7 @@ async function getLevel(levelId: string) {
 async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
   const level = await getLevel(levelId);
   if (!level) return;
+  await useWorldTheme(level.worldId);
   root.innerHTML = `<div class="screen"><h1></h1><p></p><button id="direction" title="Switch translation direction"></button><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
   const direction = root.querySelector<HTMLButtonElement>('#direction')!;
   if (level.quiz) direction.remove();
@@ -82,6 +105,7 @@ interface RunSummary {
 async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
   const level = await getLevel(levelId);
   if (!level) return;
+  await useWorldTheme(level.worldId);
 
   const settings = difficultySettings(difficulty);
   let profile = initial;
@@ -210,6 +234,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       battle,
       typed,
       gold: profile.gold,
+      enemiesLeft: Math.max(0, enemyQuota(settings.level, level.words.length) - sessionMastered.length),
       houses: upgradeLevel(profile, 'houses'),
       refinery: upgradeLevel(profile, 'refinery'),
       wall: upgradeLevel(profile, 'wall'),
@@ -237,6 +262,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
 async function showLevelComplete(profile: PlayerProfile, levelId: string, difficulty: number, summary: RunSummary): Promise<void> {
   const level = await getLevel(levelId);
   if (!level) return;
+  await useWorldTheme(level.worldId);
   const { stats } = summary;
   const minutes = Math.floor(stats.seconds / 60);
   const seconds = Math.round(stats.seconds % 60);
@@ -277,6 +303,7 @@ async function showLevelComplete(profile: PlayerProfile, levelId: string, diffic
 }
 
 async function showIntro(profile: PlayerProfile): Promise<void> {
+  await useWorldTheme();
   const list = await levels.list();
   const continueId = findContinueLevelId(profile, list);
   root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="screen intro"><h1>Word Invasion</h1>
@@ -286,7 +313,8 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     <button id="upgrade">Upgrade <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <button id="stats">Statistics</button>
     <p id="note"></p>
-  </div><div class="account"></div></div>`;
+  </div><span class="version"></span><span class="author">supermagnus@gmail.com</span><div class="account"></div></div>`;
+  root.querySelector('.version')!.textContent = __APP_VERSION__;
   renderAccount(root.querySelector<HTMLElement>('.account')!, profile);
 
   const canvas = root.querySelector('canvas')!;
@@ -318,6 +346,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   root.querySelector('#multiplayer')!.addEventListener('click', () => {
     let current = profile;
     showMultiplayer({
+      useLevelTheme,
       root,
       levels,
       world,
@@ -477,6 +506,7 @@ async function showStatistics(profile: PlayerProfile): Promise<void> {
 }
 
 async function showWorldSelect(profile: PlayerProfile): Promise<void> {
+  await useWorldTheme();
   const worlds = await levels.listWorlds();
   root.innerHTML = `<div class="screen"><h1>Select world</h1><div id="items" class="items"></div><button id="back">Back</button></div>`;
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
@@ -490,6 +520,7 @@ async function showWorldSelect(profile: PlayerProfile): Promise<void> {
 }
 
 async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<void> {
+  await useWorldTheme(worldId);
   const worlds = await levels.listWorlds();
   const weeks = (await levels.list()).filter((l) => l.worldId === worldId);
   const currentId = findContinueLevelId(profile, weeks);
@@ -515,6 +546,7 @@ async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<
 async function showDifficultySelect(profile: PlayerProfile, levelId: string): Promise<void> {
   const level = await levels.get(levelId);
   if (!level) return;
+  await useWorldTheme(level.worldId);
   const cleared = profile.difficultyCleared[levelId] ?? 0;
   const unlocked = unlockedDifficulty(cleared);
   root.innerHTML = `<div class="screen"><h1></h1><p>Select difficulty</p><div id="items" class="items"></div><button id="back">Back</button></div>`;

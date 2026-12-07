@@ -21,8 +21,8 @@ export function difficultySettings(level: number): DifficultySettings {
   return {
     level: d,
     speedMultiplier: 1 + 0.15 * (d - 1),
-    spawnInterval: 4 * (1 - 0.06 * (d - 1)),
-    maxEnemies: 4 + Math.floor((d - 1) / 2),
+    spawnInterval: 6 * (1 - 0.06 * (d - 1)),
+    maxEnemies: 3 + Math.floor((d - 1) / 2),
     goldMultiplier: 1 + 0.2 * (d - 1),
     boss: d % 5 === 0,
     bossLives: d + 5,

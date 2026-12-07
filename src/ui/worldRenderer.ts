@@ -1,6 +1,7 @@
 import { EXPLOSION_SECONDS, isBoss, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
+import type { WorldTheme } from '../core/types';
 import { housePosition, MAX_HOUSES, type Point, type World } from '../core/world';
 
 export function mulberry32(seed: number): () => number {
@@ -42,6 +43,8 @@ export interface Overlay {
   /** What the player has typed so far; shown underneath the base. */
   typed: string;
   gold?: number;
+  /** Enemies still to be slain before the level is cleared. */
+  enemiesLeft?: number;
   /** Purchased house level (0-10). */
   houses: number;
   /** Purchased wall level (0-10). */
@@ -408,11 +411,18 @@ function drawHouses(ctx: CanvasRenderingContext2D, overlay: Overlay): void {
 
 const duneCache = new WeakMap<World, Dune[]>();
 
+let groundTheme: Pick<WorldTheme, 'ground' | 'dune'> = {};
+
+/** Selects the field colours; call with no theme to return to the desert. */
+export function setGroundTheme(theme?: WorldTheme): void {
+  groundTheme = { ground: theme?.ground, dune: theme?.dune };
+}
+
 function drawGround(ctx: CanvasRenderingContext2D, world: World): void {
   const half = world.size / 2;
   const sand = ctx.createRadialGradient(0, 0, 0, 0, 0, half * 1.4);
-  sand.addColorStop(0, '#e8c987');
-  sand.addColorStop(1, '#c99a54');
+  sand.addColorStop(0, groundTheme.ground?.[0] ?? '#e8c987');
+  sand.addColorStop(1, groundTheme.ground?.[1] ?? '#c99a54');
   ctx.fillStyle = sand;
   ctx.fillRect(-half, -half, world.size, world.size);
   // Dunes may overhang the world edge; keep them inside the field.
@@ -432,11 +442,11 @@ function drawGround(ctx: CanvasRenderingContext2D, world: World): void {
     ctx.rotate(d.rotation);
     ctx.beginPath();
     ctx.ellipse(0, 0, d.rx, d.ry, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(160, 110, 50, 0.22)';
+    ctx.fillStyle = groundTheme.dune?.[0] ?? 'rgba(160, 110, 50, 0.22)';
     ctx.fill();
     ctx.beginPath();
     ctx.ellipse(-d.rx * 0.08, -d.ry * 0.2, d.rx * 0.9, d.ry * 0.6, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 235, 180, 0.25)';
+    ctx.fillStyle = groundTheme.dune?.[1] ?? 'rgba(255, 235, 180, 0.25)';
     ctx.fill();
     ctx.restore();
   }
@@ -575,7 +585,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze);
     drawTyped(ctx, world, overlay.typed);
     drawGoldPopups(ctx, overlay.battle);
-    drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold);
+    drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold, overlay.enemiesLeft);
   }
 }
 
@@ -603,6 +613,7 @@ export interface MatchField {
   shared: boolean;
   typed: string;
   gold: number;
+  enemiesLeft?: number | null;
   time: number;
   names: Record<string, string>;
 }
@@ -716,10 +727,10 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
   ctx.save();
   ctx.scale(ui, ui);
   if (field.mine.freeze > 0) drawFreeze(ctx, world, field.mine.freeze);
-  drawStatus(ctx, world, me?.health ?? 0, me?.maxHealth ?? 0, field.gold);
+  drawStatus(ctx, world, me?.health ?? 0, me?.maxHealth ?? 0, field.gold, field.enemiesLeft ?? undefined);
   ctx.restore();
 }
-function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold?: number): void {
+function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold?: number, enemiesLeft?: number): void {
   const half = world.size / 2;
   const y = -half + 28;
   ctx.save();
@@ -732,6 +743,12 @@ function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number,
   ctx.fillStyle = '#ff5a5a';
   const lives = Math.max(0, health);
   ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, maxHealth - lives)), -half + 16, y);
+
+  if (enemiesLeft !== undefined) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`Enemies left: ${enemiesLeft}`, 0, y);
+  }
 
   if (gold !== undefined) {
     ctx.textAlign = 'right';

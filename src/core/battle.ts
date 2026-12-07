@@ -195,7 +195,8 @@ export function stepBattle(
   const beams = state.beams.map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
   const popups = state.popups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0);
   let { nextId, spawnTimer, bossSpawned, bossShotTimer } = state;
-  if (!frozen) spawnTimer -= dt;
+  // The spawn clock only runs while there is room, so a freed-up slot never triggers an instant spawn.
+  if (!frozen && enemies.length < difficulty.maxEnemies) spawnTimer -= dt;
 
   // The boss only arrives once every regular enemy has been slain.
   const quota = enemyQuota(difficulty.level, level.words.length);
@@ -240,7 +241,8 @@ export function stepBattle(
       const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
       const lives = Math.min(ENEMY_LIVES[type], maxSpawnLives(difficulty.level));
       enemies.push({ id: nextId++, type, word, pos, lives, maxLives: lives });
-      spawnTimer = difficulty.spawnInterval;
+      // Jitter keeps arrivals from falling into a regular rhythm.
+      spawnTimer = difficulty.spawnInterval * (0.7 + rand() * 0.6);
     } else {
       spawnTimer = 0;
     }

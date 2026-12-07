@@ -80,7 +80,9 @@ Winning shows a Level complete screen (kills, misses, accuracy, time, gold incl.
 
 ## Adding levels
 
-Levels are JSON files in `src/levels/data/` (for example `english-week-50.json`), registered in `worlds.json`. Each level is a set of words with accepted answers.
+Levels are JSON files in `src/levels/data/` (for example `english-week-50.json`), registered in `worlds.json`. Each level is a set of words with accepted answers. Set `"quiz": true` on a level for trivia questions whose answers forgive small typos (see the One Piece world).
+
+A world in `worlds.json` can have a `theme` (`ground`, `dune`, `screen`, `button`, `frame` colours) that restyles its field, menus and buttons; anything left out uses the desert look.
 
 ## Roadmap
 

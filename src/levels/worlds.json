@@ -1,5 +1,15 @@
 [
   { "id": "english", "name": "English" },
   { "id": "spanish", "name": "Spanish" },
-  { "id": "onepiece", "name": "One Piece" }
+  {
+    "id": "onepiece",
+    "name": "One Piece",
+    "theme": {
+      "ground": ["#5cc3e8", "#1f6fa3"],
+      "dune": ["rgba(10, 70, 130, 0.25)", "rgba(255, 255, 255, 0.35)"],
+      "screen": ["#8fd4ee", "#3f8fbf"],
+      "button": ["#e24a3a", "#a82a1e", "#5a1510"],
+      "frame": "#a82a1e"
+    }
+  }
 ]

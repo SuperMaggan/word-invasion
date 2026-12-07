@@ -21,9 +21,24 @@
         position: relative;
         overflow: hidden;
         box-sizing: border-box;
-        border: 6px solid #6b5436;
+        border: 6px solid var(--frame, #6b5436);
         border-radius: 10px;
         box-shadow: 0 0 0 2px #1c1812, 0 8px 30px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #3a2d1c;
+      }
+      .version,
+      .author {
+        position: absolute;
+        bottom: 8px;
+        z-index: 5;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.85);
+        text-shadow: 0 1px 3px #000;
+      }
+      .version {
+        left: 10px;
+      }
+      .author {
+        right: 10px;
       }
       .account {
         position: absolute;
@@ -89,8 +104,8 @@
         font: inherit;
         font-weight: 600;
         color: #f6ead2;
-        background: linear-gradient(#8a6a43, #6b4f2e);
-        border: 2px solid #3a2a16;
+        background: linear-gradient(var(--btn-top, #8a6a43), var(--btn-bottom, #6b4f2e));
+        border: 2px solid var(--btn-border, #3a2a16);
         border-radius: 8px;
         box-shadow: 0 3px 0 #2b1f10, inset 0 1px 0 rgba(255, 235, 190, 0.35);
         cursor: pointer;
@@ -121,7 +136,7 @@
       }
       .screen {
         height: 100%;
-        background: radial-gradient(circle at center, #c4ad88 0%, #a68e68 100%);
+        background: radial-gradient(circle at center, var(--screen-inner, #c4ad88) 0%, var(--screen-outer, #a68e68) 100%);
         color: #2b2116;
         display: flex;
         flex-direction: column;
