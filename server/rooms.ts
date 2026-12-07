@@ -1,8 +1,9 @@
-import { createMatch, stepMatch, submitAnswer, type Match, type MatchMode } from '../src/core/multiplayer';
+import { createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { Level } from '../src/core/types';
+import type { Loadout } from '../src/core/upgrades';
 import { createWorld } from '../src/core/world';
-import { MAX_PLAYERS, snapshotFor, type ClientMessage, type ServerMessage } from '../src/net/protocol';
+import { MAX_PLAYERS, snapshotFor, type ClientMessage, type RoomInfo, type ServerMessage } from '../src/net/protocol';
 
 export interface Connection {
   send(message: ServerMessage): void;
@@ -11,6 +12,7 @@ export interface Connection {
 interface Member {
   id: string;
   name: string;
+  loadout: Loadout;
   conn: Connection;
 }
 
@@ -26,10 +28,22 @@ interface Room {
 
 const world = createWorld();
 
+const CLASSES = ['healer', 'chronomancer', 'tank'];
+
+const level10 = (n: unknown): number => Math.max(0, Math.min(10, Math.round(Number(n)) || 0));
+
+/** Loadouts come from the client, so every field is clamped to what an upgrade screen can produce. */
+export function sanitizeLoadout(raw: Partial<Loadout> | undefined): Loadout {
+  if (!raw) return NO_LOADOUT;
+  const cls = CLASSES.includes(raw.playerClass as string) ? (raw.playerClass as Loadout['playerClass']) : null;
+  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), playerClass: cls, classPower: cls ? level10(raw.classPower) : 0 };
+}
+
 /** Transport-agnostic room logic: the WebSocket layer only forwards messages and ticks. */
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
   private readonly byConn = new Map<Connection, { room: Room; id: string }>();
+  private readonly browsers = new Set<Connection>();
   private nextId = 1;
 
   constructor(
@@ -39,6 +53,9 @@ export class RoomManager {
 
   handle(conn: Connection, msg: ClientMessage): void {
     switch (msg.t) {
+      case 'browse':
+        this.browsers.add(conn);
+        return conn.send({ t: 'rooms', rooms: this.roomList() });
       case 'join':
         return this.join(conn, msg);
       case 'leave':
@@ -53,6 +70,7 @@ export class RoomManager {
   }
 
   disconnect(conn: Connection): void {
+    this.browsers.delete(conn);
     const entry = this.byConn.get(conn);
     if (!entry) return;
     this.byConn.delete(conn);
@@ -60,18 +78,16 @@ export class RoomManager {
     room.members = room.members.filter((m) => m.id !== id);
     if (room.members.length === 0) {
       this.rooms.delete(room.code);
+      this.notifyBrowsers();
       return;
     }
     if (room.host === id) room.host = room.members[0]!.id;
     if (room.match) {
-      // A leaving player forfeits: their base is dropped from a versus match, or the team carries on.
-      const match = room.match;
-      if (match.mode === 'versus' && match.battles[id]) {
-        room.match = { ...match, battles: { ...match.battles, [id]: { ...match.battles[id]!, baseHealth: 0 } } };
-      }
+      room.match = forfeit(room.match, id);
     } else {
       this.broadcastLobby(room);
     }
+    this.notifyBrowsers();
   }
 
   /** Advances every running match by `dt` seconds and pushes the new state to its players. */
@@ -83,16 +99,22 @@ export class RoomManager {
       if (room.match.over) {
         room.match = null;
         this.broadcastLobby(room);
+        this.notifyBrowsers();
       }
     }
   }
 
   private join(conn: Connection, msg: Extract<ClientMessage, { t: 'join' }>): void {
+    const wasBrowsing = this.browsers.has(conn);
     this.disconnect(conn);
+    // A refused join leaves the player on the room list.
+    if (wasBrowsing) this.browsers.add(conn);
     const code = msg.room.trim().toLowerCase().slice(0, 20);
     const name = msg.name.trim().slice(0, 20) || 'Player';
     if (!code) return conn.send({ t: 'error', message: 'Enter a room name.' });
     let room = this.rooms.get(code);
+    if (msg.create && room) return conn.send({ t: 'error', message: 'A room with that name already exists.' });
+    if (!msg.create && !room) return conn.send({ t: 'error', message: 'That room no longer exists.' });
     if (!room) {
       const first = this.levels[0];
       room = { code, mode: msg.mode === 'versus' ? 'versus' : 'coop', host: '', members: [], levelId: first?.id ?? null, difficulty: 1, match: null };
@@ -101,10 +123,12 @@ export class RoomManager {
     if (room.match) return conn.send({ t: 'error', message: 'That match is already running.' });
     if (room.members.length >= MAX_PLAYERS) return conn.send({ t: 'error', message: 'The room is full.' });
     const id = `p${this.nextId++}`;
-    room.members.push({ id, name, conn });
+    room.members.push({ id, name, loadout: sanitizeLoadout(msg.loadout), conn });
     if (!room.host) room.host = id;
     this.byConn.set(conn, { room, id });
+    this.browsers.delete(conn);
     this.broadcastLobby(room);
+    this.notifyBrowsers();
   }
 
   private configure(conn: Connection, levelId: string, difficulty: number): void {
@@ -122,11 +146,10 @@ export class RoomManager {
     const { room } = entry;
     const level = this.levels.find((l) => l.id === room.levelId);
     if (!level) return conn.send({ t: 'error', message: 'Pick a level first.' });
-    if (room.mode === 'versus' && room.members.length < 2) {
-      return conn.send({ t: 'error', message: 'Versus needs at least two players.' });
-    }
-    room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name })), this.rand);
+    if (room.members.length < 2) return conn.send({ t: 'error', message: 'Wait for another player to join.' });
+    room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name, loadout: m.loadout })), this.rand);
     this.broadcastState(room);
+    this.notifyBrowsers();
   }
 
   private answer(conn: Connection, text: string): void {
@@ -134,11 +157,28 @@ export class RoomManager {
     if (!entry?.room.match) return;
     const result = submitAnswer(entry.room.match, entry.id, String(text).slice(0, 100), this.rand);
     entry.room.match = result.match;
-    conn.send({ t: 'feedback', outcome: result.outcome });
+    conn.send({ t: 'feedback', outcome: result.outcome, gold: result.gold });
+  }
+
+  private roomList(): RoomInfo[] {
+    return [...this.rooms.values()].map((r) => ({
+      code: r.code,
+      mode: r.mode,
+      host: r.members.find((m) => m.id === r.host)?.name ?? '',
+      players: r.members.length,
+      maxPlayers: MAX_PLAYERS,
+      inProgress: r.match !== null,
+    }));
+  }
+
+  private notifyBrowsers(): void {
+    if (this.browsers.size === 0) return;
+    const message: ServerMessage = { t: 'rooms', rooms: this.roomList() };
+    for (const c of this.browsers) c.send(message);
   }
 
   private broadcastLobby(room: Room): void {
-    const players = room.members.map((m) => ({ id: m.id, name: m.name }));
+    const players = room.members.map((m) => ({ id: m.id, name: m.name, loadout: m.loadout }));
     for (const m of room.members) {
       m.conn.send({ t: 'lobby', room: room.code, mode: room.mode, you: m.id, host: room.host, players, levelId: room.levelId, difficulty: room.difficulty });
     }

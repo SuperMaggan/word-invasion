@@ -1,4 +1,4 @@
-import type { PlayerProfile } from './types';
+import type { ClassId, PlayerProfile } from './types';
 import { STARTING_HEALTH } from './battle';
 
 export interface UpgradeSection {
@@ -17,9 +17,97 @@ export interface UpgradeDef {
   growth: number;
 }
 
-export const UPGRADE_SECTIONS: UpgradeSection[] = [{ id: 'base', name: 'Base upgrade' }];
+export const UPGRADE_SECTIONS: UpgradeSection[] = [
+  { id: 'base', name: 'Base upgrade' },
+  { id: 'classes', name: 'Classes' },
+];
+
+export interface ClassDef {
+  id: ClassId;
+  name: string;
+  icon: string;
+  description: string;
+  /** Id of the upgrade that only this class can buy. */
+  upgradeId?: string;
+}
+
+export const CLASS_COST = 100;
+
+export const CLASSES: ClassDef[] = [
+  {
+    id: 'healer',
+    name: 'Healer',
+    icon: '✚',
+    description: 'In co-op, a green word appears under the other players. Type it to heal them.',
+    upgradeId: 'healer-power',
+  },
+  {
+    id: 'chronomancer',
+    name: 'Chronomancer',
+    icon: '⏱',
+    description: 'A clock sometimes flies past with a word. Type it to freeze all enemies for 5 seconds.',
+    upgradeId: 'chrono-power',
+  },
+  {
+    id: 'tank',
+    name: 'Tank',
+    icon: '🛡',
+    description: 'A shield appears on the field. Type its word and every enemy and projectile, even other players\u2019, comes for you.',
+  },
+];
+
+/** Returns the profile with the class chosen, or null if one is already chosen or gold is short. */
+export function chooseClass(profile: PlayerProfile, classId: ClassId): PlayerProfile | null {
+  if (profile.playerClass || profile.gold < CLASS_COST) return null;
+  return { ...profile, gold: profile.gold - CLASS_COST, playerClass: classId };
+}
 
 export const UPGRADES: UpgradeDef[] = [
+  {
+    id: 'factory',
+    sectionId: 'base',
+    name: 'Factory',
+    description: 'Each level produces 1 gold every 5 seconds while you defend.',
+    maxLevel: 10,
+    baseCost: 50,
+    growth: 1.5,
+  },
+  {
+    id: 'laser',
+    sectionId: 'base',
+    name: 'Laser beam',
+    description: 'Each level adds 1 laser damage and gives the turret a new look.',
+    maxLevel: 10,
+    baseCost: 150,
+    growth: 1.5,
+  },
+  {
+    id: 'bank',
+    sectionId: 'base',
+    name: 'Bank',
+    description: 'Pays interest on all your gold when you win: 10%, then +5% per level.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'healer-power',
+    sectionId: 'classes',
+    name: 'Healing power',
+    description: 'Each level heals 1 more health per heal word.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'chrono-power',
+    sectionId: 'classes',
+    name: 'Time freeze',
+    description: 'Each level freezes time for 1 second longer.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
   {
     id: 'houses',
     sectionId: 'base',
@@ -72,6 +160,59 @@ export function upgradeLevel(profile: PlayerProfile, upgradeId: string): number 
   return profile.upgrades[upgradeId] ?? 0;
 }
 
+/** Gold the factory produces every `FACTORY_SECONDS`. */
+export const FACTORY_SECONDS = 5;
+export function factoryGold(profile: PlayerProfile): number {
+  return upgradeLevel(profile, 'factory');
+}
+
+/** Laser damage per hit: 1 plus 1 per laser level. */
+export function laserDamage(profile: PlayerProfile): number {
+  return 1 + upgradeLevel(profile, 'laser');
+}
+
+/** Interest rate paid on all gold at the end of a won round: 10% at bank level 1, +5% per further level. */
+export function interestRate(bankLevel: number): number {
+  return bankLevel <= 0 ? 0 : 0.1 + 0.05 * (bankLevel - 1);
+}
+
+export function interestOn(profile: PlayerProfile): number {
+  return Math.floor(profile.gold * interestRate(upgradeLevel(profile, 'bank')));
+}
+
+/** Health restored per heal word: 1 plus 1 per healing-power level. */
+export function healAmount(level: number): number {
+  return 1 + level;
+}
+
+/** Seconds enemies stay frozen: 5 plus 1 per time-freeze level. */
+export function freezeSeconds(level: number): number {
+  return 5 + level;
+}
+
+/** The loadout the server needs for a multiplayer match. */
+export interface Loadout {
+  wall: number;
+  lives: number;
+  houses: number;
+  laser: number;
+  playerClass: ClassId | null;
+  /** Level of the class's own upgrade. */
+  classPower: number;
+}
+
+export function loadoutOf(profile: PlayerProfile): Loadout {
+  const cls = profile.playerClass ?? null;
+  return {
+    wall: upgradeLevel(profile, 'wall'),
+    lives: upgradeLevel(profile, 'lives'),
+    houses: upgradeLevel(profile, 'houses'),
+    laser: upgradeLevel(profile, 'laser'),
+    playerClass: cls,
+    classPower: cls === 'healer' ? upgradeLevel(profile, 'healer-power') : cls === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0,
+  };
+}
+
 /** Gold needed for the next level, or null when the upgrade is maxed out. */
 export function nextUpgradeCost(def: UpgradeDef, currentLevel: number): number | null {
   if (currentLevel >= def.maxLevel) return null;
@@ -80,6 +221,8 @@ export function nextUpgradeCost(def: UpgradeDef, currentLevel: number): number |
 
 /** Returns the profile with the next level bought, or null if maxed or unaffordable. */
 export function buyUpgrade(profile: PlayerProfile, def: UpgradeDef): PlayerProfile | null {
+  const owner = CLASSES.find((c) => c.upgradeId === def.id);
+  if (owner && profile.playerClass !== owner.id) return null;
   const level = upgradeLevel(profile, def.id);
   const cost = nextUpgradeCost(def, level);
   if (cost === null || profile.gold < cost) return null;

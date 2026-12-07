@@ -36,6 +36,34 @@ export interface LevelProgress {
   wrongCount: number;
 }
 
+export type ClassId = 'healer' | 'chronomancer' | 'tank';
+
+export interface WordStat {
+  levelId: string;
+  prompt: string;
+  answer: string;
+  /** Times the word's enemy was destroyed. */
+  kills: number;
+  /** Times the word's enemy reached the wall. */
+  misses: number;
+}
+
+export interface LevelStat {
+  plays: number;
+  wins: number;
+  kills: number;
+  misses: number;
+  /** Entries that matched no enemy. */
+  wrongEntries: number;
+  seconds: number;
+}
+
+export interface PlayerStats {
+  /** Keyed by `levelId:wordId`. */
+  words: Record<string, WordStat>;
+  levels: Record<string, LevelStat>;
+}
+
 export interface PlayerProfile {
   id: string;
   name: string;
@@ -46,4 +74,7 @@ export interface PlayerProfile {
   progress: Record<string, LevelProgress>;
   /** Highest difficulty (1-10) cleared per level id. */
   difficultyCleared: Record<string, number>;
+  /** The one class the player has bought, if any. */
+  playerClass?: ClassId;
+  stats?: PlayerStats;
 }

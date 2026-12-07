@@ -24,10 +24,10 @@ Open http://localhost:5173/. The game cannot be run by opening `index.html` dire
 
 ## Multiplayer
 
-Run `npm run server` alongside `npm run dev`, then choose **Multiplayer** on the intro screen. Everyone who enters the same room name joins the same match (up to 4); the first to join is the host and picks level and difficulty. The server runs the game; clients only send typed answers. No upgrades are used, so everyone starts equal.
+Run `npm run server` alongside `npm run dev`, then choose **Multiplayer** on the intro screen. Connect, then host a room or join one from the live room list (up to 4 players per room); the host and picks level and difficulty. The server runs the game; clients only send typed answers. Your upgrades and class apply in multiplayer too (the client sends its loadout, which the server clamps to 0–10 levels). In co-op every player has their own health bar and each enemy aims at one player; the match is lost when everyone has fallen. Gold earned is added to your profile when the match ends (plus bank interest on a win).
 
-- **Co-op** – all players defend one shared base and type against the same enemies.
-- **Versus** – everyone has their own base and enemy mobs. Now and then a word appears at the bottom of an opponent's card; type its translation to launch a missile at that base. The victim destroys the missile by typing the missile's word. Last base standing wins.
+- **Co-op** – all players' bases are on one zoomed-out field and everyone types against the same enemies; each enemy walks to the base it targets.
+- **Versus** – everyone has their own base and enemy mobs. Now and then a word appears underneath an opponent's base; type its translation to launch a missile at that base. The victim destroys the missile by typing the missile's word. Last base standing wins.
 
 The server address can be changed on the connect screen (`PORT` env var changes the server port). GitHub Pages only hosts the client, so the server must be hosted elsewhere.
 
@@ -52,6 +52,23 @@ The server must run as a single machine because rooms live in memory.
 - **Refinery** – +1 gold per kill.
 - **Wall** – reduces damage taken by 1 per level (minimum 1).
 - **Lives** – +1 base life per level.
+- **Factory** – each level gives 1 gold every 5 seconds while you defend.
+- **Laser beam** – +1 damage per level; each level gives the laser and turret a new look.
+- **Bank** – after a won round you earn interest on all your gold: 10% at level 1, +5% per level.
+
+### Classes
+
+A new tab in the upgrade screen. Choosing a class costs 100 gold and is permanent; each class has one own upgrade (100 gold start).
+
+- **Healer** – in co-op a green word shows under hurt teammates; typing it heals them (1 + upgrade level).
+- **Chronomancer** – a clock flies past with a word; typing it freezes all enemies (5 s + 1 s per upgrade level).
+- **Tank** – a shield appears with a word; typing it makes every enemy and projectile target you (in versus, opponents' enemies are moved to your base; in co-op and single player you take half damage meanwhile).
+
+Bosses fire projectiles at the base; type a projectile's word to destroy it.
+
+### Statistics and level complete
+
+Winning shows a Level complete screen (kills, misses, accuracy, time, gold incl. interest) with Menu, Upgrades and Next. The **Statistics** screen lists the words you let through most and per-level totals (single player only).
 
 ## Project structure
 

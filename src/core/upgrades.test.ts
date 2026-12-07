@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { buyUpgrade, goldForKill, nextUpgradeCost, upgradeLevel, UPGRADES } from './upgrades';
+import { buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, nextUpgradeCost, upgradeLevel, UPGRADES } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -29,4 +29,26 @@ describe('upgrades', () => {
     const maxed = { ...p, gold: 99999, upgrades: { houses: houses.maxLevel } };
     expect(buyUpgrade(maxed, houses)).toBeNull();
   });
-});
+
+  it('bank pays 10% interest at level 1 and 5% more per level', () => {
+    expect(interestRate(0)).toBe(0);
+    expect(interestRate(1)).toBeCloseTo(0.1);
+    expect(interestRate(3)).toBeCloseTo(0.2);
+    const p = { ...createProfile('p', 'P'), gold: 250, upgrades: { bank: 2 } };
+    expect(interestOn(p)).toBe(37);
+  });
+
+  it('laser adds 1 damage per level', () => {
+    expect(laserDamage({ ...createProfile('p', 'P'), upgrades: { laser: 3 } })).toBe(4);
+  });
+
+  it('a class costs 100 gold and can only be chosen once; its upgrade needs that class', () => {
+    const p = { ...createProfile('p', 'P'), gold: 400 };
+    const healer = chooseClass(p, 'healer')!;
+    expect(healer.gold).toBe(300);
+    expect(chooseClass(healer, 'tank')).toBeNull();
+    expect(chooseClass({ ...p, gold: 99 }, 'tank')).toBeNull();
+    const power = UPGRADES.find((u) => u.id === 'healer-power')!;
+    expect(buyUpgrade(p, power)).toBeNull();
+    expect(upgradeLevel(buyUpgrade(healer, power)!, 'healer-power')).toBe(1);
+  });});

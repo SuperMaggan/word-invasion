@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createMatch, stepMatch, submitAnswer, TEAM } from './multiplayer';
+import { baseSlots, createMatch, stepMatch, submitAnswer, TEAM, type Match } from './multiplayer';
+import type { Loadout } from './upgrades';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -76,5 +77,72 @@ describe('co-op', () => {
     let m = createMatch('coop', level, 1, players, () => 0.5);
     m = { ...m, slain: level.words.map((w) => w.id) };
     expect(stepMatch(m, 0.1, world).over).toEqual({ winner: TEAM });
+  });
+});
+
+const loadout = (over: Partial<Loadout>): Loadout => ({ wall: 0, lives: 0, houses: 0, laser: 0, playerClass: null, classPower: 0, ...over });
+
+describe('classes', () => {
+  it('a healer heals a hurt teammate by 1 plus the heal level', () => {
+    const duo = [
+      { id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'healer', classPower: 2 }) },
+      { id: 'B', name: 'Bob' },
+    ];
+    const m0 = createMatch('coop', level, 1, duo, () => 0.5);
+    const hurt: Match = {
+      ...m0,
+      players: m0.players.map((p) => (p.id === 'B' ? { ...p, health: 2 } : p)),
+      heals: { ...m0.heals, B: { word: level.words[1]!, ttl: 10 } },
+    };
+    expect(submitAnswer(hurt, 'B', 'ab').outcome).toBe('miss');
+    const r = submitAnswer(hurt, 'A', 'ab');
+    expect(r.outcome).toBe('heal');
+    expect(r.match.players.find((p) => p.id === 'B')!.health).toBe(5);
+  });
+
+  it('a chronomancer freezes the battle by typing the clock word', () => {
+    const m0 = createMatch('versus', level, 1, [{ id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'chronomancer', classPower: 1 }) }, { id: 'B', name: 'Bob' }], () => 0.5);
+    const battle = { ...m0.battles.A!, pickups: [{ id: 9, kind: 'clock' as const, owner: 'A', word: level.words[2]!, pos: { x: 0, y: 100 }, vel: { x: 0, y: 0 }, ttl: 9 }] };
+    const r = submitAnswer({ ...m0, battles: { ...m0.battles, A: battle } }, 'A', 'ac');
+    expect(r.outcome).toBe('freeze');
+    expect(r.match.battles.A!.freeze).toBe(6);
+  });
+
+  it('a co-op enemy only hurts the player it targets, reduced by their wall', () => {
+    const duo = [
+      { id: 'A', name: 'Ann', loadout: loadout({ wall: 1 }) },
+      { id: 'B', name: 'Bob' },
+    ];
+    const m0 = createMatch('coop', level, 1, duo, () => 0.5);
+    const slotA = baseSlots(2)[0]!;
+    const enemy = { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: slotA.x + 100, y: slotA.y }, lives: 3, maxLives: 3, target: 'A' };
+    const m = stepMatch({ ...m0, battles: { [TEAM]: { ...m0.battles[TEAM]!, enemies: [enemy] } } }, 0.1, world, () => 0.5);
+    expect(m.players.find((p) => p.id === 'A')!.health).toBe(4);
+    expect(m.players.find((p) => p.id === 'B')!.health).toBe(5);
+  });
+
+  it('co-op enemies walk towards the base they target, wherever it stands', () => {
+    const m0 = createMatch('coop', level, 1, players, () => 0.5);
+    const [slotA, slotB] = baseSlots(2);
+    const enemy = { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 0, y: -500 }, lives: 3, maxLives: 3, target: 'B' };
+    const m = stepMatch({ ...m0, battles: { [TEAM]: { ...m0.battles[TEAM]!, enemies: [enemy] } } }, 1, world, () => 0.5);
+    const moved = m.battles[TEAM]!.enemies.find((e) => e.id === 1)!;
+    const gap = (s: { x: number; y: number }) => Math.hypot(moved.pos.x - s.x, moved.pos.y - s.y);
+    expect(gap(slotB!)).toBeLessThan(Math.hypot(enemy.pos.x - slotB!.x, enemy.pos.y - slotB!.y));
+    expect(gap(slotA!)).toBeGreaterThan(gap(slotB!));
+  });
+
+  it('a tank shield pulls every opponent enemy into the tank battle in versus', () => {
+    const duo = [{ id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'tank' }) }, { id: 'B', name: 'Bob' }];
+    const m0 = createMatch('versus', level, 1, duo, () => 0.5);
+    const enemy = { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 300, y: 0 }, lives: 3, maxLives: 3 };
+    const m = stepMatch(
+      { ...m0, battles: { A: { ...m0.battles.A!, taunt: 5, tauntBy: 'A' }, B: { ...m0.battles.B!, enemies: [enemy] } } },
+      0.1,
+      world,
+      () => 0.5,
+    );
+    expect(m.battles.B!.enemies).toHaveLength(0);
+    expect(m.battles.A!.enemies.map((e) => e.word.id)).toContain('a');
   });
 });

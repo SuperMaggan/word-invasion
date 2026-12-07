@@ -40,10 +40,27 @@ export interface Enemy {
   pos: Point;
   lives: number;
   maxLives: number;
+  /** Co-op: the player whose health this enemy damages when it reaches the wall. */
+  target?: string;
+}
+
+export type PickupKind = 'clock' | 'shield';
+
+/** A word-carrying item only its owner can claim: a clock flying past (chronomancer) or a shield (tank). */
+export interface Pickup {
+  id: number;
+  kind: PickupKind;
+  owner: string;
+  word: Word;
+  pos: Point;
+  vel: Point;
+  ttl: number;
 }
 
 export interface Beam {
   target: Point;
+  /** Where the shot came from when it is not the origin (co-op, with several bases). */
+  from?: Point;
   ttl: number;
 }
 
@@ -76,7 +93,28 @@ export interface BattleState {
   nextId: number;
   /** Direction the turret points, in radians. */
   turretAngle: number;
+  /** Seconds left in which every enemy is frozen in place. */
+  freeze: number;
+  /** Seconds left of a tank's taunt, which halves the damage the tank takes. */
+  taunt: number;
+  tauntBy?: string;
+  pickups: Pickup[];
+  /** Seconds until the next pickup for `owner:kind`. */
+  pickupTimers: Record<string, number>;
+  bossShotTimer: number;
+  /** Enemies that reached the wall during the last step. */
+  landed: Enemy[];
 }
+
+export const BOSS_SHOT_INTERVAL = 6;
+
+/** Several bases share one battlefield: enemies head for their target's anchor and spawn on a ring of spawnRadius. */
+export interface BattleField {
+  anchors: Record<string, Point>;
+  spawnRadius: number;
+}
+
+const ORIGIN: Point = { x: 0, y: 0 };
 
 export function createBattle(maxHealth = STARTING_HEALTH): BattleState {
   return {
@@ -90,6 +128,12 @@ export function createBattle(maxHealth = STARTING_HEALTH): BattleState {
     bossSpawned: false,
     nextId: 1,
     turretAngle: -Math.PI / 2,
+    freeze: 0,
+    taunt: 0,
+    pickups: [],
+    pickupTimers: {},
+    bossShotTimer: BOSS_SHOT_INTERVAL,
+    landed: [],
   };
 }
 
@@ -111,43 +155,74 @@ export function stepBattle(
   rand: () => number = Math.random,
   wallLevel = 0,
   difficulty: DifficultySettings = difficultySettings(1),
+  field?: BattleField,
 ): BattleState {
+  const spawnRadius = field?.spawnRadius ?? SPAWN_RADIUS;
   let baseHealth = state.baseHealth;
+  const frozen = state.freeze > 0;
+  const freeze = Math.max(0, state.freeze - dt);
+  const taunt = Math.max(0, state.taunt - dt);
   const enemies: Enemy[] = [];
+  const landed: Enemy[] = [];
   const explosions = state.explosions.map((x) => ({ ...x, ttl: x.ttl - dt })).filter((x) => x.ttl > 0);
   for (const e of state.enemies) {
-    const dist = Math.hypot(e.pos.x, e.pos.y);
+    if (frozen) {
+      enemies.push(e);
+      continue;
+    }
+    const anchor = (e.target && field?.anchors[e.target]) || ORIGIN;
+    const rx = e.pos.x - anchor.x;
+    const ry = e.pos.y - anchor.y;
+    const dist = Math.hypot(rx, ry);
     const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * dt;
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
-      baseHealth -= damageTaken(e.type, wallLevel);
+      const damage = damageTaken(e.type, wallLevel);
+      baseHealth -= taunt > 0 ? Math.max(1, Math.ceil(damage / 2)) : damage;
+      landed.push(e);
       const k = world.base.wallRadius / dist;
-      explosions.push({ pos: { x: e.pos.x * k, y: e.pos.y * k }, ttl: EXPLOSION_SECONDS });
+      explosions.push({ pos: { x: anchor.x + rx * k, y: anchor.y + ry * k }, ttl: EXPLOSION_SECONDS });
       continue;
     }
     const k = next / dist;
-    enemies.push({ ...e, pos: { x: e.pos.x * k, y: e.pos.y * k } });
+    enemies.push({ ...e, pos: { x: anchor.x + rx * k, y: anchor.y + ry * k } });
   }
 
   const beams = state.beams.map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
   const popups = state.popups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0);
-  let { nextId, spawnTimer, bossSpawned } = state;
-  spawnTimer -= dt;
+  let { nextId, spawnTimer, bossSpawned, bossShotTimer } = state;
+  if (!frozen) spawnTimer -= dt;
 
   // The boss only arrives once every regular enemy has been slain.
   const quota = enemyQuota(difficulty.level, level.words.length);
   const killed = masteredWordIds.length;
   const allSlain = level.words.length > 0 && killed >= quota;
-  if (difficulty.boss && !bossSpawned && allSlain && enemies.length === 0) {
+  if (!frozen && difficulty.boss && !bossSpawned && allSlain && enemies.length === 0) {
     const word = level.words[Math.floor(rand() * level.words.length)]!;
     const angle = rand() * Math.PI * 2;
-    const pos = { x: Math.cos(angle) * SPAWN_RADIUS, y: Math.sin(angle) * SPAWN_RADIUS };
+    const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
     enemies.push({ id: nextId++, type: difficulty.level >= 10 ? 'overlord' : 'boss', word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
     bossSpawned = true;
   }
 
+  // Bosses fire projectiles at the base; each carries a word that destroys it when typed.
+  const boss = enemies.find((e) => isBoss(e.type));
+  if (!boss) bossShotTimer = BOSS_SHOT_INTERVAL;
+  else if (!frozen) {
+    bossShotTimer -= dt;
+    if (bossShotTimer <= 0) {
+      const taken = new Set(enemies.map((e) => e.word.id));
+      const free = level.words.filter((w) => !taken.has(w.id));
+      const word = free[Math.floor(rand() * free.length)];
+      if (word) {
+        enemies.push({ id: nextId++, type: 'missile', word, pos: { ...boss.pos }, lives: 1, maxLives: 1, ...(boss.target ? { target: boss.target } : {}) });
+      }
+      bossShotTimer = BOSS_SHOT_INTERVAL;
+    }
+  }
+
   const stillToSpawn = quota - killed - enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
-  if (spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
+  if (!frozen && spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
     const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;
     const free = level.words.filter((w) => !taken.has(w.id));
@@ -158,7 +233,7 @@ export function stepBattle(
       const word = candidates[Math.floor(rand() * candidates.length)]!;
       const type = ENEMY_TYPES[Math.floor(rand() * ENEMY_TYPES.length)]!;
       const angle = rand() * Math.PI * 2;
-      const pos = { x: Math.cos(angle) * SPAWN_RADIUS, y: Math.sin(angle) * SPAWN_RADIUS };
+      const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
       enemies.push({ id: nextId++, type, word, pos, lives: ENEMY_LIVES[type], maxLives: ENEMY_LIVES[type] });
       spawnTimer = difficulty.spawnInterval;
     } else {
@@ -166,7 +241,7 @@ export function stepBattle(
     }
   }
 
-  return { ...state, enemies, beams, explosions, popups, baseHealth, spawnTimer, nextId, bossSpawned };
+  return { ...state, enemies, beams, explosions, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossShotTimer, freeze, taunt, landed };
 }
 
 export interface FireResult {
@@ -177,24 +252,23 @@ export interface FireResult {
 }
 
 /** Fires the turret at the enemy closest to the base whose word matches `typed`. */
-/** `goldFor` turns an enemy's base gold into what the player actually earns. */
-export function fire(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g): FireResult {
-  const matches = state.enemies
-    .filter((e) => isCorrect(e.word, typed))
-    .sort((a, b) => Math.hypot(a.pos.x, a.pos.y) - Math.hypot(b.pos.x, b.pos.y));
+/** `goldFor` turns an enemy's base gold into what the player actually earns; `damage` is the laser strength. */
+export function fire(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN): FireResult {
+  const away = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
+  const matches = state.enemies.filter((e) => isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
   const hit = matches[0];
   if (!hit) return { state, hit: null, killed: false };
-  const killed = hit.lives <= 1;
+  const killed = hit.lives <= damage;
   const base = {
     ...state,
-    beams: [...state.beams, { target: hit.pos, ttl: BEAM_SECONDS }],
-    turretAngle: Math.atan2(hit.pos.y, hit.pos.x),
+    beams: [...state.beams, { target: hit.pos, ttl: BEAM_SECONDS, ...(origin === ORIGIN ? {} : { from: origin }) }],
+    turretAngle: Math.atan2(hit.pos.y - origin.y, hit.pos.x - origin.x),
   };
   if (!killed) {
     return {
       hit,
       killed,
-      state: { ...base, enemies: state.enemies.map((e) => (e.id === hit.id ? { ...e, lives: e.lives - 1 } : e)) },
+      state: { ...base, enemies: state.enemies.map((e) => (e.id === hit.id ? { ...e, lives: e.lives - damage } : e)) },
     };
   }
   return {

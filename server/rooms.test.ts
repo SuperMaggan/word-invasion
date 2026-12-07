@@ -23,7 +23,7 @@ describe('RoomManager', () => {
     const rooms = new RoomManager([level]);
     const a = client();
     const b = client();
-    rooms.handle(a.conn, { t: 'join', room: 'Den', name: 'Ann', mode: 'versus' });
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'Den', name: 'Ann', mode: 'versus' });
     rooms.handle(b.conn, { t: 'join', room: 'den', name: 'Bob', mode: 'coop' });
     const lobby = b.received.at(-1)!;
     expect(lobby).toMatchObject({ t: 'lobby', mode: 'versus' });
@@ -31,11 +31,27 @@ describe('RoomManager', () => {
     expect(lobby.t === 'lobby' && lobby.host).not.toBe(lobby.t === 'lobby' ? lobby.you : '');
   });
 
-  it('refuses to start versus alone and only lets the host start', () => {
+  it('lists rooms to browsing players and only lets them join existing rooms', () => {
     const rooms = new RoomManager([level]);
     const a = client();
     const b = client();
-    rooms.handle(a.conn, { t: 'join', room: 'r', name: 'Ann', mode: 'versus' });
+    rooms.handle(b.conn, { t: 'browse' });
+    expect(b.received.at(-1)).toEqual({ t: 'rooms', rooms: [] });
+    rooms.handle(b.conn, { t: 'join', room: 'nope', name: 'Bob', mode: 'coop' });
+    expect(b.received.at(-1)).toMatchObject({ t: 'error' });
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'Den', name: 'Ann', mode: 'versus' });
+    expect(b.received.at(-1)).toMatchObject({ t: 'rooms', rooms: [{ code: 'den', mode: 'versus', host: 'Ann', players: 1, inProgress: false }] });
+    rooms.handle(b.conn, { t: 'join', create: true, room: 'den', name: 'Bob', mode: 'coop' });
+    expect(b.received.at(-1)).toMatchObject({ t: 'error' });
+    rooms.handle(b.conn, { t: 'join', room: 'den', name: 'Bob', mode: 'coop' });
+    expect(b.received.at(-1)).toMatchObject({ t: 'lobby', players: [{ name: 'Ann' }, { name: 'Bob' }] });
+  });
+
+  it('refuses to start alone and only lets the host start', () => {
+    const rooms = new RoomManager([level]);
+    const a = client();
+    const b = client();
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'versus' });
     rooms.handle(a.conn, { t: 'start' });
     expect(a.received.at(-1)).toMatchObject({ t: 'error' });
     rooms.handle(b.conn, { t: 'join', room: 'r', name: 'Bob', mode: 'versus' });
@@ -49,7 +65,8 @@ describe('RoomManager', () => {
   it('never leaks answers in snapshots', () => {
     const rooms = new RoomManager([level], () => 0.5);
     const a = client();
-    rooms.handle(a.conn, { t: 'join', room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(client().conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
     rooms.handle(a.conn, { t: 'start' });
     for (let i = 0; i < 100; i++) rooms.tick(0.1);
     const states = a.received.filter((m) => m.t === 'state');
@@ -60,7 +77,8 @@ describe('RoomManager', () => {
   it('scores an answer and reports the outcome', () => {
     const rooms = new RoomManager([level], () => 0.5);
     const a = client();
-    rooms.handle(a.conn, { t: 'join', room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(client().conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
     rooms.handle(a.conn, { t: 'start' });
     for (let i = 0; i < 50; i++) rooms.tick(0.1);
     rooms.handle(a.conn, { t: 'answer', text: 'hello' });

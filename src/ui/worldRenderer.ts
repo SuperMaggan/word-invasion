@@ -1,5 +1,6 @@
-import { EXPLOSION_SECONDS, isBoss, POPUP_SECONDS, type BattleState, type Enemy } from '../core/battle';
+import { EXPLOSION_SECONDS, isBoss, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
+import { MATCH_VIEW } from '../core/multiplayer';
 import { housePosition, MAX_HOUSES, type Point, type World } from '../core/world';
 
 export function mulberry32(seed: number): () => number {
@@ -49,6 +50,12 @@ export interface Overlay {
   refinery: number;
   /** Clock in seconds, used to stagger the houses' shouting. */
   time: number;
+  /** Purchased laser level (0-10): changes the turret and beam look. */
+  laser?: number;
+  /** Purchased factory level (0-10). */
+  factory?: number;
+  /** Player names by id, used to label whom a co-op enemy is aiming at. */
+  names?: Record<string, string>;
 }
 
 function drawGear(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, angle: number, color: string): void {
@@ -271,7 +278,91 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     drawWallRing(ctx, 120, level);
   } else if (upgradeId === 'houses') {
     drawHouse(ctx, 0, 8, Math.max(level, 1));
+  } else if (upgradeId === 'factory') {
+    drawFactory(ctx, Math.max(level, 1), 0, 0, 6);
+  } else if (upgradeId === 'laser') {
+    ctx.scale(0.75, 0.75);
+    drawParticleTurret(ctx, { x: 0, y: 8 }, -Math.PI / 2, level);
+  } else if (upgradeId === 'bank') {
+    drawBank(ctx, level);
+  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power') {
+    ctx.font = 'bold 38px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = upgradeId === 'healer-power' ? '#3fcf5a' : '#6cc4ff';
+    ctx.fillText(upgradeId === 'healer-power' ? '✚' : '⏱', 0, 2);
   }
+}
+
+/** A vault with columns; its coin pile grows with the level. */
+function drawBank(ctx: CanvasRenderingContext2D, level: number): void {
+  ctx.fillStyle = '#d9d2c0';
+  ctx.beginPath();
+  ctx.moveTo(-26, -8);
+  ctx.lineTo(0, -24);
+  ctx.lineTo(26, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#b9b09a';
+  for (let i = 0; i < 4; i++) ctx.fillRect(-22 + i * 12.5, -6, 6, 24);
+  ctx.fillStyle = '#8a8270';
+  ctx.fillRect(-28, 18, 56, 6);
+  ctx.fillStyle = '#ffd34d';
+  ctx.strokeStyle = '#a47c12';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < Math.min(Math.max(level, 1), 5); i++) {
+    ctx.beginPath();
+    ctx.ellipse(-20 + i * 10, 14, 5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+/** A workshop whose chimneys, ingot stack and gold trim grow with the level. */
+function drawFactory(ctx: CanvasRenderingContext2D, level: number, time: number, cx = -56, cy = 22): void {
+  if (level <= 0) return;
+  const gold = level >= 10;
+  const wall = gold ? '#e0b63a' : level >= 7 ? '#8d98a3' : '#9a7a5a';
+  const dark = gold ? '#a47c12' : '#4a4038';
+  ctx.save();
+  ctx.translate(cx, cy);
+  const stacks = level >= 8 ? 3 : level >= 4 ? 2 : 1;
+  for (let i = 0; i < stacks; i++) {
+    const x = -14 + i * 10;
+    ctx.fillStyle = dark;
+    ctx.fillRect(x, -26, 6, 14);
+    for (let j = 0; j < 2; j++) {
+      const p = (time * 0.7 + j / 2 + i * 0.3) % 1;
+      ctx.fillStyle = `rgba(100,100,100,${0.5 * (1 - p)})`;
+      ctx.beginPath();
+      ctx.arc(x + 3 + Math.sin(p * 6 + i) * 3, -28 - p * 20, 3 + p * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = wall;
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 2;
+  ctx.fillRect(-20, -12, 40, 24);
+  ctx.strokeRect(-20, -12, 40, 24);
+  // sawtooth roof
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.moveTo(-20, -12);
+  for (let i = 0; i < 4; i++) {
+    ctx.lineTo(-20 + i * 10 + 10, -18);
+    ctx.lineTo(-20 + i * 10 + 10, -12);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffe9a0';
+  ctx.fillRect(-14, -4, 8, 6);
+  ctx.fillRect(2, -4, 8, 6);
+  // door and ingots
+  ctx.fillStyle = dark;
+  ctx.fillRect(12, 2, 6, 10);
+  ctx.fillStyle = '#ffd34d';
+  for (let i = 0; i < Math.min(level, 6); i++) ctx.fillRect(-18 + i * 6, 14, 5, 3);
+  ctx.restore();
 }
 
 const YELL_CYCLE = 12;
@@ -371,6 +462,7 @@ export interface IntroScene {
   time: number;
   houses: number;
   wall: number;
+  laser?: number;
 }
 
 const INTRO_ZOOM = 3.3;
@@ -408,7 +500,8 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   const aim = Math.atan2(INTRO_TARGET.y - INTRO_TURRET.y, INTRO_TARGET.x - INTRO_TURRET.x);
   // Scans back and forth, then settles on the title just before firing.
   const sway = Math.sin(scene.time * 1.3) * 0.35 * Math.max(0, 1 - phase / (INTRO_SHOT_CYCLE - 0.5));
-  drawParticleTurret(ctx, INTRO_TURRET, aim + sway);
+  const introLook = laserLook(scene.laser ?? 0);
+  drawParticleTurret(ctx, INTRO_TURRET, aim + sway, scene.laser ?? 0);
   if (phase < INTRO_SHOT_SECONDS) {
     const alpha = 1 - phase / INTRO_SHOT_SECONDS;
     ctx.save();
@@ -417,10 +510,10 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
     ctx.beginPath();
     ctx.moveTo(INTRO_TURRET.x + Math.cos(aim) * 14, INTRO_TURRET.y + Math.sin(aim) * 14);
     ctx.lineTo(INTRO_TARGET.x, INTRO_TARGET.y);
-    ctx.strokeStyle = 'rgba(60, 200, 255, 0.6)';
+    ctx.strokeStyle = introLook.glow;
     ctx.lineWidth = 5;
     ctx.stroke();
-    ctx.strokeStyle = '#e8fdff';
+    ctx.strokeStyle = introLook.core;
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
@@ -469,20 +562,163 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
   const angle = overlay?.battle.turretAngle ?? -Math.PI / 2;
   const battle = overlay?.battle;
   const damage = battle ? 1 - battle.baseHealth / battle.maxHealth : 0;
-  drawBase(ctx, world, angle, overlay?.wall ?? 0, Math.max(0, Math.min(1, damage)));
+  drawBase(ctx, world, angle, overlay?.wall ?? 0, Math.max(0, Math.min(1, damage)), overlay?.laser ?? 0);
 
   if (overlay) {
     drawRefinery(ctx, overlay.refinery, overlay.time);
+    drawFactory(ctx, overlay.factory ?? 0, overlay.time);
     drawHouses(ctx, overlay);
-    drawBeams(ctx, overlay.battle);
-    for (const e of overlay.battle.enemies) drawEnemy(ctx, e);
+    drawBeams(ctx, overlay.battle, overlay.laser ?? 0);
+    for (const e of overlay.battle.enemies) drawEnemy(ctx, e, true, e.target ? overlay.names?.[e.target] : undefined);
+    for (const p of overlay.battle.pickups) drawPickup(ctx, p);
     drawExplosions(ctx, overlay.battle);
+    if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze);
     drawTyped(ctx, world, overlay.typed);
     drawGoldPopups(ctx, overlay.battle);
     drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold);
   }
 }
 
+export interface MatchBaseView {
+  id: string;
+  name: string;
+  /** Where the base stands on the shared field. */
+  slot: Point;
+  wall: number;
+  houses: number;
+  laser: number;
+  health: number;
+  maxHealth: number;
+  you: boolean;
+  /** Versus: this base's own battle, in coordinates relative to the base. */
+  battle?: BattleState;
+  /** A word shown underneath the base: a red attack word (versus) or a green heal word (co-op). */
+  tag?: { text: string; kind: 'attack' | 'heal' };
+}
+
+export interface MatchField {
+  bases: MatchBaseView[];
+  /** The battle the viewer takes part in: their own (versus) or the shared one in world coordinates (co-op). */
+  mine: BattleState;
+  shared: boolean;
+  typed: string;
+  gold: number;
+  time: number;
+  names: Record<string, string>;
+}
+
+const matchWorlds = new WeakMap<World, World>();
+const LABEL_SCALE = 1.4;
+
+function latestShot(battle: BattleState, slot: Point): Beam | undefined {
+  return battle.beams.filter((b) => b.from && Math.hypot(b.from.x - slot.x, b.from.y - slot.y) < 1).sort((a, b) => b.ttl - a.ttl)[0];
+}
+
+/** Draws a match: every player's base on one zoomed-out field, with the viewer's own base marked. */
+export function renderMatch(canvas: HTMLCanvasElement, world: World, field: MatchField): void {
+  const prepared = prepareCanvas(canvas);
+  if (!prepared) return;
+  const { ctx, width, height } = prepared;
+  const scale = Math.min(width, height) / MATCH_VIEW;
+  // UI drawn in "world.size" units is enlarged by this to keep its on-screen size.
+  const ui = MATCH_VIEW / world.size;
+  ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
+  let wide = matchWorlds.get(world);
+  if (!wide) {
+    wide = { ...world, size: MATCH_VIEW };
+    matchWorlds.set(world, wide);
+  }
+  drawGround(ctx, wide);
+
+  const me = field.bases.find((b) => b.you);
+  for (const b of field.bases) {
+    const battle = b.battle ?? field.mine;
+    let angle = -Math.PI / 2;
+    if (field.shared) {
+      const shot = latestShot(battle, b.slot);
+      const aimAt = shot?.target ?? battle.enemies
+        .filter((e) => e.target === b.id)
+        .sort((p, q) => Math.hypot(p.pos.x - b.slot.x, p.pos.y - b.slot.y) - Math.hypot(q.pos.x - b.slot.x, q.pos.y - b.slot.y))[0]?.pos;
+      if (aimAt) angle = Math.atan2(aimAt.y - b.slot.y, aimAt.x - b.slot.x);
+    } else {
+      angle = battle.turretAngle;
+    }
+    ctx.save();
+    ctx.translate(b.slot.x, b.slot.y);
+    const damage = b.maxHealth > 0 ? 1 - Math.max(0, b.health) / b.maxHealth : 1;
+    drawBase(ctx, world, angle, b.wall, Math.max(0, Math.min(1, damage)), b.laser);
+    if (b.you) {
+      // Only the viewer's own houses shout clues, about the enemies that threaten their base.
+      const local: BattleState = field.shared
+        ? { ...battle, enemies: battle.enemies.filter((e) => e.target === b.id).map((e) => ({ ...e, pos: { x: e.pos.x - b.slot.x, y: e.pos.y - b.slot.y } })) }
+        : battle;
+      drawHouses(ctx, { battle: local, typed: '', houses: b.houses, wall: b.wall, refinery: 0, time: field.time });
+    } else {
+      for (let i = 0; i < Math.min(b.houses, MAX_HOUSES); i++) {
+        const { x, y } = housePosition(i);
+        drawHouse(ctx, x, y, b.houses);
+      }
+    }
+    ctx.restore();
+  }
+
+  const layers: { offset: Point; battle: BattleState; mine: boolean }[] = field.shared
+    ? [{ offset: { x: 0, y: 0 }, battle: field.mine, mine: true }]
+    : field.bases.filter((b) => b.battle).map((b) => ({ offset: b.slot, battle: b.battle!, mine: b.you }));
+  for (const layer of layers) {
+    ctx.save();
+    ctx.translate(layer.offset.x, layer.offset.y);
+    if (!layer.mine) ctx.globalAlpha = 0.6;
+    drawBeams(ctx, layer.battle, (beam) => {
+      const owner = beam.from ? field.bases.find((b) => Math.hypot(b.slot.x - beam.from!.x, b.slot.y - beam.from!.y) < 1) : me;
+      return owner?.laser ?? 0;
+    });
+    for (const e of layer.battle.enemies) {
+      const target = field.shared ? field.bases.find((b) => b.id === e.target) : undefined;
+      drawEnemy(ctx, e, layer.mine, undefined, target?.slot, LABEL_SCALE);
+    }
+    for (const p of layer.battle.pickups) drawPickup(ctx, p);
+    drawExplosions(ctx, layer.battle);
+    drawGoldPopups(ctx, layer.battle);
+    ctx.restore();
+  }
+
+  for (const b of field.bases) {
+    ctx.save();
+    ctx.translate(b.slot.x, b.slot.y);
+    ctx.scale(ui, ui);
+    ctx.font = 'bold 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const nameY = -world.base.wallRadius / ui - 14;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(20, 20, 20, 0.85)';
+    ctx.strokeText(b.name, 0, nameY);
+    ctx.fillStyle = b.you ? '#ffe9a0' : '#fff';
+    ctx.fillText(b.name, 0, nameY);
+    const belowY = world.base.wallRadius / ui + 28;
+    if (b.you) {
+      drawTyped(ctx, world, field.typed, belowY);
+    } else if (b.tag) {
+      ctx.font = 'bold 22px system-ui, sans-serif';
+      const text = b.tag.kind === 'attack' ? `🎯 ${b.tag.text}` : `✚ ${b.tag.text}`;
+      const w = ctx.measureText(text).width + 20;
+      ctx.fillStyle = b.tag.kind === 'attack' ? 'rgba(150, 20, 20, 0.92)' : 'rgba(20, 120, 40, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, belowY - 18, w, 36, 8);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(text, 0, belowY);
+    }
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.scale(ui, ui);
+  if (field.mine.freeze > 0) drawFreeze(ctx, world, field.mine.freeze);
+  drawStatus(ctx, world, me?.health ?? 0, me?.maxHealth ?? 0, field.gold);
+  ctx.restore();
+}
 function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold?: number): void {
   const half = world.size / 2;
   const y = -half + 28;
@@ -552,20 +788,22 @@ function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleState): voi
   ctx.restore();
 }
 
-function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState, laserOf: number | ((b: Beam) => number) = 0): void {
   ctx.save();
   ctx.lineCap = 'round';
   for (const b of battle.beams) {
+    const laser = typeof laserOf === 'number' ? laserOf : laserOf(b);
+    const look = laserLook(laser);
     const alpha = Math.min(1, b.ttl / 0.2);
     ctx.globalAlpha = alpha;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
+    ctx.moveTo(b.from?.x ?? 0, b.from?.y ?? 0);
     ctx.lineTo(b.target.x, b.target.y);
-    ctx.strokeStyle = 'rgba(60, 200, 255, 0.6)';
-    ctx.lineWidth = 14;
+    ctx.strokeStyle = look.glow;
+    ctx.lineWidth = 14 + laser * 1.6;
     ctx.stroke();
-    ctx.strokeStyle = '#e8fdff';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = look.core;
+    ctx.lineWidth = 4 + laser * 0.5;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(b.target.x, b.target.y, 30 * (1.5 - alpha), 0, Math.PI * 2);
@@ -575,13 +813,87 @@ function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState): void {
   ctx.restore();
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true): void {
+function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds: number): void {
+  const half = world.size / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(120, 190, 255, 0.2)';
+  ctx.fillRect(-half, -half, world.size, world.size);
+  ctx.font = 'bold 30px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#d6efff';
+  ctx.strokeStyle = 'rgba(20, 60, 110, 0.9)';
+  ctx.lineWidth = 5;
+  const text = `⏱ ${seconds.toFixed(1)}s`;
+  ctx.strokeText(text, 0, -half + 90);
+  ctx.fillText(text, 0, -half + 90);
+  ctx.restore();
+}
+
+/** A clock flying past or a shield on the field; its word must be typed to use it. */
+function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
+  ctx.save();
+  ctx.translate(p.pos.x, p.pos.y);
+  if (p.kind === 'clock') {
+    ctx.fillStyle = '#f4f1e6';
+    ctx.strokeStyle = '#b8892b';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -16);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(11, 4);
+    ctx.stroke();
+    // wings
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(s * 34, -6, 14, 7, s * -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = '#3b79d8';
+    ctx.strokeStyle = '#d9e8ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-22, -22);
+    ctx.lineTo(22, -22);
+    ctx.lineTo(22, 4);
+    ctx.quadraticCurveTo(22, 22, 0, 30);
+    ctx.quadraticCurveTo(-22, 22, -22, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d9e8ff';
+    ctx.fillRect(-3, -14, 6, 30);
+    ctx.fillRect(-12, -4, 24, 6);
+  }
+  ctx.font = 'bold 20px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = ctx.measureText(p.word.prompt).width + 16;
+  ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : 'rgba(20, 40, 100, 0.9)';
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -64, w, 26, 6);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.fillText(p.word.prompt, 0, -51);
+  ctx.restore();
+}
+
+function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, targetName?: string, aim: Point = { x: 0, y: 0 }, labelScale = 1): void {
   ctx.save();
   ctx.translate(e.pos.x, e.pos.y);
 
   ctx.save();
   // Bodies are drawn facing up; rotate so they face the base.
-  ctx.rotate(Math.atan2(-e.pos.y, -e.pos.x) + Math.PI / 2);
+  ctx.rotate(Math.atan2(aim.y - e.pos.y, aim.x - e.pos.x) + Math.PI / 2);
   if (isBoss(e.type)) ctx.scale(2.8, 2.8);
   if (e.type === 'scarab') drawScarab(ctx);
   else if (e.type === 'overlord') drawOverlord(ctx);
@@ -593,6 +905,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true): vo
     ctx.restore();
     return;
   }
+  ctx.scale(labelScale, labelScale);
   const boss = isBoss(e.type);
   const labelY = boss ? -105 : -50;
   ctx.font = `bold ${boss ? 26 : 20}px system-ui, sans-serif`;
@@ -614,6 +927,12 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true): vo
   ctx.strokeText(hearts, 0, heartsY);
   ctx.fillStyle = '#ff5a5a';
   ctx.fillText(hearts, 0, heartsY);
+  if (targetName) {
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.fillStyle = '#ffe9a0';
+    ctx.strokeText(`→ ${targetName}`, 0, heartsY + 22);
+    ctx.fillText(`→ ${targetName}`, 0, heartsY + 22);
+  }
   ctx.restore();
 }
 
@@ -770,8 +1089,7 @@ function drawDrone(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
 }
 
-function drawTyped(ctx: CanvasRenderingContext2D, world: World, typed: string): void {
-  const y = world.base.wallRadius + 40;
+function drawTyped(ctx: CanvasRenderingContext2D, world: World, typed: string, y = world.base.wallRadius + 40): void {
   ctx.font = 'bold 28px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -785,7 +1103,7 @@ function drawTyped(ctx: CanvasRenderingContext2D, world: World, typed: string): 
   ctx.fillText(text, 0, y);
 }
 
-function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number, damage = 0): void {
+function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number, damage = 0, laser = 0): void {
   const { wallRadius, structures } = world.base;
 
   // Packed ground inside the walls.
@@ -798,7 +1116,7 @@ function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: numb
   drawWallDamage(ctx, wallRadius, wallLevel, damage);
 
   for (const s of structures) {
-    if (s.type === 'particle-turret') drawParticleTurret(ctx, s.offset, turretAngle);
+    if (s.type === 'particle-turret') drawParticleTurret(ctx, s.offset, turretAngle, laser);
   }
 }
 
@@ -909,10 +1227,55 @@ function drawWallRing(ctx: CanvasRenderingContext2D, wallRadius: number, wallLev
   }
 }
 
-function drawParticleTurret(ctx: CanvasRenderingContext2D, at: Point, angle: number): void {
+const LASER_COLORS: readonly (readonly [number, number, number])[] = [
+  [60, 200, 255],
+  [70, 230, 120],
+  [170, 235, 60],
+  [255, 225, 60],
+  [255, 150, 40],
+  [255, 70, 60],
+  [235, 70, 200],
+  [150, 100, 255],
+  [70, 110, 255],
+  [190, 235, 255],
+  [255, 215, 90],
+];
+
+/** Every laser level has its own colour; barrels and spikes are added as it grows. */
+function laserLook(level: number): { rgb: string; glow: string; core: string; metal: string; barrels: number; spikes: number } {
+  const lv = Math.max(0, Math.min(10, Math.round(level)));
+  const [r, g, b] = LASER_COLORS[lv]!;
+  const mix = (v: number) => Math.round(v + (255 - v) * 0.75);
+  return {
+    rgb: `${r}, ${g}, ${b}`,
+    glow: `rgba(${r}, ${g}, ${b}, 0.6)`,
+    core: `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`,
+    metal: lv >= 9 ? '#c9b25a' : lv >= 5 ? '#8f9ba8' : '#6c7a89',
+    barrels: 1 + Math.floor(lv / 3),
+    spikes: lv,
+  };
+}
+
+function drawParticleTurret(ctx: CanvasRenderingContext2D, at: Point, angle: number, laser = 0): void {
+  const look = laserLook(laser);
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.rotate(angle + Math.PI / 2);
+
+  // Spikes around the rim.
+  ctx.fillStyle = look.metal;
+  for (let i = 0; i < look.spikes; i++) {
+    const a = (i / look.spikes) * Math.PI * 2 + Math.PI / look.spikes;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(-4, -26);
+    ctx.lineTo(0, -35);
+    ctx.lineTo(4, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   ctx.beginPath();
   ctx.arc(0, 0, 28, 0, Math.PI * 2);
@@ -922,14 +1285,20 @@ function drawParticleTurret(ctx: CanvasRenderingContext2D, at: Point, angle: num
   ctx.strokeStyle = '#1e2227';
   ctx.stroke();
 
-  // Barrel pointing up.
-  ctx.fillStyle = '#6c7a89';
-  ctx.fillRect(-5, -44, 10, 40);
+  // Barrels pointing up, spread evenly.
+  const width = 10 - Math.min(3, look.barrels - 1);
+  for (let i = 0; i < look.barrels; i++) {
+    const x = (i - (look.barrels - 1) / 2) * (width + 3);
+    ctx.fillStyle = look.metal;
+    ctx.fillRect(x - width / 2, -44 - Math.min(10, laser), width, 40 + Math.min(10, laser));
+    ctx.fillStyle = look.core;
+    ctx.fillRect(x - 1.5, -46 - Math.min(10, laser), 3, 4);
+  }
 
   // Glowing particle core.
   const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 16);
-  glow.addColorStop(0, '#d9fbff');
-  glow.addColorStop(1, 'rgba(60, 200, 255, 0.1)');
+  glow.addColorStop(0, look.core);
+  glow.addColorStop(1, `rgba(${look.rgb}, 0.1)`);
   ctx.beginPath();
   ctx.arc(0, 0, 16, 0, Math.PI * 2);
   ctx.fillStyle = glow;

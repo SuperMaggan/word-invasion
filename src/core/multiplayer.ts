@@ -1,22 +1,52 @@
-import { createBattle, fire, isBoss, isDefeated, stepBattle, type BattleState } from './battle';
+import { createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle, type BattleState, type Enemy } from './battle';
 import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
+import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import type { World } from './world';
+import { freezeSeconds, healAmount, type Loadout } from './upgrades';
+import type { Point, World } from './world';
 
 export type MatchMode = 'coop' | 'versus';
 
-/** Lives every base has in a match; upgrades are not used so everyone starts equal. */
+/** Lives every base starts with in a match, before the player's Lives upgrade. */
 export const MATCH_LIVES = 5;
 /** How long an attack word stays on a base before it disappears unclaimed. */
 export const ATTACK_WORD_SECONDS = 10;
+export const HEAL_WORD_SECONDS = 12;
 const ATTACK_DELAY: readonly [number, number] = [6, 12];
+const HEAL_DELAY: readonly [number, number] = [4, 8];
+const SPAWN_RADIUS = 470;
+/** Side of the square the match view shows, in world units; bases sit on a ring inside it. */
+export const MATCH_VIEW = 1600;
+const BASE_RING_RADIUS = 300;
+/** Co-op enemies spawn further out, since the bases are no longer at the centre. */
+const COOP_SPAWN_RADIUS = 660;
+
+/** Where each player's base sits, in player order; a lone base stays in the middle. */
+export function baseSlots(count: number): Point[] {
+  if (count <= 1) return [{ x: 0, y: 0 }];
+  const start = count === 2 ? 0 : -Math.PI / 2;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = start + (i / count) * Math.PI * 2;
+    return { x: Math.round(Math.cos(angle) * BASE_RING_RADIUS), y: Math.round(Math.sin(angle) * BASE_RING_RADIUS) };
+  });
+}
+
+function anchorsOf(match: Match): Record<string, Point> {
+  const slots = baseSlots(match.players.length);
+  return Object.fromEntries(match.players.map((p, i) => [p.id, slots[i]!]));
+}
+
+export const NO_LOADOUT: Loadout = { wall: 0, lives: 0, houses: 0, laser: 0, playerClass: null, classPower: 0 };
 
 export interface MatchPlayer {
   id: string;
   name: string;
   kills: number;
   missilesSent: number;
+  loadout: Loadout;
+  health: number;
+  maxHealth: number;
 }
 
 /** A word shown at the bottom of a base; whoever types it launches a missile at that base. */
@@ -35,6 +65,9 @@ export interface Match {
   /** Versus only: the attack word currently offered on each player's base. */
   attacks: Record<string, AttackWord | null>;
   attackTimers: Record<string, number>;
+  /** Co-op: the green word under each hurt player that a healer can type to heal them. */
+  heals: Record<string, AttackWord | null>;
+  healTimers: Record<string, number>;
   /** Co-op: word ids of every enemy slain so far, repeats included. */
   slain: string[];
   /** Set once the match is decided: the winning player's id, or 'team' for a co-op victory. */
@@ -47,43 +80,44 @@ export function battleKey(match: Match, playerId: string): string {
   return match.mode === 'coop' ? TEAM : playerId;
 }
 
-export function createMatch(
-  mode: MatchMode,
-  level: Level,
-  difficultyLevel: number,
-  players: { id: string; name: string }[],
-  rand: () => number = Math.random,
-): Match {
+export interface PlayerInit {
+  id: string;
+  name: string;
+  loadout?: Loadout;
+}
+
+export function createMatch(mode: MatchMode, level: Level, difficultyLevel: number, players: PlayerInit[], rand: () => number = Math.random): Match {
   const base = difficultySettings(difficultyLevel);
   // Versus is endless: no boss, and the first base to fall decides it.
   const difficulty = mode === 'versus' ? { ...base, boss: false } : base;
+  const matchPlayers: MatchPlayer[] = players.map((p) => {
+    const loadout = p.loadout ?? NO_LOADOUT;
+    const maxHealth = MATCH_LIVES + loadout.lives;
+    return { id: p.id, name: p.name, kills: 0, missilesSent: 0, loadout, health: maxHealth, maxHealth };
+  });
   const battles: Record<string, BattleState> = {};
   const attacks: Record<string, AttackWord | null> = {};
   const attackTimers: Record<string, number> = {};
+  const heals: Record<string, AttackWord | null> = {};
+  const healTimers: Record<string, number> = {};
   if (mode === 'coop') {
-    battles[TEAM] = createBattle(MATCH_LIVES);
+    battles[TEAM] = createBattle(matchPlayers.reduce((sum, p) => sum + p.maxHealth, 0));
   } else {
-    for (const p of players) {
-      battles[p.id] = createBattle(MATCH_LIVES);
+    for (const p of matchPlayers) {
+      battles[p.id] = createBattle(p.maxHealth);
       attacks[p.id] = null;
-      attackTimers[p.id] = nextAttackDelay(rand);
+      attackTimers[p.id] = between(ATTACK_DELAY, rand);
     }
   }
-  return {
-    mode,
-    level,
-    difficulty,
-    players: players.map((p) => ({ ...p, kills: 0, missilesSent: 0 })),
-    battles,
-    attacks,
-    attackTimers,
-    slain: [],
-    over: null,
-  };
+  for (const p of matchPlayers) {
+    heals[p.id] = null;
+    healTimers[p.id] = between(HEAL_DELAY, rand);
+  }
+  return { mode, level, difficulty, players: matchPlayers, battles, attacks, attackTimers, heals, healTimers, slain: [], over: null };
 }
 
-function nextAttackDelay(rand: () => number): number {
-  return ATTACK_DELAY[0] + rand() * (ATTACK_DELAY[1] - ATTACK_DELAY[0]);
+function between(range: readonly [number, number], rand: () => number): number {
+  return range[0] + rand() * (range[1] - range[0]);
 }
 
 function randomWord(level: Level, rand: () => number, avoid: ReadonlySet<string> = new Set()): Word | null {
@@ -92,29 +126,142 @@ function randomWord(level: Level, rand: () => number, avoid: ReadonlySet<string>
   return pool[Math.floor(rand() * pool.length)] ?? null;
 }
 
+function player(match: Match, id: string): MatchPlayer | undefined {
+  return match.players.find((p) => p.id === id);
+}
+
 export function isEliminated(match: Match, playerId: string): boolean {
-  const battle = match.battles[battleKey(match, playerId)];
+  if (match.mode === 'coop') {
+    const p = player(match, playerId);
+    return !p || p.health <= 0;
+  }
+  const battle = match.battles[playerId];
   return !battle || isDefeated(battle);
+}
+
+/** A leaving player forfeits: their base falls in versus, or they drop out of the co-op team. */
+export function forfeit(match: Match, playerId: string): Match {
+  if (match.mode === 'versus') {
+    const battle = match.battles[playerId];
+    if (!battle) return match;
+    return { ...match, battles: { ...match.battles, [playerId]: { ...battle, baseHealth: 0 } } };
+  }
+  return { ...match, players: match.players.map((p) => (p.id === playerId ? { ...p, health: 0 } : p)) };
+}
+
+function pickupSpecs(players: readonly MatchPlayer[]): PickupSpec[] {
+  const specs: PickupSpec[] = [];
+  for (const p of players) {
+    const kind = pickupKindFor(p.loadout.playerClass);
+    if (kind && p.health > 0) specs.push({ owner: p.id, kind });
+  }
+  return specs;
+}
+
+/** Co-op: applies wall hits to the players the landed enemies were aiming at, then re-aims the survivors. */
+function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: number, rand: () => number): { battle: BattleState; players: MatchPlayer[] } {
+  const players = match.players.map((p) => ({ ...p }));
+  const alive = () => players.filter((p) => p.health > 0);
+  for (const e of stepped.landed) {
+    const target = players.find((p) => p.id === e.target && p.health > 0) ?? alive()[0];
+    if (!target) continue;
+    let damage = damageTaken(e.type, target.loadout.wall);
+    if (before.taunt > 0 && before.tauntBy === target.id) damage = Math.max(1, Math.ceil(damage / 2));
+    target.health = Math.max(0, target.health - damage);
+  }
+  let battle = stepPickups(stepped, dt, match.level, pickupSpecs(players), rand, anchorsOf(match));
+  const living = alive();
+  const tank = battle.taunt > 0 ? living.find((p) => p.id === battle.tauntBy) : undefined;
+  const enemies: Enemy[] = battle.enemies.map((e) => {
+    if (tank) return { ...e, target: tank.id };
+    if (e.target && living.some((p) => p.id === e.target)) return e;
+    const pick = living[e.id % Math.max(1, living.length)];
+    return pick ? { ...e, target: pick.id } : e;
+  });
+  battle = { ...battle, enemies, baseHealth: players.reduce((s, p) => s + p.health, 0) };
+  return { battle, players };
+}
+
+/** Versus: while a tank's shield is active every other base's enemies are redirected into the tank's battle. */
+function redirectToTank(battles: Record<string, BattleState>, players: readonly MatchPlayer[], rand: () => number): Record<string, BattleState> {
+  const tank = players.find((p) => battles[p.id]!.taunt > 0 && !isDefeated(battles[p.id]!));
+  if (!tank) return battles;
+  const tankBattle = battles[tank.id]!;
+  let nextId = tankBattle.nextId;
+  const incoming: Enemy[] = [];
+  const result = { ...battles };
+  for (const p of players) {
+    if (p.id === tank.id || isDefeated(battles[p.id]!) || battles[p.id]!.enemies.length === 0) continue;
+    for (const e of battles[p.id]!.enemies) {
+      const angle = rand() * Math.PI * 2;
+      incoming.push({ ...e, id: nextId++, pos: { x: Math.cos(angle) * SPAWN_RADIUS, y: Math.sin(angle) * SPAWN_RADIUS } });
+    }
+    result[p.id] = { ...battles[p.id]!, enemies: [] };
+  }
+  if (incoming.length === 0) return battles;
+  result[tank.id] = { ...tankBattle, enemies: [...tankBattle.enemies, ...incoming], nextId };
+  return result;
+}
+
+function stepHeals(match: Match, battle: BattleState, players: readonly MatchPlayer[], dt: number, rand: () => number): Pick<Match, 'heals' | 'healTimers'> {
+  const heals = { ...match.heals };
+  const healTimers = { ...match.healTimers };
+  const onScreen = new Set([...battle.enemies.map((e) => e.word.id), ...battle.pickups.map((p) => p.word.id)]);
+  for (const target of players) {
+    const healers = players.filter((p) => p.id !== target.id && p.health > 0 && p.loadout.playerClass === 'healer');
+    const hurt = target.health > 0 && target.health < target.maxHealth && healers.length > 0;
+    const current = heals[target.id];
+    if (!hurt) {
+      heals[target.id] = null;
+      continue;
+    }
+    if (current) {
+      const ttl = current.ttl - dt;
+      heals[target.id] = ttl > 0 ? { ...current, ttl } : null;
+      if (ttl <= 0) healTimers[target.id] = between(HEAL_DELAY, rand);
+      continue;
+    }
+    const timer = (healTimers[target.id] ?? 0) - dt;
+    healTimers[target.id] = timer;
+    if (timer <= 0) {
+      const word = randomWord(match.level, rand, onScreen);
+      if (word) heals[target.id] = { word, ttl: HEAL_WORD_SECONDS };
+    }
+  }
+  return { heals, healTimers };
 }
 
 /** Advances the whole match by `dt` seconds. */
 export function stepMatch(match: Match, dt: number, world: World, rand: () => number = Math.random): Match {
   if (match.over) return match;
-  const battles: Record<string, BattleState> = {};
-  for (const [key, battle] of Object.entries(match.battles)) {
-    // Versus battles are endless, so no slain list is passed and the quota never runs out.
-    const slain = match.mode === 'coop' ? match.slain : [];
-    battles[key] = isDefeated(battle) ? battle : stepBattle(battle, dt, match.level, slain, world, rand, 0, match.difficulty);
-  }
-  let next: Match = { ...match, battles };
 
   if (match.mode === 'coop') {
+    const before = match.battles[TEAM]!;
+    // Per-player walls are applied in stepCoop, so the shared battle has none.
+    const stepped = stepBattle(before, dt, match.level, match.slain, world, rand, 0, match.difficulty, { anchors: anchorsOf(match), spawnRadius: COOP_SPAWN_RADIUS });
+    const { battle, players } = stepCoop(match, before, stepped, dt, rand);
+    let next: Match = { ...match, players, battles: { [TEAM]: battle } };
+    next = { ...next, ...stepHeals(next, battle, players, dt, rand) };
     const quota = enemyQuota(match.difficulty.level, match.level.words.length);
-    const teamBattle = battles[TEAM]!;
-    if (isDefeated(teamBattle)) next = { ...next, over: { winner: null } };
+    if (isDefeated(battle)) next = { ...next, over: { winner: null } };
     else if (!match.difficulty.boss && match.slain.length >= quota) next = { ...next, over: { winner: TEAM } };
     return next;
   }
+
+  let battles: Record<string, BattleState> = {};
+  for (const p of match.players) {
+    const battle = match.battles[p.id]!;
+    if (isDefeated(battle)) {
+      battles[p.id] = battle;
+      continue;
+    }
+    // Versus battles are endless, so no slain list is passed and the quota never runs out.
+    const stepped = stepBattle(battle, dt, match.level, [], world, rand, p.loadout.wall, match.difficulty);
+    battles[p.id] = stepPickups(stepped, dt, match.level, pickupSpecs([p]), rand);
+  }
+  battles = redirectToTank(battles, match.players, rand);
+  const players = match.players.map((p) => ({ ...p, health: Math.max(0, battles[p.id]!.baseHealth) }));
+  let next: Match = { ...match, battles, players };
 
   const attacks = { ...match.attacks };
   const attackTimers = { ...match.attackTimers };
@@ -127,7 +274,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     if (current) {
       const ttl = current.ttl - dt;
       attacks[p.id] = ttl > 0 ? { ...current, ttl } : null;
-      if (ttl <= 0) attackTimers[p.id] = nextAttackDelay(rand);
+      if (ttl <= 0) attackTimers[p.id] = between(ATTACK_DELAY, rand);
     } else {
       const timer = (attackTimers[p.id] ?? 0) - dt;
       attackTimers[p.id] = timer;
@@ -145,25 +292,34 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
   return next;
 }
 
+export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal';
+
 export interface SubmitResult {
   match: Match;
   /** What the answer did, for feedback to the typist. */
-  outcome: 'miss' | 'hit' | 'kill' | 'missile';
+  outcome: Outcome;
+  /** Base gold of an enemy this answer destroyed; the client applies its own multipliers. */
+  gold: number;
 }
 
 /**
- * A player submits a typed answer. It is first tried against the enemies attacking their own base;
- * in versus it can otherwise claim an attack word shown on an opponent's base, launching a missile there.
+ * A player submits a typed answer. It is tried in turn against the enemies attacking their own base,
+ * their class pickup (clock or shield), the heal words under hurt teammates (healers, co-op), and
+ * finally, in versus, the attack words shown on opponents' bases.
  */
 export function submitAnswer(match: Match, playerId: string, typed: string, rand: () => number = Math.random): SubmitResult {
-  const miss: SubmitResult = { match, outcome: 'miss' };
-  if (match.over || isEliminated(match, playerId)) return miss;
+  const miss: SubmitResult = { match, outcome: 'miss', gold: 0 };
+  const me = player(match, playerId);
+  if (match.over || !me || isEliminated(match, playerId)) return miss;
 
   const key = battleKey(match, playerId);
-  const result = fire(match.battles[key]!, typed);
+  const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
+  const result = fire(match.battles[key]!, typed, undefined, 1 + me.loadout.laser, origin);
   if (result.hit) {
     let next: Match = { ...match, battles: { ...match.battles, [key]: result.state } };
+    let gold = 0;
     if (result.killed && result.hit.type !== 'missile') {
+      gold = ENEMY_GOLD[result.hit.type];
       next = {
         ...next,
         players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + 1 } : p)),
@@ -171,10 +327,31 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
       };
       if (match.mode === 'coop' && isBoss(result.hit.type)) next = { ...next, over: { winner: TEAM } };
     }
-    return { match: next, outcome: result.killed ? 'kill' : 'hit' };
+    return { match: next, outcome: result.killed ? 'kill' : 'hit', gold };
   }
 
-  if (match.mode !== 'versus') return miss;
+  const taken = takePickup(match.battles[key]!, playerId, typed);
+  if (taken) {
+    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower));
+    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'clock' ? 'freeze' : 'taunt', gold: 0 };
+  }
+
+  if (match.mode === 'coop') {
+    if (me.loadout.playerClass !== 'healer') return miss;
+    const target = match.players.find((p) => p.id !== playerId && p.health > 0 && match.heals[p.id] && isCorrect(match.heals[p.id]!.word, typed));
+    if (!target) return miss;
+    return {
+      outcome: 'heal',
+      gold: 0,
+      match: {
+        ...match,
+        players: match.players.map((p) => (p.id === target.id ? { ...p, health: Math.min(p.maxHealth, p.health + healAmount(me.loadout.classPower)) } : p)),
+        heals: { ...match.heals, [target.id]: null },
+        healTimers: { ...match.healTimers, [target.id]: between(HEAL_DELAY, rand) },
+      },
+    };
+  }
+
   for (const victim of match.players) {
     const attack = match.attacks[victim.id];
     if (victim.id === playerId || !attack || isDefeated(match.battles[victim.id]!) || !isCorrect(attack.word, typed)) continue;
@@ -183,22 +360,22 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
     const word = randomWord(match.level, rand, onScreen);
     if (!word) return miss;
     const angle = rand() * Math.PI * 2;
-    const radius = 470;
     const missile = {
       id: battle.nextId,
       type: 'missile' as const,
       word,
-      pos: { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius },
+      pos: { x: Math.cos(angle) * SPAWN_RADIUS, y: Math.sin(angle) * SPAWN_RADIUS },
       lives: 1,
       maxLives: 1,
     };
     return {
       outcome: 'missile',
+      gold: 0,
       match: {
         ...match,
         battles: { ...match.battles, [victim.id]: { ...battle, enemies: [...battle.enemies, missile], nextId: battle.nextId + 1 } },
         attacks: { ...match.attacks, [victim.id]: null },
-        attackTimers: { ...match.attackTimers, [victim.id]: nextAttackDelay(rand) },
+        attackTimers: { ...match.attackTimers, [victim.id]: between(ATTACK_DELAY, rand) },
         players: match.players.map((p) => (p.id === playerId ? { ...p, missilesSent: p.missilesSent + 1 } : p)),
       },
     };

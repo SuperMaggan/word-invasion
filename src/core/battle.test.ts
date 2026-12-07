@@ -97,4 +97,27 @@ describe('battle', () => {
     const later = stepBattle(r.state, POPUP_SECONDS + 0.1, level, ['a', 'b'], world);
     expect(later.popups).toHaveLength(0);
   });
-});
+
+  it('a frozen battle halts enemies and spawning', () => {
+    let s = stepBattle(createBattle(), 0.1, level, [], world, () => 0);
+    s = stepBattle(s, 10, level, [], world, () => 0);
+    const frozen = { ...s, freeze: 5 };
+    const after = stepBattle(frozen, 2, level, [], world, () => 0);
+    expect(after.enemies.map((e) => e.pos)).toEqual(frozen.enemies.map((e) => e.pos));
+    expect(after.freeze).toBeCloseTo(3);
+  });
+
+  it('bosses fire projectiles carrying a word', () => {
+    const d = difficultySettings(5);
+    const boss = { id: 1, type: 'boss' as const, word: level.words[0]!, pos: { x: 400, y: 0 }, lives: 5, maxLives: 5 };
+    const s = stepBattle({ ...createBattle(), enemies: [boss], bossSpawned: true, bossShotTimer: 0.05 }, 0.1, level, ['a'], world, () => 0, 0, d);
+    expect(s.enemies.filter((e) => e.type === 'missile')).toHaveLength(1);
+  });
+
+  it('laser damage removes several lives at once', () => {
+    const s = { ...createBattle(), enemies: [{ id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 100, y: 0 }, lives: 3, maxLives: 3 }] };
+    const hit = fire(s, 'hus', undefined, 2);
+    expect(hit.killed).toBe(false);
+    expect(hit.state.enemies[0]!.lives).toBe(1);
+    expect(fire(s, 'hus', undefined, 3).killed).toBe(true);
+  });});

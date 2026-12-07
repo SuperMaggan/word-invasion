@@ -15,7 +15,7 @@
       }
       /* Every screen, including the game, lives in this same centred square. */
       #app {
-        --stage: min(100vw, 100vh, 900px);
+        --stage: min(100vw, 100vh);
         width: var(--stage);
         height: var(--stage);
         position: relative;
@@ -128,6 +128,37 @@
         align-items: center;
         justify-content: center;
         gap: 14px;
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding: 16px 0;
+      }
+      .screen {
+        scrollbar-width: thin;
+        scrollbar-color: #6b5436 rgba(43, 33, 22, 0.15);
+      }
+      .screen::-webkit-scrollbar {
+        width: 12px;
+      }
+      .screen::-webkit-scrollbar-track {
+        background: rgba(43, 33, 22, 0.15);
+        border-radius: 6px;
+      }
+      .screen::-webkit-scrollbar-thumb {
+        background: #6b5436;
+        border: 2px solid #c4ad88;
+        border-radius: 6px;
+      }
+      .screen::-webkit-scrollbar-thumb:hover {
+        background: #4f3b22;
+      }
+      .screen > * {
+        flex-shrink: 0;
+      }
+      .screen > :first-child {
+        margin-top: auto;
+      }
+      .screen > :last-child {
+        margin-bottom: auto;
       }
       .screen.intro {
         position: absolute;
@@ -219,12 +250,43 @@
         min-height: 1.2em;
         margin: 0;
       }
-      .players {
+      .result {
+        text-align: center;
+      }
+      .result h2 {
+        margin: 0;
+      }
+      .players,
+      .results {
         list-style: none;
         margin: 0;
         padding: 0;
         font-size: 1.2rem;
         line-height: 1.6;
+      }
+      .rooms {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        width: min(420px, 90%);
+        max-height: 30%;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .rooms li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(43, 33, 22, 0.12);
+      }
+      .rooms li.empty {
+        justify-content: center;
+        font-style: italic;
       }
       .mp-hud {
         position: absolute;
@@ -330,6 +392,56 @@
       .upgrade-section h2,
       .upgrade h3 {
         margin: 4px 0;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 8px;
+      }
+      .screen .tab {
+        width: auto;
+        padding: 8px 22px;
+        font-size: 1.05rem;
+        opacity: 0.7;
+      }
+      .screen .tab.selected {
+        opacity: 1;
+        font-weight: bold;
+        outline: 3px solid #3fae49;
+      }
+      .upgrade.class .class-icon {
+        width: 64px;
+        text-align: center;
+        font-size: 40px;
+      }
+      .upgrade.class.chosen {
+        background: rgba(63, 174, 73, 0.2);
+        border-radius: 8px;
+      }
+      .mp-card .heal {
+        margin-top: 4px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        background: #2e9e4a;
+        font-weight: bold;
+        font-size: 15px;
+      }
+      table.stats {
+        margin: 8px auto;
+        border-collapse: collapse;
+        text-align: left;
+      }
+      table.stats th,
+      table.stats td {
+        padding: 4px 14px;
+      }
+      table.stats th {
+        border-bottom: 2px solid rgba(43, 33, 22, 0.4);
+      }
+      .gold.total {
+        font-size: 1.4rem;
+        font-weight: bold;
       }
     </style>
   </head>

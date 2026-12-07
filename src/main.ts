@@ -1,15 +1,36 @@
+import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
+import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
 import { addGold, applyAnswer, createProfile, findContinueLevelId } from './core/game';
 import { createBattle, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import type { PlayerProfile } from './core/types';
 import { createWorld } from './core/world';
-import { buyUpgrade, goldForKill, maxLives, nextUpgradeCost, UPGRADE_SECTIONS, UPGRADES, upgradeLevel } from './core/upgrades';
+import {
+  buyUpgrade,
+  chooseClass,
+  CLASS_COST,
+  CLASSES,
+  FACTORY_SECONDS,
+  factoryGold,
+  freezeSeconds,
+  goldForKill,
+  interestOn,
+  interestRate,
+  laserDamage,
+  maxLives,
+  nextUpgradeCost,
+  UPGRADE_SECTIONS,
+  UPGRADES,
+  upgradeLevel,
+} from './core/upgrades';
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { StaticLevelProvider } from './levels/staticLevelProvider';
 import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 
 const PLAYER_ID = 'local-player';
+/** Owner id for the single player's class pickups. */
+const ME = 'me';
 const LAST_USER_KEY = 'word-invasion:last-user';
 const repo = new LocalStoragePlayerRepository(window.localStorage);
 const levels = new StaticLevelProvider();
@@ -34,6 +55,13 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
   root.querySelector('#back')!.addEventListener('click', () => void showDifficultySelect(profile, levelId));
 }
 
+interface RunSummary {
+  stats: RunStats;
+  killGold: number;
+  factoryGold: number;
+  interest: number;
+}
+
 async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
   const level = await levels.get(levelId);
   if (!level) return;
@@ -44,6 +72,15 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   let typed = '';
   // Words destroyed in this run; kept separate so a completed level can be replayed.
   const sessionMastered: string[] = [];
+  const run = emptyRun();
+  let killGold = 0;
+  let factoryEarned = 0;
+  let factoryClock = 0;
+  const pickupSpecs: PickupSpec[] = [];
+  const kind = pickupKindFor(profile.playerClass);
+  if (kind) pickupSpecs.push({ owner: ME, kind });
+  const damage = laserDamage(profile);
+  const freezeFor = freezeSeconds(profile.playerClass === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0);
   let last = performance.now();
   let frame = 0;
 
@@ -71,14 +108,19 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
 
   const finish = async (message: string, won = false) => {
     stop();
+    profile = commitRun(profile, levelId, level.words, run, won);
+    let interest = 0;
     if (won) {
       const cleared = Math.max(profile.difficultyCleared[levelId] ?? 0, settings.level);
-      profile = { ...profile, difficultyCleared: { ...profile.difficultyCleared, [levelId]: cleared } };
+      interest = interestOn(profile);
+      profile = { ...profile, gold: profile.gold + interest, difficultyCleared: { ...profile.difficultyCleared, [levelId]: cleared } };
     }
     await repo.save(profile);
-    const next = won && settings.level < MAX_DIFFICULTY;
-    root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div>${next ? '<button id="next">Next difficulty</button> ' : ''}<button id="again">Play again</button> <button id="back">Back</button></div></div>`;
-    root.querySelector('#next')?.addEventListener('click', () => void startLevel(profile, levelId, settings.level + 1));
+    if (won) {
+      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, factoryGold: factoryEarned, interest });
+      return;
+    }
+    root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
     root.querySelector('#again')!.addEventListener('click', () => void startLevel(profile, levelId, settings.level));
     root.querySelector('#back')!.addEventListener('click', () => void showDifficultySelect(profile, levelId));
   };
@@ -92,18 +134,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     }
     if (paused) return;
     if (e.key === 'Enter') {
-      const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier));
-      battle = result.state;
-      if (result.hit) {
-        profile = applyAnswer(profile, level!, result.hit.word, typed);
-        if (result.killed) {
-          profile = addGold(profile, goldForKill(profile, ENEMY_GOLD[result.hit.type], settings.goldMultiplier));
-          sessionMastered.push(result.hit.word.id);
-        }
-        void repo.save(profile);
-        if (result.killed && isBoss(result.hit.type)) void finish('Boss defeated! Level complete!', true);
-        else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
-      }
+      submit();
       typed = '';
     } else if (e.key === 'Backspace') {
       typed = typed.slice(0, -1);
@@ -115,12 +146,60 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     e.preventDefault();
   }
 
+  function submit(): void {
+    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), damage);
+    battle = result.state;
+    if (result.hit) {
+      const isMissile = result.hit.type === 'missile';
+      profile = applyAnswer(profile, level!, result.hit.word, typed);
+      if (result.killed) {
+        const gold = goldForKill(profile, ENEMY_GOLD[result.hit.type], settings.goldMultiplier);
+        profile = addGold(profile, gold);
+        killGold += gold;
+        if (!isMissile) {
+          sessionMastered.push(result.hit.word.id);
+          recordKill(run, result.hit.word);
+        }
+      }
+      void repo.save(profile);
+      if (result.killed && isBoss(result.hit.type)) void finish('Boss defeated! Level complete!', true);
+      else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
+      return;
+    }
+    const taken = takePickup(battle, ME, typed);
+    if (taken) {
+      battle = activatePickup(taken.state, taken.pickup, freezeFor);
+      return;
+    }
+    if (typed) run.wrongEntries++;
+  }
+
   const tick = (now: number) => {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
+    run.seconds += dt;
     battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings);
+    for (const e of battle.landed) if (e.type !== 'missile') recordMiss(run, e.word);
+    battle = stepPickups(battle, dt, level, pickupSpecs);
+    factoryClock += dt;
+    while (factoryClock >= FACTORY_SECONDS) {
+      factoryClock -= FACTORY_SECONDS;
+      const gold = factoryGold(profile);
+      profile = addGold(profile, gold);
+      factoryEarned += gold;
+    }
     hud.textContent = `Difficulty ${settings.level} · Translate ${level.promptLanguage} → ${level.answerLanguage}, then press Enter · Esc to pause`;
-    renderWorld(canvas, world, { battle, typed, gold: profile.gold, houses: upgradeLevel(profile, 'houses'), refinery: upgradeLevel(profile, 'refinery'), wall: upgradeLevel(profile, 'wall'), time: now / 1000 });
+    renderWorld(canvas, world, {
+      battle,
+      typed,
+      gold: profile.gold,
+      houses: upgradeLevel(profile, 'houses'),
+      refinery: upgradeLevel(profile, 'refinery'),
+      wall: upgradeLevel(profile, 'wall'),
+      laser: upgradeLevel(profile, 'laser'),
+      factory: upgradeLevel(profile, 'factory'),
+      time: now / 1000,
+    });
     if (isDefeated(battle)) {
       void finish('The base has fallen!');
       return;
@@ -130,11 +209,54 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
 
   root.querySelector('#abandon')!.addEventListener('click', () => {
     stop();
+    void repo.save(profile);
     void showWeekSelect(profile, level.worldId);
   });
   root.querySelector('#resume')!.addEventListener('click', togglePause);
   document.addEventListener('keydown', onKey);
   frame = requestAnimationFrame(tick);
+}
+
+async function showLevelComplete(profile: PlayerProfile, levelId: string, difficulty: number, summary: RunSummary): Promise<void> {
+  const level = await levels.get(levelId);
+  if (!level) return;
+  const { stats } = summary;
+  const minutes = Math.floor(stats.seconds / 60);
+  const seconds = Math.round(stats.seconds % 60);
+  const total = summary.killGold + summary.factoryGold + summary.interest;
+  const rows: [string, string][] = [
+    ['Enemies destroyed', String(stats.kills)],
+    ['Enemies that reached the wall', String(stats.misses)],
+    ['Wrong entries', String(stats.wrongEntries)],
+    ['Accuracy', `${Math.round(accuracy(stats) * 100)}%`],
+    ['Time', `${minutes}:${String(seconds).padStart(2, '0')}`],
+    ['Gold from kills', String(summary.killGold)],
+    ['Gold from factory', String(summary.factoryGold)],
+    ['Bank interest', String(summary.interest)],
+  ];
+  const list = await levels.list();
+  const index = list.findIndex((l) => l.id === levelId);
+  const nextLevel = difficulty >= MAX_DIFFICULTY ? list[index + 1] : undefined;
+  const canContinue = difficulty < MAX_DIFFICULTY || nextLevel !== undefined;
+
+  root.innerHTML = `<div class="screen"><h1>Level complete!</h1><p></p><table class="stats"></table>
+    <p class="gold total"><span class="coin"></span>+${total} gold</p>
+    <div><button id="menu">Menu</button> <button id="upgrades">Upgrades</button> <button id="next"${canContinue ? '' : ' disabled'}>Next</button></div></div>`;
+  root.querySelector('p')!.textContent = `${level.name} · difficulty ${difficulty}`;
+  const table = root.querySelector('table')!;
+  for (const [label, value] of rows) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td>';
+    tr.children[0]!.textContent = label;
+    tr.children[1]!.textContent = value;
+    table.append(tr);
+  }
+  root.querySelector('#menu')!.addEventListener('click', () => void showIntro(profile));
+  root.querySelector('#upgrades')!.addEventListener('click', () => showUpgrade(profile, () => void showLevelComplete(profile, levelId, difficulty, summary)));
+  root.querySelector('#next')!.addEventListener('click', () => {
+    if (difficulty < MAX_DIFFICULTY) void startLevel(profile, levelId, difficulty + 1);
+    else if (nextLevel) void startLevel(profile, nextLevel.id, 1);
+  });
 }
 
 async function showIntro(profile: PlayerProfile): Promise<void> {
@@ -145,6 +267,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     <button id="select">Level select</button>
     <button id="multiplayer">Multiplayer</button>
     <button id="upgrade">Upgrade <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
+    <button id="stats">Statistics</button>
     <p id="note"></p>
   </div><div class="account"></div></div>`;
   renderAccount(root.querySelector<HTMLElement>('.account')!, profile);
@@ -158,6 +281,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
       time: (now - start) / 1000,
       houses: upgradeLevel(profile, 'houses'),
       wall: upgradeLevel(profile, 'wall'),
+      laser: upgradeLevel(profile, 'laser'),
     });
     requestAnimationFrame(animate);
   };
@@ -189,6 +313,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     });
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
+  root.querySelector('#stats')!.addEventListener('click', () => void showStatistics(profile));
 }
 
 async function switchPlayer(name: string | null): Promise<void> {
@@ -224,39 +349,114 @@ function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
   box.replaceChildren(login);
 }
 
-function showUpgrade(profile: PlayerProfile): void {
-  root.innerHTML = `<div class="screen"><h1>Upgrade</h1><p>Gold: ${profile.gold}</p><div id="sections" class="sections"></div><button id="back">Back</button></div>`;
-  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
-  const sections = root.querySelector('#sections')!;
-
+function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_SECTIONS[0]!.id): void {
+  root.innerHTML = `<div class="screen"><h1>Upgrade</h1><p>Gold: ${profile.gold}</p><div class="tabs"></div><div id="sections" class="sections"></div><button id="back">Back</button></div>`;
+  root.querySelector('#back')!.addEventListener('click', () => (onBack ? onBack() : void showIntro(profile)));
+  const tabs = root.querySelector('.tabs')!;
   for (const section of UPGRADE_SECTIONS) {
-    const box = document.createElement('div');
-    box.className = 'upgrade-section';
-    box.innerHTML = `<h2>${section.name}</h2>`;
-    for (const def of UPGRADES.filter((u) => u.sectionId === section.id)) {
-      const level = upgradeLevel(profile, def.id);
-      const cost = nextUpgradeCost(def, level);
-      const row = document.createElement('div');
-      row.className = 'upgrade';
-      const pills = Array.from(
-        { length: def.maxLevel },
-        (_, i) => `<span class="pill${i < level ? ' on' : ''}"></span>`,
-      ).join('');
-      row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small>(${level}/${def.maxLevel})</small></h3><p class="desc">${def.description}</p><div class="buyrow"><button class="buy"></button><div class="pills">${pills}</div></div></div>`;
-      drawUpgradeIcon(row.querySelector('canvas')!, def.id, level);
-      const buy = row.querySelector<HTMLButtonElement>('.buy')!;
-      buy.textContent = cost === null ? 'MAX' : `+ ${cost} gold`;
-      buy.disabled = cost === null || profile.gold < cost;
-      buy.addEventListener('click', () => {
-        const next = buyUpgrade(profile, def);
-        if (!next) return;
-        void repo.save(next);
-        showUpgrade(next);
-      });
-      box.append(row);
-    }
-    sections.append(box);
+    const btn = document.createElement('button');
+    btn.textContent = section.name;
+    btn.className = `tab${section.id === tab ? ' selected' : ''}`;
+    btn.addEventListener('click', () => showUpgrade(profile, onBack, section.id));
+    tabs.append(btn);
   }
+  const sections = root.querySelector('#sections')!;
+  const section = UPGRADE_SECTIONS.find((s) => s.id === tab)!;
+
+  const box = document.createElement('div');
+  box.className = 'upgrade-section';
+  box.innerHTML = `<h2>${section.name}</h2>`;
+  if (section.id === 'classes') box.append(...classCards(profile, onBack));
+  for (const def of UPGRADES.filter((u) => u.sectionId === section.id)) {
+    // A class upgrade is only offered to the class it belongs to.
+    const owner = CLASSES.find((c) => c.upgradeId === def.id);
+    if (owner && profile.playerClass !== owner.id) continue;
+    const level = upgradeLevel(profile, def.id);
+    const cost = nextUpgradeCost(def, level);
+    const row = document.createElement('div');
+    row.className = 'upgrade';
+    const pills = Array.from({ length: def.maxLevel }, (_, i) => `<span class="pill${i < level ? ' on' : ''}"></span>`).join('');
+    row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small>(${level}/${def.maxLevel})</small></h3><p class="desc">${def.description}</p><div class="buyrow"><button class="buy"></button><div class="pills">${pills}</div></div></div>`;
+    drawUpgradeIcon(row.querySelector('canvas')!, def.id, level);
+    const buy = row.querySelector<HTMLButtonElement>('.buy')!;
+    buy.textContent = cost === null ? 'MAX' : `+ ${cost} gold`;
+    buy.disabled = cost === null || profile.gold < cost;
+    buy.addEventListener('click', () => {
+      const next = buyUpgrade(profile, def);
+      if (!next) return;
+      void repo.save(next);
+      showUpgrade(next, onBack, tab);
+    });
+    box.append(row);
+  }
+  if (section.id === 'base') {
+    const note = document.createElement('p');
+    note.className = 'desc';
+    const bank = upgradeLevel(profile, 'bank');
+    note.textContent = bank > 0 ? `Bank interest: ${Math.round(interestRate(bank) * 100)}% of your gold after each won round (${interestOn(profile)} gold now).` : '';
+    if (note.textContent) box.append(note);
+  }
+  sections.append(box);
+}
+
+/** One card per class; a class can be bought once and then stays for good. */
+function classCards(profile: PlayerProfile, onBack?: () => void): HTMLElement[] {
+  return CLASSES.map((cls) => {
+    const card = document.createElement('div');
+    card.className = `upgrade class${profile.playerClass === cls.id ? ' chosen' : ''}`;
+    card.innerHTML = `<div class="class-icon"></div><div class="info"><h3></h3><p class="desc"></p><div class="buyrow"><button class="buy"></button></div></div>`;
+    card.querySelector('.class-icon')!.textContent = cls.icon;
+    card.querySelector('h3')!.textContent = cls.name;
+    card.querySelector('.desc')!.textContent = cls.description;
+    const buy = card.querySelector<HTMLButtonElement>('.buy')!;
+    if (profile.playerClass === cls.id) buy.textContent = 'Chosen';
+    else buy.textContent = `Choose · ${CLASS_COST} gold`;
+    buy.disabled = profile.playerClass !== undefined || profile.gold < CLASS_COST;
+    buy.addEventListener('click', () => {
+      const next = chooseClass(profile, cls.id);
+      if (!next) return;
+      void repo.save(next);
+      showUpgrade(next, onBack, 'classes');
+    });
+    return card;
+  });
+}
+
+async function showStatistics(profile: PlayerProfile): Promise<void> {
+  const list = await levels.list();
+  const names = new Map(list.map((l) => [l.id, l.name]));
+  const hardest = hardestWords(profile, 10);
+  root.innerHTML = `<div class="screen"><h1>Statistics</h1><h2>Hardest words</h2><table class="stats" id="words"></table><h2>Levels</h2><table class="stats" id="levels"></table><button id="back">Back</button></div>`;
+  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  const fill = (table: Element, header: string[], rows: string[][], empty: string) => {
+    if (rows.length === 0) {
+      const p = document.createElement('p');
+      p.textContent = empty;
+      table.replaceWith(p);
+      return;
+    }
+    for (const [i, cells] of [header, ...rows].entries()) {
+      const tr = document.createElement('tr');
+      for (const text of cells) {
+        const cell = document.createElement(i === 0 ? 'th' : 'td');
+        cell.textContent = text;
+        tr.append(cell);
+      }
+      table.append(tr);
+    }
+  };
+  fill(
+    root.querySelector('#words')!,
+    ['Word', 'Answer', 'Level', 'Destroyed', 'Missed', 'Miss rate'],
+    hardest.map((w) => [w.prompt, w.answer, names.get(w.levelId) ?? w.levelId, String(w.kills), String(w.misses), `${Math.round(w.missRate * 100)}%`]),
+    'No missed words yet.',
+  );
+  fill(
+    root.querySelector('#levels')!,
+    ['Level', 'Plays', 'Wins', 'Destroyed', 'Missed', 'Wrong entries', 'Time'],
+    Object.entries(profile.stats?.levels ?? {}).map(([id, s]) => [names.get(id) ?? id, String(s.plays), String(s.wins), String(s.kills), String(s.misses), String(s.wrongEntries), `${Math.round(s.seconds / 60)} min`]),
+    'No levels played yet.',
+  );
 }
 
 async function showWorldSelect(profile: PlayerProfile): Promise<void> {
