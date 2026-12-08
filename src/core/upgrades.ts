@@ -21,6 +21,7 @@ export const UPGRADE_SECTIONS: UpgradeSection[] = [
   { id: 'base', name: 'Base upgrade' },
   { id: 'classes', name: 'Classes' },
   { id: 'artifacts', name: 'Artifacts' },
+  { id: 'pvp', name: 'PvP' },
 ];
 
 export const MAX_ACTIVE_ARTIFACTS = 3;
@@ -123,6 +124,15 @@ export function chooseClass(profile: PlayerProfile, classId: ClassId): PlayerPro
 }
 
 export const UPGRADES: UpgradeDef[] = [
+  {
+    id: 'missile-deck',
+    sectionId: 'pvp',
+    name: 'Missile deck',
+    description: 'Needed to fire missiles at other players. Each level adds 1 missile damage, starting at 1.',
+    maxLevel: 10,
+    baseCost: 50,
+    growth: 1.5,
+  },
   {
     id: 'factory',
     sectionId: 'base',
@@ -260,6 +270,8 @@ export interface Loadout {
   lives: number;
   houses: number;
   laser: number;
+  /** Missile deck level; 0 means missiles can't be fired at other players. */
+  missile: number;
   playerClass: ClassId | null;
   /** Level of the class's own upgrade. */
   classPower: number;
@@ -272,6 +284,7 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
     lives: upgradeLevel(profile, 'lives'),
     houses: upgradeLevel(profile, 'houses'),
     laser: upgradeLevel(profile, 'laser'),
+    missile: upgradeLevel(profile, 'missile-deck'),
     playerClass: cls,
     classPower: cls === 'healer' ? upgradeLevel(profile, 'healer-power') : cls === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0,
   };

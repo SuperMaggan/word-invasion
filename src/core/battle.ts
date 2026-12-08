@@ -39,9 +39,9 @@ export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, 
 export const LETHAL_DAMAGE = 999;
 
 /** Damage taken from an enemy after wall reduction; never below 1. */
-export function damageTaken(type: EnemyType, wallLevel: number): number {
+export function damageTaken(type: EnemyType, wallLevel: number, damage = ENEMY_DAMAGE[type]): number {
   if (isBoss(type)) return LETHAL_DAMAGE;
-  return Math.max(1, ENEMY_DAMAGE[type] - wallLevel);
+  return Math.max(1, damage - wallLevel);
 }
 
 export interface Enemy {
@@ -53,6 +53,8 @@ export interface Enemy {
   maxLives: number;
   /** Co-op: the player whose health this enemy damages when it reaches the wall. */
   target?: string;
+  /** Overrides the type's usual damage, e.g. for a missile fired by another player. */
+  damage?: number;
 }
 
 export type PickupKind = 'clock' | 'shield';
@@ -216,7 +218,7 @@ export function stepBattle(
     const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * dt;
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
-      const damage = damageTaken(e.type, wallLevel);
+      const damage = damageTaken(e.type, wallLevel, e.damage);
       baseHealth -= taunt > 0 && damage < LETHAL_DAMAGE ? Math.max(1, Math.ceil(damage / 2)) : damage;
       landed.push(e);
       const k = world.base.wallRadius / dist;

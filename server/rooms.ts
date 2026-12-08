@@ -37,7 +37,7 @@ const level10 = (n: unknown): number => Math.max(0, Math.min(10, Math.round(Numb
 export function sanitizeLoadout(raw: Partial<Loadout> | undefined): Loadout {
   if (!raw) return NO_LOADOUT;
   const cls = CLASSES.includes(raw.playerClass as string) ? (raw.playerClass as Loadout['playerClass']) : null;
-  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), playerClass: cls, classPower: cls ? level10(raw.classPower) : 0 };
+  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), playerClass: cls, classPower: cls ? level10(raw.classPower) : 0 };
 }
 
 /** Transport-agnostic room logic: the WebSocket layer only forwards messages and ticks. */

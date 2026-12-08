@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { damageTaken } from './battle';
 import { baseSlots, createMatch, stepMatch, submitAnswer, TEAM, type Match } from './multiplayer';
 import type { Loadout } from './upgrades';
 import type { Level } from './types';
@@ -20,8 +21,8 @@ const players = [
 ];
 
 /** A fresh match where B's base is offering an attack word and nobody has any enemies yet. */
-function withAttack() {
-  const m = createMatch('versus', level, 1, players, () => 0.5);
+function withAttack(missile = 3) {
+  const m = createMatch('versus', level, 1, [{ id: 'A', name: 'Ann', loadout: loadout({ missile }) }, { id: 'B', name: 'Bob' }], () => 0.5);
   return { ...m, attacks: { ...m.attacks, B: { word: level.words[0]!, ttl: 10 } } };
 }
 
@@ -44,6 +45,14 @@ describe('versus', () => {
 
   it('cannot claim your own base attack word', () => {
     expect(submitAnswer(withAttack(), 'B', 'aa').outcome).toBe('miss');
+  });
+
+  it('needs a missile deck to fire, and the missile deals its level in damage', () => {
+    expect(submitAnswer(withAttack(0), 'A', 'aa', () => 0.5).outcome).toBe('miss');
+    const missile = submitAnswer(withAttack(3), 'A', 'aa', () => 0.5).match.battles['B']!.enemies.find((e) => e.type === 'missile')!;
+    expect(missile.damage).toBe(3);
+    expect(damageTaken('missile', 0, missile.damage)).toBe(3);
+    expect(damageTaken('missile', 2, missile.damage)).toBe(1);
   });
 
   it('lets the victim destroy the missile by typing its word, without counting as a kill', () => {
@@ -80,7 +89,7 @@ describe('co-op', () => {
   });
 });
 
-const loadout = (over: Partial<Loadout>): Loadout => ({ wall: 0, lives: 0, houses: 0, laser: 0, playerClass: null, classPower: 0, ...over });
+const loadout = (over: Partial<Loadout>): Loadout => ({ wall: 0, lives: 0, houses: 0, laser: 0, missile: 0, playerClass: null, classPower: 0, ...over });
 
 describe('classes', () => {
   it('a healer heals a hurt teammate by 1 plus the heal level', () => {

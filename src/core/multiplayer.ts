@@ -37,7 +37,7 @@ function anchorsOf(match: Match): Record<string, Point> {
   return Object.fromEntries(match.players.map((p, i) => [p.id, slots[i]!]));
 }
 
-export const NO_LOADOUT: Loadout = { wall: 0, lives: 0, houses: 0, laser: 0, playerClass: null, classPower: 0 };
+export const NO_LOADOUT: Loadout = { wall: 0, lives: 0, houses: 0, laser: 0, missile: 0, playerClass: null, classPower: 0 };
 
 export interface MatchPlayer {
   id: string;
@@ -189,7 +189,7 @@ function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: n
   for (const e of stepped.landed) {
     const target = players.find((p) => p.id === e.target && p.health > 0) ?? alive()[0];
     if (!target) continue;
-    let damage = damageTaken(e.type, target.loadout.wall);
+    let damage = damageTaken(e.type, target.loadout.wall, e.damage);
     if (before.taunt > 0 && before.tauntBy === target.id && damage < LETHAL_DAMAGE) damage = Math.max(1, Math.ceil(damage / 2));
     target.health = Math.max(0, target.health - damage);
   }
@@ -379,7 +379,7 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
 
   for (const victim of match.players) {
     const attack = match.attacks[victim.id];
-    if (victim.id === playerId || !attack || isDefeated(match.battles[victim.id]!) || !isCorrect(attack.word, typed)) continue;
+    if (me.loadout.missile < 1 || victim.id === playerId || !attack || isDefeated(match.battles[victim.id]!) || !isCorrect(attack.word, typed)) continue;
     const battle = match.battles[victim.id]!;
     const onScreen = new Set(battle.enemies.map((e) => e.word.id));
     const word = randomWord(match.level, rand, onScreen);
@@ -392,6 +392,7 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
       pos: { x: Math.cos(angle) * SPAWN_RADIUS, y: Math.sin(angle) * SPAWN_RADIUS },
       lives: 1,
       maxLives: 1,
+      damage: me.loadout.missile,
     };
     return {
       outcome: 'missile',

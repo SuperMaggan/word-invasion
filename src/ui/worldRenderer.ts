@@ -305,12 +305,47 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     drawParticleTurret(ctx, { x: 0, y: 8 }, -Math.PI / 2, level);
   } else if (upgradeId === 'bank') {
     drawBank(ctx, level);
+  } else if (upgradeId === 'missile-deck') {
+    drawMissileDeck(ctx, level);
   } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power') {
     ctx.font = 'bold 38px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = upgradeId === 'healer-power' ? '#3fcf5a' : '#6cc4ff';
     ctx.fillText(upgradeId === 'healer-power' ? '✚' : '⏱', 0, 2);
+  }
+}
+
+/** A launcher rack of missiles pointing up; it holds more missiles as the level grows. */
+function drawMissileDeck(ctx: CanvasRenderingContext2D, level: number): void {
+  const count = Math.max(1, Math.min(3, Math.ceil(level / 4)));
+  const xs = count === 1 ? [0] : count === 2 ? [-11, 11] : [-18, 0, 18];
+  ctx.fillStyle = '#5a5f6b';
+  ctx.fillRect(-26, 16, 52, 8);
+  ctx.fillStyle = '#3d414a';
+  ctx.fillRect(-26, 22, 52, 3);
+  for (const x of xs) {
+    ctx.fillStyle = '#e8e8ee';
+    ctx.fillRect(x - 5, -12, 10, 28);
+    ctx.fillStyle = '#e0401a';
+    ctx.beginPath();
+    ctx.moveTo(x - 5, -12);
+    ctx.lineTo(x, -26);
+    ctx.lineTo(x + 5, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - 5, 10);
+    ctx.lineTo(x - 10, 18);
+    ctx.lineTo(x - 5, 16);
+    ctx.moveTo(x + 5, 10);
+    ctx.lineTo(x + 10, 18);
+    ctx.lineTo(x + 5, 16);
+    ctx.fill();
+    ctx.fillStyle = '#ffb030';
+    ctx.beginPath();
+    ctx.arc(x, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -492,6 +527,8 @@ export interface IntroScene {
   laser?: number;
   refinery?: number;
   factory?: number;
+  bank?: number;
+  missile?: number;
   avatar?: string;
 }
 
@@ -525,6 +562,17 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   drawRefinery(ctx, scene.refinery ?? 0, scene.time, 22, 80);
   drawFactory(ctx, scene.factory ?? 0, scene.time, -76, 58);
   drawBanner(ctx, scene.avatar, scene.time, 76, -2, 1);
+  for (const [draw, x, y] of [
+    [(c: CanvasRenderingContext2D) => drawBank(c, scene.bank ?? 0), 84, 52],
+    [(c: CanvasRenderingContext2D) => drawMissileDeck(c, scene.missile ?? 0), -30, 84],
+  ] as const) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(0.55, 0.55);
+    ctx.globalAlpha = 1;
+    draw(ctx);
+    ctx.restore();
+  }
   for (let i = 0; i < Math.min(scene.houses, MAX_HOUSES); i++) {
     const { x, y } = housePosition(i);
     drawHouse(ctx, x, y, scene.houses);
@@ -623,6 +671,8 @@ export interface MatchBaseView {
   wall: number;
   houses: number;
   laser: number;
+  /** Missile deck level; the deck is drawn in the base once bought. */
+  missile: number;
   health: number;
   maxHealth: number;
   you: boolean;
@@ -687,6 +737,13 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     const damage = b.maxHealth > 0 ? 1 - Math.max(0, b.health) / b.maxHealth : 1;
     drawBase(ctx, world, angle, b.wall, Math.max(0, Math.min(1, damage)), b.laser);
     drawBanner(ctx, b.avatar, field.time);
+    if (b.missile > 0) {
+      ctx.save();
+      ctx.translate(-34, 34);
+      ctx.scale(0.45, 0.45);
+      drawMissileDeck(ctx, b.missile);
+      ctx.restore();
+    }
     if (b.you) {
       // Only the viewer's own houses shout clues, about the enemies that threaten their base.
       const local: BattleState = field.shared
