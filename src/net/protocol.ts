@@ -35,8 +35,8 @@ export interface MatchSnapshot {
   /** Versus: the other players' battles, drawn around their bases; they carry no answers. */
   rivals: { id: string; battle: BattleState }[];
   players: PlayerView[];
-  /** Co-op: enemies still to be slain before the level is cleared; null in versus. */
-  enemiesLeft: number | null;
+  /** Co-op: enemies slain and the total to slay (including a boss); null in versus. */
+  enemyProgress: { killed: number; total: number } | null;
   over: { winner: string | null } | null;
 }
 
@@ -89,7 +89,10 @@ export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
       match.mode === 'versus'
         ? match.players.filter((p) => p.id !== playerId).map((p) => ({ id: p.id, battle: { ...match.battles[p.id]!, enemies: match.battles[p.id]!.enemies.map((e) => ({ ...e, word: { ...e.word, answers: [] } })), pickups: [] } }))
         : [],
-    enemiesLeft: match.mode === 'coop' ? Math.max(0, enemyQuota(match.difficulty.level, match.level.words.length) - match.slain.length) : null,
+    enemyProgress:
+      match.mode === 'coop'
+        ? { killed: match.slain.length, total: enemyQuota(match.difficulty.level, match.level.words.length) + (match.difficulty.boss ? 1 : 0) }
+        : null,
     over: match.over,
     players: match.players.map((p) => {
       const attack = match.attacks[p.id];

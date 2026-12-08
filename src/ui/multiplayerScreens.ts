@@ -362,11 +362,22 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     void useLevelTheme(lobby?.levelId ?? undefined);
     showingResult = false;
     lastResult = '';
-    root.innerHTML = `<div class="battle"><canvas></canvas><div class="mp-hud"></div><div class="mp-toast"></div><p class="hint"></p></div>`;
+    root.innerHTML = `<div class="battle"><canvas></canvas><div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><div class="kill-count" hidden></div><div class="mp-hud"></div><div class="mp-toast"></div><p class="hint"></p></div>`;
+    const titleLevel = root.querySelector('.game-title-level')!;
+    const titleSkull = root.querySelector<HTMLElement>('.game-title-skull')!;
+    titleSkull.title = `Difficulty ${lobby?.difficulty ?? 1}`;
+    titleSkull.innerHTML = skullSvg(lobby?.difficulty ?? 1);
+    const titleLevelId = lobby?.levelId;
+    void Promise.all([levels.list(), levels.listWorlds()]).then(([list, worlds]) => {
+      const level = list.find((l) => l.id === titleLevelId);
+      if (!level) return;
+      titleLevel.textContent = `${worlds.find((w) => w.id === level.worldId)?.name ?? level.worldId} – ${level.name} –`;
+    });
     const canvas = root.querySelector('canvas')!;
     const hud = root.querySelector('.mp-hud')!;
+    const killCount = root.querySelector<HTMLElement>('.kill-count')!;
     const toast = root.querySelector<HTMLElement>('.mp-toast')!;
-    root.querySelector('.hint')!.textContent = 'Type the translation and press Enter · Esc to leave';
+    root.querySelector('.hint')!.textContent = 'Esc to leave';
     let typed = '';
     let snapshot: MatchSnapshot | null = null;
     let frame = 0;
@@ -388,6 +399,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       }
       if (snapshot) {
         const s = snapshot;
+        killCount.hidden = !s.enemyProgress;
+        if (s.enemyProgress) killCount.textContent = `${s.enemyProgress.killed}/${s.enemyProgress.total}`;
         const slots = baseSlots(s.players.length);
         const you = lobby?.you;
         renderMatch(canvas, world, {
@@ -395,7 +408,6 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
           shared: s.mode === 'coop',
           typed,
           gold: profile.gold + earned,
-          enemiesLeft: s.enemiesLeft,
           names,
           time: now / 1000,
           bases: s.players.map((p, i) => ({
