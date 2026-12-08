@@ -31,6 +31,32 @@ describe('RoomManager', () => {
     expect(lobby.t === 'lobby' && lobby.host).not.toBe(lobby.t === 'lobby' ? lobby.you : '');
   });
 
+  it('shares every player\'s avatar with everyone in the match', () => {
+    const rooms = new RoomManager([level]);
+    const a = client();
+    const b = client();
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop', avatar: '🦊' });
+    rooms.handle(b.conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop', avatar: '🐙' });
+    rooms.handle(a.conn, { t: 'config', levelId: level.id, difficulty: 1 });
+    rooms.handle(a.conn, { t: 'start' });
+    for (const c of [a, b]) {
+      const state = c.received.filter((m) => m.t === 'state').at(-1);
+      expect(state && state.t === 'state' && state.snapshot.players.map((p) => p.avatar)).toEqual(['🦊', '🐙']);
+    }
+  });
+
+  it('closes the room and notifies the others when the host leaves', () => {
+    const rooms = new RoomManager([level]);
+    const a = client();
+    const b = client();
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(b.conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
+    rooms.disconnect(a.conn);
+    expect(b.received.at(-1)).toEqual({ t: 'closed' });
+    rooms.handle(b.conn, { t: 'browse' });
+    expect(b.received.at(-1)).toMatchObject({ t: 'rooms', rooms: [] });
+  });
+
   it('lists rooms to browsing players and only lets them join existing rooms', () => {
     const rooms = new RoomManager([level]);
     const a = client();

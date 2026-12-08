@@ -151,7 +151,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     root.querySelector('#back')!.addEventListener('click', leave);
     root.querySelector('#host')!.addEventListener('submit', (e) => {
       e.preventDefault();
-      client.send({ t: 'join', create: true, room: room.value, name: playerName, mode, loadout: loadoutOf(profile) });
+      client.send({ t: 'join', create: true, room: room.value, name: playerName, mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) });
     });
     renderRooms();
     client.send({ t: 'browse' });
@@ -174,11 +174,21 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       const join = document.createElement('button');
       join.textContent = 'Join';
       join.disabled = full || r.inProgress;
-      join.addEventListener('click', () => client.send({ t: 'join', room: r.code, name: playerName, mode: r.mode, loadout: loadoutOf(profile) }));
+      join.addEventListener('click', () => client.send({ t: 'join', room: r.code, name: playerName, mode: r.mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) }));
       li.append(join);
       ul.append(li);
     }
   }
+  /** Shown to everyone else when the host leaves and the room is closed. */
+  function showClosed(): void {
+    endMatchView();
+    showingResult = false;
+    lobby = null;
+    client.onClose = () => {};
+    root.innerHTML = `<div class="screen"><h1>Room closed</h1><p>The host left, so the room was closed.</p><button id="ok">Main menu</button></div>`;
+    root.querySelector('#ok')!.addEventListener('click', leave);
+  }
+
   function onMessage(msg: ServerMessage): void {
     if (msg.t === 'rooms') {
       rooms = msg.rooms;
@@ -191,6 +201,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       matchHandlers?.onState(msg.snapshot);
     } else if (msg.t === 'feedback') {
       matchHandlers?.onFeedback(msg.outcome, msg.gold);
+    } else if (msg.t === 'closed') {
+      showClosed();
     } else if (msg.t === 'error') {
       const el = root.querySelector('#error');
       if (el) el.textContent = msg.message;
@@ -396,7 +408,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             health: p.health,
             maxHealth: p.maxHealth,
             you: p.id === you,
-            ...(p.id === you ? { avatar: avatarOf(profile) } : {}),
+            ...(p.avatar ? { avatar: p.avatar } : {}),
             ...(s.mode === 'versus' ? { battle: p.id === you ? s.battle : s.rivals.find((r) => r.id === p.id)?.battle } : {}),
             ...(p.id !== you && p.attack ? { tag: { text: p.attack.prompt, kind: 'attack' as const } } : {}),
             ...(p.id !== you && p.heal ? { tag: { text: p.heal.prompt, kind: 'heal' as const } } : {}),

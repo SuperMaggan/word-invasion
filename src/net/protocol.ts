@@ -10,6 +10,8 @@ export const DEFAULT_PORT = 8787;
 export interface RoomPlayer {
   id: string;
   name: string;
+  /** The icon on this player's banner, shown to everyone. */
+  avatar?: string;
 }
 
 export interface PlayerView extends RoomPlayer {
@@ -41,7 +43,7 @@ export interface MatchSnapshot {
 export type ClientMessage =
   | { t: 'browse' }
   /** create hosts a new room; without it the room must already exist. */
-  | { t: 'join'; room: string; name: string; mode: MatchMode; create?: boolean; loadout?: Loadout }
+  | { t: 'join'; room: string; name: string; mode: MatchMode; create?: boolean; loadout?: Loadout; avatar?: string }
   | { t: 'config'; levelId: string; difficulty: number }
   | { t: 'start' }
   | { t: 'answer'; text: string }
@@ -70,6 +72,7 @@ export type ServerMessage =
     }
   | { t: 'state'; snapshot: MatchSnapshot }
   | { t: 'feedback'; outcome: Outcome; gold: number }
+  | { t: 'closed' }
   | { t: 'error'; message: string };
 
 export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
@@ -94,6 +97,7 @@ export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
       return {
         id: p.id,
         name: p.name,
+        ...(p.avatar ? { avatar: p.avatar } : {}),
         kills: p.kills,
         missilesSent: p.missilesSent,
         health: p.health,

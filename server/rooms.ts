@@ -12,6 +12,7 @@ export interface Connection {
 interface Member {
   id: string;
   name: string;
+  avatar?: string;
   loadout: Loadout;
   conn: Connection;
 }
@@ -75,13 +76,22 @@ export class RoomManager {
     if (!entry) return;
     this.byConn.delete(conn);
     const { room, id } = entry;
+    if (room.host === id) {
+      for (const m of room.members) {
+        if (m.id === id) continue;
+        this.byConn.delete(m.conn);
+        m.conn.send({ t: 'closed' });
+      }
+      this.rooms.delete(room.code);
+      this.notifyBrowsers();
+      return;
+    }
     room.members = room.members.filter((m) => m.id !== id);
     if (room.members.length === 0) {
       this.rooms.delete(room.code);
       this.notifyBrowsers();
       return;
     }
-    if (room.host === id) room.host = room.members[0]!.id;
     if (room.match) {
       room.match = forfeit(room.match, id);
     } else {
@@ -123,7 +133,8 @@ export class RoomManager {
     if (room.match) return conn.send({ t: 'error', message: 'That match is already running.' });
     if (room.members.length >= MAX_PLAYERS) return conn.send({ t: 'error', message: 'The room is full.' });
     const id = `p${this.nextId++}`;
-    room.members.push({ id, name, loadout: sanitizeLoadout(msg.loadout), conn });
+    const avatar = typeof msg.avatar === 'string' ? [...msg.avatar].slice(0, 4).join('') : '';
+    room.members.push({ id, name, ...(avatar ? { avatar } : {}), loadout: sanitizeLoadout(msg.loadout), conn });
     if (!room.host) room.host = id;
     this.byConn.set(conn, { room, id });
     this.browsers.delete(conn);
@@ -147,7 +158,7 @@ export class RoomManager {
     const level = this.levels.find((l) => l.id === room.levelId);
     if (!level) return conn.send({ t: 'error', message: 'Pick a level first.' });
     if (room.members.length < 2) return conn.send({ t: 'error', message: 'Wait for another player to join.' });
-    room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name, loadout: m.loadout })), this.rand);
+    room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), loadout: m.loadout })), this.rand);
     this.broadcastState(room);
     this.notifyBrowsers();
   }
@@ -178,7 +189,7 @@ export class RoomManager {
   }
 
   private broadcastLobby(room: Room): void {
-    const players = room.members.map((m) => ({ id: m.id, name: m.name, loadout: m.loadout }));
+    const players = room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), loadout: m.loadout }));
     for (const m of room.members) {
       m.conn.send({ t: 'lobby', room: room.code, mode: room.mode, you: m.id, host: room.host, players, levelId: room.levelId, difficulty: room.difficulty });
     }

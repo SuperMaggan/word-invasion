@@ -42,6 +42,7 @@ export const NO_LOADOUT: Loadout = { wall: 0, lives: 0, houses: 0, laser: 0, pla
 export interface MatchPlayer {
   id: string;
   name: string;
+  avatar?: string;
   kills: number;
   missilesSent: number;
   loadout: Loadout;
@@ -83,6 +84,7 @@ export function battleKey(match: Match, playerId: string): string {
 export interface PlayerInit {
   id: string;
   name: string;
+  avatar?: string;
   loadout?: Loadout;
 }
 
@@ -93,7 +95,7 @@ export function createMatch(mode: MatchMode, level: Level, difficultyLevel: numb
   const matchPlayers: MatchPlayer[] = players.map((p) => {
     const loadout = p.loadout ?? NO_LOADOUT;
     const maxHealth = MATCH_LIVES + loadout.lives;
-    return { id: p.id, name: p.name, kills: 0, missilesSent: 0, loadout, health: maxHealth, maxHealth };
+    return { id: p.id, name: p.name, ...(p.avatar ? { avatar: p.avatar } : {}), kills: 0, missilesSent: 0, loadout, health: maxHealth, maxHealth };
   });
   const battles: Record<string, BattleState> = {};
   const attacks: Record<string, AttackWord | null> = {};
@@ -158,8 +160,30 @@ function pickupSpecs(players: readonly MatchPlayer[]): PickupSpec[] {
   return specs;
 }
 
+/** An enemy flying at a base hits the first living base its straight path crosses instead. */
+function firstBaseOnPath(from: Point, targetId: string, living: readonly MatchPlayer[], anchors: Record<string, Point>, radius: number): string {
+  const goal = anchors[targetId];
+  if (!goal) return targetId;
+  const dx = goal.x - from.x;
+  const dy = goal.y - from.y;
+  const len2 = dx * dx + dy * dy;
+  let best = targetId;
+  let bestT = 1;
+  for (const p of living) {
+    const a = anchors[p.id];
+    if (p.id === targetId || !a || len2 === 0) continue;
+    const t = ((a.x - from.x) * dx + (a.y - from.y) * dy) / len2;
+    if (t <= 0 || t >= bestT) continue;
+    if (Math.hypot(from.x + dx * t - a.x, from.y + dy * t - a.y) < radius) {
+      best = p.id;
+      bestT = t;
+    }
+  }
+  return best;
+}
+
 /** Co-op: applies wall hits to the players the landed enemies were aiming at, then re-aims the survivors. */
-function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: number, rand: () => number): { battle: BattleState; players: MatchPlayer[] } {
+function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: number, rand: () => number, wallRadius: number): { battle: BattleState; players: MatchPlayer[] } {
   const players = match.players.map((p) => ({ ...p }));
   const alive = () => players.filter((p) => p.health > 0);
   for (const e of stepped.landed) {
@@ -172,11 +196,12 @@ function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: n
   let battle = stepPickups(stepped, dt, match.level, pickupSpecs(players), rand, anchorsOf(match));
   const living = alive();
   const tank = battle.taunt > 0 ? living.find((p) => p.id === battle.tauntBy) : undefined;
+  const anchors = anchorsOf(match);
   const enemies: Enemy[] = battle.enemies.map((e) => {
-    if (tank) return { ...e, target: tank.id };
-    if (e.target && living.some((p) => p.id === e.target)) return e;
-    const pick = living[e.id % Math.max(1, living.length)];
-    return pick ? { ...e, target: pick.id } : e;
+    let target = tank?.id ?? (e.target && living.some((p) => p.id === e.target) ? e.target : living[e.id % Math.max(1, living.length)]?.id);
+    if (!target) return e;
+    target = firstBaseOnPath(e.pos, target, living, anchors, wallRadius);
+    return target === e.target ? e : { ...e, target };
   });
   battle = { ...battle, enemies, baseHealth: players.reduce((s, p) => s + p.health, 0) };
   return { battle, players };
@@ -239,7 +264,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     const before = match.battles[TEAM]!;
     // Per-player walls are applied in stepCoop, so the shared battle has none.
     const stepped = stepBattle(before, dt, match.level, match.slain, world, rand, 0, match.difficulty, { anchors: anchorsOf(match), spawnRadius: COOP_SPAWN_RADIUS });
-    const { battle, players } = stepCoop(match, before, stepped, dt, rand);
+    const { battle, players } = stepCoop(match, before, stepped, dt, rand, world.base.wallRadius);
     let next: Match = { ...match, players, battles: { [TEAM]: battle } };
     next = { ...next, ...stepHeals(next, battle, players, dt, rand) };
     const quota = enemyQuota(match.difficulty.level, match.level.words.length);
