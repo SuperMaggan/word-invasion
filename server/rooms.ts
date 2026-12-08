@@ -1,4 +1,4 @@
-import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, type Match, type MatchMode } from '../src/core/multiplayer';
+import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, submitClick, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { Level } from '../src/core/types';
 import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, type Loadout } from '../src/core/upgrades';
@@ -68,6 +68,8 @@ export class RoomManager {
         return this.start(conn);
       case 'answer':
         return this.answer(conn, msg.text);
+      case 'click':
+        return this.click(conn, msg.enemy, msg.index);
     }
   }
 
@@ -177,6 +179,14 @@ export class RoomManager {
       return;
     }
     conn.send({ t: 'feedback', outcome: result.outcome, gold: result.gold });
+  }
+
+  private click(conn: Connection, enemy: number, index: number): void {
+    const entry = this.byConn.get(conn);
+    if (!entry?.room.match) return;
+    const result = submitClick(entry.room.match, entry.id, Number(enemy), Number(index));
+    entry.room.match = result.match;
+    if (result.outcome !== 'miss') conn.send({ t: 'feedback', outcome: result.outcome, gold: 0 });
   }
 
   private roomList(): RoomInfo[] {

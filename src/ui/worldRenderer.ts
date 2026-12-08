@@ -1,4 +1,4 @@
-import { BLAST_SECONDS, EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
+import { BLAST_SECONDS, CLOUD_SIZE, CLOUD_WORD_HEIGHT, cloudSlot, cloudWordWidth, EXPLOSION_SECONDS, isBoss, isShielded, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
@@ -646,6 +646,13 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   }
 }
 
+/** Maps a pointer position to world units for a canvas drawn with `renderWorld`/`renderMatch` (`viewSize` is the world or match size). */
+export function canvasToWorld(canvas: HTMLCanvasElement, viewSize: number, clientX: number, clientY: number): Point {
+  const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(rect.width, rect.height) / viewSize;
+  return { x: (clientX - rect.left - rect.width / 2) / scale, y: (clientY - rect.top - rect.height / 2) / scale };
+}
+
 /** Draws the world top-down, fitted and centred in the canvas. */
 export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: Overlay): void {
   const prepared = prepareCanvas(canvas);
@@ -1060,8 +1067,10 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
 
   ctx.save();
   // Bodies are drawn facing up; rotate so they face the base.
-  ctx.rotate(Math.atan2(aim.y - e.pos.y, aim.x - e.pos.x) + Math.PI / 2);
-  if (isBoss(e.type)) ctx.scale(e.type === 'raid' ? 4 : 2.8, e.type === 'raid' ? 4 : 2.8);
+  if (e.type !== 'wordcloud') {
+    ctx.rotate(Math.atan2(aim.y - e.pos.y, aim.x - e.pos.x) + Math.PI / 2);
+    if (isBoss(e.type)) ctx.scale(e.type === 'raid' ? 4 : 2.8, e.type === 'raid' ? 4 : 2.8);
+  }
   if (e.type === 'scarab') drawScarab(ctx);
   else if (e.type === 'raid') drawRaid(ctx);
   else if (e.type === 'overlord') drawOverlord(ctx);
@@ -1071,7 +1080,10 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   else if (e.type === 'wraith') drawWraith(ctx);
   else if (e.type === 'golem') drawGolem(ctx);
   else if (e.type === 'runner') drawRunner(ctx, e.id);
-  else if (e.type === 'carrier') drawCarrier(ctx, e.id);
+  else if (e.type === 'wordcloud') {
+    ctx.scale(decorate ? labelScale : 1, decorate ? labelScale : 1);
+    drawWordcloud(ctx, e, decorate);
+  } else if (e.type === 'carrier') drawCarrier(ctx, e.id);
   else if (e.type === 'hatchling') drawHatchling(ctx, e.id);
   else drawDrone(ctx);
   ctx.restore();
@@ -1081,7 +1093,11 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   }
   ctx.scale(labelScale, labelScale);
   const boss = isBoss(e.type);
-  const labelY = e.type === 'raid' ? -130 : boss ? -105 : -50;
+  if (e.type === 'wordcloud' && isShielded(e)) {
+    ctx.restore();
+    return;
+  }
+  const labelY = e.type === 'raid' ? -130 : e.type === 'wordcloud' ? -108 : boss ? -105 : -50;
   ctx.font = `bold ${boss ? 26 : 20}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1094,7 +1110,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   ctx.fillText(e.word.prompt, 0, labelY + (boss ? 17 : 13));
 
   ctx.font = 'bold 22px system-ui, sans-serif';
-  const heartsY = boss ? 66 : 36;
+  const heartsY = e.type === 'wordcloud' ? 98 : boss ? 66 : 36;
   if (e.maxLives > 20) {
     // Too many lives for hearts: show a health bar.
     const barW = 160;
@@ -1121,6 +1137,61 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
     ctx.fillText(`→ ${targetName}`, 0, heartsY + 22);
   }
   ctx.restore();
+}
+
+function drawWordcloud(ctx: CanvasRenderingContext2D, e: Enemy, words: boolean): void {
+  const shielded = isShielded(e);
+  ctx.save();
+  ctx.scale(CLOUD_SIZE, CLOUD_SIZE);
+  const puffs: [number, number, number, number][] = [
+    [-120, -20, 90, 70], [0, -45, 110, 75], [120, -20, 90, 70],
+    [-135, 40, 80, 60], [135, 40, 80, 60], [0, 40, 130, 75], [-60, 10, 110, 80], [60, 10, 110, 80],
+  ];
+  ctx.fillStyle = shielded ? '#3b3350' : '#4a2a2a';
+  ctx.strokeStyle = shielded ? '#8a6bd6' : '#c0504d';
+  ctx.lineWidth = 5;
+  for (const [x, y, rx, ry] of puffs) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (const [x, y, rx, ry] of puffs) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Glaring eyes.
+  ctx.fillStyle = '#ffdf5a';
+  for (const x of [-30, 30]) {
+    ctx.beginPath();
+    ctx.ellipse(x, -85, 9, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (shielded) {
+  ctx.strokeStyle = 'rgba(140, 200, 255, 0.8)';
+  ctx.fillStyle = 'rgba(100, 170, 255, 0.12)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 215, 125, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  }
+  ctx.restore();
+  if (!shielded || !words || !e.cloud) return;
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  e.cloud.forEach((word, i) => {
+    const slot = cloudSlot(i);
+    const w = cloudWordWidth(word.text);
+    const flashing = (word.flash ?? 0) > 0;
+    ctx.fillStyle = flashing ? '#e03030' : word.done ? '#2f9e44' : '#f3ead2';
+    ctx.beginPath();
+    ctx.roundRect(slot.x - w / 2, slot.y - CLOUD_WORD_HEIGHT / 2, w, CLOUD_WORD_HEIGHT, 8);
+    ctx.fill();
+    ctx.fillStyle = flashing || word.done ? '#fff' : '#2a2438';
+    ctx.fillText(word.text, slot.x, slot.y + 1, w - 8);
+  });
 }
 
 function drawMissile(ctx: CanvasRenderingContext2D): void {

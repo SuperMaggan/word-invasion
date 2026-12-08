@@ -3,11 +3,11 @@ import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
 
-export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'runner' | 'carrier' | 'hatchling' | 'boss' | 'overlord' | 'raid' | 'missile';
+export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'runner' | 'carrier' | 'hatchling' | 'boss' | 'overlord' | 'raid' | 'wordcloud' | 'missile';
 
 /** The bosses: the Hive Queen ('boss') guards difficulties 4, 8 and 13, the 'overlord' 9, 15 and 17, and the 'raid' boss 10 and 20. */
 export function isBoss(type: EnemyType): boolean {
-  return type === 'boss' || type === 'overlord' || type === 'raid';
+  return type === 'boss' || type === 'overlord' || type === 'raid' || type === 'wordcloud';
 }
 
 /** Enemies launched by others (boss missiles, carrier hatchlings): they pay no gold and never count towards a level's quota. */
@@ -16,7 +16,7 @@ export function isSummoned(type: EnemyType): boolean {
 }
 
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, runner: 32, carrier: 5, hatchling: 13, boss: 4, overlord: 3, raid: 3, missile: 11 };
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, runner: 32, carrier: 5, hatchling: 13, boss: 4, overlord: 3, raid: 3, wordcloud: 3, missile: 11 };
 /** Types that spawn as regular enemies, with the first difficulty they appear on; bosses are spawned separately. */
 const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
   { type: 'scarab', from: 1 },
@@ -34,17 +34,17 @@ export const CARRIER_INTERVAL = 4;
 const CARRIER_EXTRA_SLOTS = 4;
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, runner: 6, carrier: 6, hatchling: 0, boss: 50, overlord: 100, raid: 400, missile: 0 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, runner: 6, carrier: 6, hatchling: 0, boss: 50, overlord: 100, raid: 400, wordcloud: 150, missile: 0 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
-export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, runner: 1, carrier: 4, hatchling: 1, boss: 5, overlord: 10, raid: 250, missile: 1 };
+export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, runner: 1, carrier: 4, hatchling: 1, boss: 5, overlord: 10, raid: 250, wordcloud: 20, missile: 1 };
 
 const SPAWN_RADIUS = 470;
 const BEAM_SECONDS = 0.2;
 export const STARTING_HEALTH = 3;
 
 /** Base damage when reaching the wall; bigger, slower enemies hit harder. */
-export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, runner: 1, carrier: 2, hatchling: 1, boss: 3, overlord: 3, raid: 12, missile: 2 };
+export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, runner: 1, carrier: 2, hatchling: 1, boss: 3, overlord: 3, raid: 12, wordcloud: 3, missile: 2 };
 
 /** A boss that reaches the base defeats the player outright, whatever the walls or taunts. */
 export const LETHAL_DAMAGE = 999;
@@ -68,6 +68,120 @@ export interface Enemy {
   damage?: number;
   /** Carriers: seconds until the next hatchling. */
   spawnTimer?: number;
+  /** Wordcloud boss: the words on its body, one per layout slot. */
+  cloud?: CloudWord[];
+  /** While set, typing cannot hurt the boss: its correct cloud words must be clicked first. */
+  shielded?: boolean;
+}
+
+export interface CloudWord {
+  text: string;
+  correct: boolean;
+  /** A correct word that has been clicked. */
+  done?: boolean;
+  /** Seconds left of the red flash after a wrong click. */
+  flash?: number;
+}
+
+export const CLOUD_FLASH_SECONDS = 0.5;
+/** The cloud is drawn this much bigger on the zoomed-out co-op field, like the word labels. */
+export const CLOUD_MATCH_SCALE = 1.4;
+const CLOUD_SLOTS: Point[] = [
+  { x: -150, y: -52 }, { x: 0, y: -64 }, { x: 150, y: -52 },
+  { x: -75, y: 0 }, { x: 75, y: 0 },
+  { x: -150, y: 52 }, { x: 0, y: 64 }, { x: 150, y: 52 },
+];
+export const CLOUD_WORD_HEIGHT = 26;
+/** How much smaller the cloud's layout and body are than the original design. */
+export const CLOUD_SIZE = 0.75;
+
+export function isShielded(e: Enemy): boolean {
+  return e.shielded === true;
+}
+
+/** Where a cloud word sits, relative to the boss and before scaling. */
+export function cloudSlot(index: number): Point {
+  const s = CLOUD_SLOTS[index] ?? ORIGIN;
+  return { x: s.x * CLOUD_SIZE, y: s.y * CLOUD_SIZE };
+}
+
+export function cloudWordWidth(text: string): number {
+  return Math.min(108, Math.max(56, text.length * 9 + 14));
+}
+
+function shuffled<T>(items: readonly T[], rand: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** A plausible misspelling: swapped, dropped, doubled or changed letter. Never equal to the input. */
+export function misspell(text: string, rand: () => number, salt = 0): string {
+  const chars = [...text];
+  const n = chars.length;
+  const start = Math.floor(rand() * 4);
+  for (let k = 0; k < 4; k++) {
+    const op = (start + salt + k) % 4;
+    const i = (Math.floor(rand() * n) + salt) % n;
+    const c = [...chars];
+    if (op === 0 && n > 1) {
+      const j = Math.min(i, n - 2);
+      [c[j], c[j + 1]] = [c[j + 1]!, c[j]!];
+    } else if (op === 1 && n > 2) c.splice(i, 1);
+    else if (op === 2) c.splice(i, 0, c[i]!);
+    else if (op === 3) c[i] = String.fromCharCode(c[i]!.charCodeAt(0) + 1);
+    const result = c.join('');
+    if (result !== text && result.trim() !== '') return result;
+  }
+  return `${text}${chars[n - 1] ?? 'x'}`;
+}
+
+/** The words on a wordcloud boss: `correctCount` right answers among misspelled ones, in random slots. */
+export function makeCloud(words: readonly Word[], rand: () => number, correctCount = 4, total = CLOUD_SLOTS.length): CloudWord[] {
+  const texts = [...new Set(words.flatMap((w) => w.answers.slice(0, 1)))];
+  if (texts.length === 0) texts.push('word');
+  const order = shuffled(texts, rand);
+  const right = order.slice(0, Math.min(correctCount, order.length));
+  const used = new Set(right);
+  const wrong: string[] = [];
+  for (let i = 0; wrong.length < total - right.length && i < 60; i++) {
+    const m = misspell(order[i % order.length]!, rand, i);
+    if (used.has(m) || texts.includes(m)) continue;
+    used.add(m);
+    wrong.push(m);
+  }
+  return shuffled<CloudWord>([...right.map((text) => ({ text, correct: true })), ...wrong.map((text) => ({ text, correct: false }))], rand);
+}
+
+/** The cloud word under a world point, if a shielded wordcloud boss has one there. */
+export function cloudHit(state: BattleState, p: Point, scale = 1): { enemyId: number; index: number } | null {
+  for (const e of state.enemies) {
+    if (!e.cloud || !isShielded(e)) continue;
+    for (let i = 0; i < e.cloud.length; i++) {
+      const slot = cloudSlot(i);
+      const w = cloudWordWidth(e.cloud[i]!.text) * scale;
+      const h = CLOUD_WORD_HEIGHT * scale;
+      if (Math.abs(p.x - (e.pos.x + slot.x * scale)) <= w / 2 && Math.abs(p.y - (e.pos.y + slot.y * scale)) <= h / 2) return { enemyId: e.id, index: i };
+    }
+  }
+  return null;
+}
+
+/**
+ * Clicks a word on a wordcloud boss. A correct word turns green and, once all are found, the shield drops.
+ * A wrong word flashes red; the caller deals the damage. Words already found do nothing.
+ */
+export function clickCloudWord(state: BattleState, enemyId: number, index: number): { state: BattleState; result: 'ok' | 'bad' | null; cleared: boolean } {
+  const boss = state.enemies.find((e) => e.id === enemyId);
+  const word = boss?.cloud?.[index];
+  if (!boss || !boss.cloud || !word || !isShielded(boss) || word.done) return { state, result: null, cleared: false };
+  const cloud = boss.cloud.map((w, i) => (i !== index ? w : word.correct ? { ...w, done: true } : { ...w, flash: CLOUD_FLASH_SECONDS }));
+  const cleared = cloud.every((w) => !w.correct || w.done);
+  const enemies = state.enemies.map((e) => (e.id === enemyId ? { ...e, cloud, shielded: !cleared } : e));
+  return { state: { ...state, enemies }, result: word.correct ? 'ok' : 'bad', cleared };
 }
 
 export type PickupKind = 'clock' | 'shield';
@@ -258,7 +372,9 @@ export function stepBattle(
       continue;
     }
     const k = next / dist;
-    enemies.push({ ...e, pos: { x: anchor.x + rx * k, y: anchor.y + ry * k } });
+    const moved = { ...e, pos: { x: anchor.x + rx * k, y: anchor.y + ry * k } };
+    if (moved.cloud?.some((w) => w.flash)) moved.cloud = moved.cloud.map((w) => (w.flash ? { ...w, flash: Math.max(0, w.flash - dt) } : w));
+    enemies.push(moved);
   }
 
   const beams = state.beams.map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
@@ -275,7 +391,12 @@ export function stepBattle(
     const word = level.words[Math.floor(rand() * level.words.length)]!;
     const angle = rand() * Math.PI * 2;
     const pos = { x: Math.cos(angle) * spawnRadius * stretch.x, y: Math.sin(angle) * spawnRadius * stretch.y };
-    enemies.push({ id: nextId++, type: difficulty.bossType, word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
+    const boss: Enemy = { id: nextId++, type: difficulty.bossType, word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives };
+    if (boss.type === 'wordcloud') {
+      boss.cloud = makeCloud(level.words, rand);
+      boss.shielded = true;
+    }
+    enemies.push(boss);
     bossSpawned = true;
   }
 
@@ -377,7 +498,7 @@ export function fire(
   const blast: Blast = { pos: direct.hit.pos, radius: splashRadius, ttl: BLAST_SECONDS };
   const withBlast = { ...direct.state, blasts: [...(direct.state.blasts ?? []), blast] };
 
-  const nearby = state.enemies.filter((e) => e.id !== direct.hit!.id && Math.hypot(e.pos.x - direct.hit!.pos.x, e.pos.y - direct.hit!.pos.y) <= splashRadius);
+  const nearby = state.enemies.filter((e) => e.id !== direct.hit!.id && !isShielded(e) && Math.hypot(e.pos.x - direct.hit!.pos.x, e.pos.y - direct.hit!.pos.y) <= splashRadius);
   if (nearby.length === 0) return { ...direct, state: withBlast, hits };
   const taken = new Set(state.enemies.map((e) => e.word.id));
   const popups: BattleState['popups'] = [];
@@ -423,7 +544,7 @@ export function fireMiss(state: BattleState, rng: () => number = Math.random, or
 /** `goldFor` turns an enemy's base gold into what the player actually earns; `damage` is the laser strength. */
 function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): Omit<FireResult, 'hits'> {
   const away = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
-  const matches = state.enemies.filter((e) => isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
+  const matches = state.enemies.filter((e) => !isShielded(e) && isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
   const hit = matches[0];
   if (!hit) return { state, hit: null, killed: false };
   const killed = hit.lives <= damage;

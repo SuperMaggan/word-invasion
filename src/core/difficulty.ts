@@ -10,16 +10,16 @@ export interface DifficultySettings {
   maxEnemies: number;
   /** Multiplier on gold earned per kill, the incentive for replaying. */
   goldMultiplier: number;
-  /** Whether a boss arrives after all regular enemies are slain (difficulties 4, 8, 9, 13, 15, 17 and the raids at 10 and 20). */
+  /** Whether a boss arrives after all regular enemies are slain (difficulties 4, 8, 9, 12, 13, 15, 17, 18 and the raids at 10 and 20). */
   boss: boolean;
   /** Which boss arrives. */
-  bossType: 'boss' | 'overlord' | 'raid';
+  bossType: 'boss' | 'overlord' | 'raid' | 'wordcloud';
   /** Hits needed to destroy the boss. */
   bossLives: number;
 }
 
 /** Difficulties guarded by a boss; 10 and 20 are raids. */
-export const BOSS_DIFFICULTIES = [4, 8, 9, 10, 13, 15, 17, 20];
+export const BOSS_DIFFICULTIES = [4, 8, 9, 10, 12, 13, 15, 17, 18, 20];
 /** Hits a raid boss takes at difficulty 10: far more than one player can deal before it flattens the base. The difficulty 20 raid has double. */
 export const RAID_BOSS_LIVES = 250;
 
@@ -36,8 +36,8 @@ export function difficultySettings(level: number): DifficultySettings {
     maxEnemies: 3 + Math.floor(d / 2),
     goldMultiplier: 1 + 0.15 * (d - 1),
     boss: BOSS_DIFFICULTIES.includes(d),
-    bossType: raid ? 'raid' : d === 9 || d === 15 || d === 17 ? 'overlord' : 'boss',
-    bossLives: raid ? RAID_BOSS_LIVES * (d / 10) : (d + 5) * 4,
+    bossType: raid ? 'raid' : d === 9 || d === 15 || d === 17 ? 'overlord' : d === 12 || d === 18 ? 'wordcloud' : 'boss',
+    bossLives: raid ? RAID_BOSS_LIVES * (d / 10) : d === 12 || d === 18 ? (d + 5) * 2 : (d + 5) * 4,
   };
 }
 

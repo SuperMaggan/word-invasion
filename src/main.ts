@@ -1,7 +1,7 @@
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
 import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
 import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId } from './core/game';
-import { createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
+import { clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
@@ -40,7 +40,7 @@ import {
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { WorldCatalog } from './levels/worldCatalog';
 import { httpServerUrl } from './net/client';
-import { drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
+import { canvasToWorld, drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 import { iconHtml, worldIconHtml } from './ui/worldIcons';
 import { AVATARS, avatarOf } from './ui/avatars';
@@ -321,6 +321,14 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     void showWeekSelect(profile, level.worldId);
   });
   root.querySelector('#resume')!.addEventListener('click', togglePause);
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (paused) return;
+    const hit = cloudHit(battle, canvasToWorld(canvas, world.size, ev.clientX, ev.clientY));
+    if (!hit) return;
+    const clicked = clickCloudWord(battle, hit.enemyId, hit.index);
+    battle = clicked.state;
+    if (clicked.result === 'bad') battle = { ...battle, baseHealth: battle.baseHealth - 1 };
+  });
   document.addEventListener('keydown', onKey);
   attachTouchInput(root.querySelector<HTMLElement>('.battle')!, {
     onText: (text) => {

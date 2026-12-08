@@ -1,13 +1,14 @@
 import type { LevelProvider } from '../levels/levelProvider';
 import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
-import { baseSlots, type MatchMode } from '../core/multiplayer';
+import { baseSlots, MATCH_VIEW, type MatchMode } from '../core/multiplayer';
+import { CLOUD_MATCH_SCALE, cloudHit } from '../core/battle';
 import type { PlayerProfile } from '../core/types';
 import { markEnemiesSeen } from '../core/enemies';
 import { factoryGold, FACTORY_SECONDS, goldForKill, interestOn, loadoutOf } from '../core/upgrades';
 import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
-import { renderMatch } from './worldRenderer';
+import { canvasToWorld, renderMatch } from './worldRenderer';
 import { attachTouchInput } from './touchInput';
 import { skullSvg } from './skullIcons';
 import { avatarOf } from './avatars';
@@ -39,6 +40,8 @@ const FEEDBACK: Record<string, string> = {
   freeze: '⏱ Time frozen!',
   taunt: '🛡 All eyes on you!',
   heal: '✚ Healed!',
+  cloud: '☁ Correct!',
+  cloudbad: '☁ Misspelled! -1 health',
   miss: 'Wrong word',
 };
 
@@ -446,6 +449,11 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       else return;
       e.preventDefault();
     };
+    canvas.addEventListener('pointerdown', (ev) => {
+      if (!snapshot || snapshot.over) return;
+      const hit = cloudHit(snapshot.battle, canvasToWorld(canvas, MATCH_VIEW, ev.clientX, ev.clientY), CLOUD_MATCH_SCALE);
+      if (hit) client.send({ t: 'click', enemy: hit.enemyId, index: hit.index });
+    });
     document.addEventListener('keydown', onKey);
     attachTouchInput(root.querySelector<HTMLElement>('.battle')!, {
       onText: (text) => (typed = text),

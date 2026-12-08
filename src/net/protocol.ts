@@ -47,6 +47,7 @@ export type ClientMessage =
   | { t: 'config'; levelId: string; difficulty: number }
   | { t: 'start' }
   | { t: 'answer'; text: string }
+  | { t: 'click'; enemy: number; index: number }
   | { t: 'leave' };
 
 export interface RoomInfo {

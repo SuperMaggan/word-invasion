@@ -1,4 +1,4 @@
-import { createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
+import { clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
 import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
@@ -317,7 +317,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
   return next;
 }
 
-export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'share';
+export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'share' | 'cloud' | 'cloudbad';
 
 export interface SubmitResult {
   match: Match;
@@ -325,6 +325,22 @@ export interface SubmitResult {
   outcome: Outcome;
   /** Base gold of an enemy this answer destroyed; the client applies its own multipliers. */
   gold: number;
+}
+
+/** A player clicks a word on a wordcloud boss. A wrong word costs that player 1 health. */
+export function submitClick(match: Match, playerId: string, enemyId: number, index: number): SubmitResult {
+  const miss: SubmitResult = { match, outcome: 'miss', gold: 0 };
+  if (match.over || match.mode !== 'coop' || !Number.isInteger(enemyId) || !Number.isInteger(index) || isEliminated(match, playerId)) return miss;
+  const key = battleKey(match, playerId);
+  const clicked = clickCloudWord(match.battles[key]!, enemyId, index);
+  if (!clicked.result) return miss;
+  let battle = clicked.state;
+  let players = match.players;
+  if (clicked.result === 'bad') {
+    players = players.map((p) => (p.id === playerId ? { ...p, health: Math.max(0, p.health - 1) } : p));
+    battle = { ...battle, baseHealth: players.reduce((s, p) => s + p.health, 0) };
+  }
+  return { match: { ...match, players, battles: { ...match.battles, [key]: battle } }, outcome: clicked.result === 'ok' ? 'cloud' : 'cloudbad', gold: 0 };
 }
 
 /** Co-op gold is pooled, boosted by 10% per player (1.2 for two, 1.3 for three...), and split evenly. */

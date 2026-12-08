@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, isSummoned, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
+import { type BattleState, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -190,6 +190,36 @@ describe('battle', () => {
     expect(types(6).has('runner')).toBe(true);
     expect(types(6).has('carrier')).toBe(false);
     expect(types(7).has('carrier')).toBe(true);
+  });
+
+  it('the wordcloud boss is shielded until every correct word is clicked', () => {
+    const words = ['hus', 'vatten', 'bord', 'stol', 'katt', 'hund'].map((a, i) => ({ id: `w${i}`, prompt: a, answers: [a] }));
+    const cloud = makeCloud(words, Math.random);
+    expect(cloud).toHaveLength(8);
+    expect(cloud.filter((w) => w.correct)).toHaveLength(4);
+    expect(new Set(cloud.map((w) => w.text)).size).toBe(8);
+    for (const w of cloud.filter((c) => !c.correct)) expect(words.some((x) => x.answers[0] === w.text)).toBe(false);
+
+    const boss = { id: 1, type: 'wordcloud' as const, word: level.words[0]!, pos: { x: 300, y: 0 }, lives: 34, maxLives: 34, cloud, shielded: true };
+    let state: BattleState = { ...createBattle(), enemies: [boss] };
+    expect(fire(state, 'hus', undefined, 1).hit).toBeNull();
+
+    const wrong = cloud.findIndex((w) => !w.correct);
+    const bad = clickCloudWord(state, 1, wrong);
+    expect(bad.result).toBe('bad');
+    expect(bad.state.enemies[0]!.cloud![wrong]!.flash).toBeGreaterThan(0);
+
+    const hit = cloudHit(state, { x: 300 + cloudSlot(2).x, y: cloudSlot(2).y });
+    expect(hit).toEqual({ enemyId: 1, index: 2 });
+
+    cloud.forEach((w, i) => {
+      if (!w.correct) return;
+      const r = clickCloudWord(state, 1, i);
+      expect(r.result).toBe('ok');
+      state = r.state;
+    });
+    expect(isShielded(state.enemies[0]!)).toBe(false);
+    expect(fire(state, 'hus', undefined, 1).hit?.id).toBe(1);
   });
 
   it('the raid boss also deploys regular enemies', () => {
