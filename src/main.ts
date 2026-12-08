@@ -771,8 +771,8 @@ async function showStatistics(profile: PlayerProfile): Promise<void> {
 }
 
 async function showWorldManager(profile: PlayerProfile): Promise<void> {
-  await levels.refresh();
-  const worlds = await levels.listWorlds();
+  // Show the screen at once with the worlds we already know; the server is asked in the background.
+  let worlds = await levels.listWorlds();
   const chosen = new Set(availableWorldIds(profile, worlds, await levels.list()));
   root.innerHTML = `<div class="screen"><h1>Worlds</h1><p>Tick the worlds you want to see</p><div id="items" class="items world-checks"></div><div><button id="back">Back</button> <button id="create">＋ Create world</button> <button id="done">Done</button></div></div>`;
   root.querySelector('#create')!.addEventListener('click', () => showWorldEditor(profile));
@@ -780,26 +780,36 @@ async function showWorldManager(profile: PlayerProfile): Promise<void> {
   const update = () => {
     done.disabled = chosen.size === 0;
   };
-  for (const { id, name } of worlds) {
-    const label = document.createElement('label');
-    label.className = 'world-check';
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.checked = chosen.has(id);
-    box.addEventListener('change', () => {
-      if (box.checked) chosen.add(id);
-      else chosen.delete(id);
-      update();
-    });
-    const icon = document.createElement('span');
-    icon.className = 'world-check-icon';
-    icon.innerHTML = worldIconHtml(id);
-    const text = document.createElement('span');
-    text.textContent = name;
-    label.append(box, icon, text);
-    root.querySelector('#items')!.append(label);
-  }
-  update();
+  const renderWorlds = () => {
+    const items = root.querySelector('#items')!;
+    items.replaceChildren();
+    for (const { id, name } of worlds) {
+      const label = document.createElement('label');
+      label.className = 'world-check';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = chosen.has(id);
+      box.addEventListener('change', () => {
+        if (box.checked) chosen.add(id);
+        else chosen.delete(id);
+        update();
+      });
+      const icon = document.createElement('span');
+      icon.className = 'world-check-icon';
+      icon.innerHTML = worldIconHtml(id);
+      const text = document.createElement('span');
+      text.textContent = name;
+      label.append(box, icon, text);
+      items.append(label);
+    }
+    update();
+  };
+  renderWorlds();
+  void levels.refresh().then(async () => {
+    if (!root.contains(done)) return;
+    worlds = await levels.listWorlds();
+    renderWorlds();
+  });
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
   done.addEventListener('click', async () => {
     const next = { ...profile, enabledWorlds: worlds.filter((w) => chosen.has(w.id)).map((w) => w.id) };
