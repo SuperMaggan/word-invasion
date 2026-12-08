@@ -189,7 +189,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     let interest = 0;
     if (won) {
       const cleared = Math.max(profile.difficultyCleared[levelId] ?? 0, settings.level);
-      interest = interestOn(profile);
+      interest = interestOn(profile, killGold + factoryEarned);
       profile = { ...profile, gold: profile.gold + interest, difficultyCleared: { ...profile.difficultyCleared, [levelId]: cleared } };
     }
     await repo.save(profile);
@@ -668,7 +668,7 @@ function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_
     const note = document.createElement('p');
     note.className = 'desc';
     const bank = upgradeLevel(profile, 'bank');
-    note.textContent = bank > 0 ? `Bank interest: ${Math.round(interestRate(bank) * 100)}% of your gold after each won round (${interestOn(profile)} gold now).` : '';
+    note.textContent = bank > 0 ? `Bank bonus: ${Math.round(interestRate(bank) * 100)}% of the gold you win in a round, paid when you win it.` : '';
     if (note.textContent) box.append(note);
   }
   sections.append(box);

@@ -195,7 +195,7 @@ export const UPGRADES: UpgradeDef[] = [
     id: 'bank',
     sectionId: 'base',
     name: 'Bank',
-    description: 'Pays interest on all your gold when you win: 10%, then +5% per level.',
+    description: 'Pays a bonus on the gold you win in a round when you win it: 5%, then +5% per level (50% at level 10).',
     maxLevel: 10,
     baseCost: 100,
     growth: 1.5,
@@ -310,15 +310,15 @@ export function laserDamage(profile: PlayerProfile): number {
   return 1 + upgradeLevel(profile, 'laser') + (hasArtifact(profile, 'sharp-lens') ? 1 : 0) + (hasArtifact(profile, 'void-core') ? 3 : 0);
 }
 
-/** Interest rate paid on all gold at the end of a won round: 10% at bank level 1, +5% per further level. */
+/** Share of the gold won in a round that the bank pays on top: 5% at bank level 1, +5% per level (50% at level 10). */
 export function interestRate(bankLevel: number): number {
-  return bankLevel <= 0 ? 0 : 0.1 + 0.05 * (bankLevel - 1);
+  return bankLevel <= 0 ? 0 : 0.05 * bankLevel;
 }
 
-export function interestOn(profile: PlayerProfile): number {
+export function interestOn(profile: PlayerProfile, goldWon: number): number {
   const bankLevel = upgradeLevel(profile, 'bank');
   const bonus = bankLevel > 0 ? (hasArtifact(profile, 'piggy-bank') ? 0.05 : 0) + (hasArtifact(profile, 'old-compass') ? 0.02 : 0) + (hasArtifact(profile, 'dragon-vault') ? 0.15 : 0) : 0;
-  return Math.floor(profile.gold * (interestRate(bankLevel) + bonus));
+  return Math.floor(goldWon * (interestRate(bankLevel) + bonus));
 }
 
 /** Health restored per heal word: 1 plus 1 per healing-power level. */

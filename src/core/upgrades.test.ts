@@ -66,12 +66,13 @@ describe('upgrades', () => {
     expect(buyUpgrade(maxed, houses)).toBeNull();
   });
 
-  it('bank pays 10% interest at level 1 and 5% more per level', () => {
+  it('bank pays 5% of the gold won at level 1 and 5% more per level', () => {
     expect(interestRate(0)).toBe(0);
-    expect(interestRate(1)).toBeCloseTo(0.1);
-    expect(interestRate(3)).toBeCloseTo(0.2);
-    const p = { ...createProfile('p', 'P'), gold: 250, upgrades: { bank: 2 } };
-    expect(interestOn(p)).toBe(37);
+    expect(interestRate(1)).toBeCloseTo(0.05);
+    expect(interestRate(10)).toBeCloseTo(0.5);
+    const p = { ...createProfile('p', 'P'), gold: 99999, upgrades: { bank: 2 } };
+    expect(interestOn(p, 250)).toBe(25);
+    expect(interestOn({ ...p, upgrades: {} }, 250)).toBe(0);
   });
 
   it('laser adds 1 damage per level', () => {

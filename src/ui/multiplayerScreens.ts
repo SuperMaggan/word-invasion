@@ -63,8 +63,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   /** Gold earned in the current match; added to the profile when the match ends or the player leaves. */
   let earned = 0;
   const commitEarnings = (interest: boolean) => {
+    const bonus = interest ? interestOn(profile, earned) : 0;
     profile = { ...profile, gold: profile.gold + earned };
-    const bonus = interest ? interestOn(profile) : 0;
     profile = { ...profile, gold: profile.gold + bonus };
     const total = earned + bonus;
     earned = 0;
