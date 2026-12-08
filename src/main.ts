@@ -11,6 +11,7 @@ import { createWorld } from './core/world';
 import {
   ARTIFACTS,
   dropArtifact,
+  equippedArtifacts,
   type ArtifactDef,
   MAX_ACTIVE_ARTIFACTS,
   toggleArtifact,
@@ -293,6 +294,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       wall: upgradeLevel(profile, 'wall'),
       laser: upgradeLevel(profile, 'laser'),
       factory: upgradeLevel(profile, 'factory'),
+      artifacts: equippedArtifacts(profile),
       ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
       time: now / 1000,
     });
@@ -405,6 +407,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
       factory: upgradeLevel(profile, 'factory'),
       bank: upgradeLevel(profile, 'bank'),
       missile: upgradeLevel(profile, 'missile-deck'),
+      artifacts: equippedArtifacts(profile),
       ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
     });
     requestAnimationFrame(animate);

@@ -305,9 +305,16 @@ export interface Loadout {
   laser: number;
   /** Missile deck level; 0 means missiles can't be fired at other players. */
   missile: number;
+  /** Ids of the equipped artifacts, shown on the player's wall. */
+  artifacts?: string[];
   playerClass: ClassId | null;
   /** Level of the class's own upgrade. */
   classPower: number;
+}
+
+/** Ids of the artifacts that are both owned and equipped. */
+export function equippedArtifacts(profile: PlayerProfile): string[] {
+  return (profile.activeArtifacts ?? []).filter((id) => (profile.artifacts ?? []).includes(id)).slice(0, MAX_ACTIVE_ARTIFACTS);
 }
 
 export function loadoutOf(profile: PlayerProfile): Loadout {
@@ -318,6 +325,7 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
     houses: upgradeLevel(profile, 'houses'),
     laser: upgradeLevel(profile, 'laser'),
     missile: upgradeLevel(profile, 'missile-deck'),
+    artifacts: equippedArtifacts(profile),
     playerClass: cls,
     classPower:
       cls === 'healer'

@@ -418,6 +418,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             houses: p.loadout.houses,
             laser: p.loadout.laser,
             missile: p.loadout.missile,
+            ...(p.loadout.artifacts ? { artifacts: p.loadout.artifacts } : {}),
             health: p.health,
             maxHealth: p.maxHealth,
             you: p.id === you,

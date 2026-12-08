@@ -1,7 +1,7 @@
 import { createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { Level } from '../src/core/types';
-import type { Loadout } from '../src/core/upgrades';
+import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, type Loadout } from '../src/core/upgrades';
 import { createWorld } from '../src/core/world';
 import { MAX_PLAYERS, snapshotFor, type ClientMessage, type RoomInfo, type ServerMessage } from '../src/net/protocol';
 
@@ -37,7 +37,8 @@ const level10 = (n: unknown): number => Math.max(0, Math.min(10, Math.round(Numb
 export function sanitizeLoadout(raw: Partial<Loadout> | undefined): Loadout {
   if (!raw) return NO_LOADOUT;
   const cls = CLASSES.includes(raw.playerClass as string) ? (raw.playerClass as Loadout['playerClass']) : null;
-  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), playerClass: cls, classPower: cls ? level10(raw.classPower) : 0 };
+  const artifacts = (Array.isArray(raw.artifacts) ? raw.artifacts : []).filter((id, i, all) => ARTIFACTS.some((a) => a.id === id) && all.indexOf(id) === i).slice(0, MAX_ACTIVE_ARTIFACTS);
+  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), artifacts, playerClass: cls, classPower: cls ? level10(raw.classPower) : 0 };
 }
 
 /** Transport-agnostic room logic: the WebSocket layer only forwards messages and ticks. */

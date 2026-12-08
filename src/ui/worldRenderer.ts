@@ -2,6 +2,7 @@ import { EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type B
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
+import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS } from '../core/upgrades';
 import { housePosition, MAX_HOUSES, type Point, type World } from '../core/world';
 
 export function mulberry32(seed: number): () => number {
@@ -57,6 +58,8 @@ export interface Overlay {
   laser?: number;
   /** Purchased factory level (0-10). */
   factory?: number;
+  /** Ids of the equipped artifacts, shown on the wall. */
+  artifacts?: string[];
   /** The player's chosen icon, flown on a banner in the base. */
   avatar?: string;
   /** Player names by id, used to label whom a co-op enemy is aiming at. */
@@ -529,6 +532,8 @@ export interface IntroScene {
   factory?: number;
   bank?: number;
   missile?: number;
+  /** Ids of the equipped artifacts, shown on the wall. */
+  artifacts?: string[];
   avatar?: string;
 }
 
@@ -557,7 +562,7 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   drawGround(ctx, world);
 
   ctx.scale(INTRO_ZOOM, INTRO_ZOOM);
-  drawBase(ctx, { ...world, base: { ...world.base, structures: [] } }, 0, scene.wall);
+  drawBase(ctx, { ...world, base: { ...world.base, structures: [] } }, 0, scene.wall, 0, 0, scene.artifacts);
   // Placed at the sides, clear of the menu buttons covering the centre.
   drawRefinery(ctx, scene.refinery ?? 0, scene.time, 22, 80);
   drawFactory(ctx, scene.factory ?? 0, scene.time, -76, 58);
@@ -644,7 +649,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
   const angle = overlay?.battle.turretAngle ?? -Math.PI / 2;
   const battle = overlay?.battle;
   const damage = battle ? 1 - battle.baseHealth / battle.maxHealth : 0;
-  drawBase(ctx, world, angle, overlay?.wall ?? 0, Math.max(0, Math.min(1, damage)), overlay?.laser ?? 0);
+  drawBase(ctx, world, angle, overlay?.wall ?? 0, Math.max(0, Math.min(1, damage)), overlay?.laser ?? 0, overlay?.artifacts);
 
   if (overlay) {
     drawRefinery(ctx, overlay.refinery, overlay.time);
@@ -673,6 +678,8 @@ export interface MatchBaseView {
   laser: number;
   /** Missile deck level; the deck is drawn in the base once bought. */
   missile: number;
+  /** Ids of the equipped artifacts, shown on the wall. */
+  artifacts?: string[];
   health: number;
   maxHealth: number;
   you: boolean;
@@ -735,7 +742,7 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     ctx.save();
     ctx.translate(b.slot.x, b.slot.y);
     const damage = b.maxHealth > 0 ? 1 - Math.max(0, b.health) / b.maxHealth : 1;
-    drawBase(ctx, world, angle, b.wall, Math.max(0, Math.min(1, damage)), b.laser);
+    drawBase(ctx, world, angle, b.wall, Math.max(0, Math.min(1, damage)), b.laser, b.artifacts);
     drawBanner(ctx, b.avatar, field.time);
     if (b.missile > 0) {
       ctx.save();
@@ -1384,7 +1391,7 @@ function drawTyped(ctx: CanvasRenderingContext2D, world: World, typed: string, y
   ctx.fillRect(left + textWidth + (typed ? cursorGap : 0), y - 15, 2, 30);
 }
 
-function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number, damage = 0, laser = 0): void {
+function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number, damage = 0, laser = 0, artifacts: string[] = []): void {
   const { wallRadius, structures } = world.base;
 
   // Packed ground inside the walls.
@@ -1395,10 +1402,39 @@ function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: numb
 
   drawWallRing(ctx, wallRadius, wallLevel);
   drawWallDamage(ctx, wallRadius, wallLevel, damage);
+  drawWallArtifacts(ctx, wallRadius, wallLevel, artifacts);
 
   for (const s of structures) {
     if (s.type === 'particle-turret') drawParticleTurret(ctx, s.offset, turretAngle, laser);
   }
+}
+
+const ARTIFACT_PLATE = { common: '#9a9a9a', boss: '#d8b04a', epic: '#8e3fd6' };
+
+/** Equipped artifacts, mounted as small medals on the top of the wall. */
+function drawWallArtifacts(ctx: CanvasRenderingContext2D, wallRadius: number, wallLevel: number, ids: string[]): void {
+  const defs = ids.slice(0, MAX_ACTIVE_ARTIFACTS).flatMap((id) => ARTIFACTS.find((a) => a.id === id) ?? []);
+  if (defs.length === 0) return;
+  const radius = wallRadius - 6 + (12 + wallLevel * 2.4) / 2;
+  ctx.save();
+  ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  defs.forEach((def, i) => {
+    const angle = -Math.PI / 2 + (i - (defs.length - 1) / 2) * 0.22;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    ctx.beginPath();
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = ARTIFACT_PLATE[def.epic ? 'epic' : def.common ? 'common' : 'boss'];
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2b2116';
+    ctx.stroke();
+    ctx.fillStyle = '#000';
+    ctx.fillText(def.icon, x, y + 1);
+  });
+  ctx.restore();
 }
 
 /** A flag planted in the base, its pennant showing the player's chosen icon. */
