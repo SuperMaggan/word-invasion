@@ -1,4 +1,4 @@
-import { createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle, type BattleState, type Enemy } from './battle';
+import { createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
 import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
@@ -166,7 +166,7 @@ function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: n
     const target = players.find((p) => p.id === e.target && p.health > 0) ?? alive()[0];
     if (!target) continue;
     let damage = damageTaken(e.type, target.loadout.wall);
-    if (before.taunt > 0 && before.tauntBy === target.id) damage = Math.max(1, Math.ceil(damage / 2));
+    if (before.taunt > 0 && before.tauntBy === target.id && damage < LETHAL_DAMAGE) damage = Math.max(1, Math.ceil(damage / 2));
     target.health = Math.max(0, target.health - damage);
   }
   let battle = stepPickups(stepped, dt, match.level, pickupSpecs(players), rand, anchorsOf(match));
@@ -314,7 +314,7 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
 
   const key = battleKey(match, playerId);
   const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
-  const result = fire(match.battles[key]!, typed, undefined, 1 + me.loadout.laser, origin);
+  const result = fire(match.battles[key]!, typed, undefined, 1 + me.loadout.laser, origin, match.level.words);
   if (result.hit) {
     let next: Match = { ...match, battles: { ...match.battles, [key]: result.state } };
     let gold = 0;

@@ -17,6 +17,15 @@ describe('upgrades', () => {
     expect(goldForKill(toggleArtifact(p, 'lucky-coin')!, 2)).toBe(2);
   });
 
+  it('drops epic artifacts only from the raid boss', () => {
+    const p = createProfile('p', 'P');
+    expect(dropArtifact(p, () => 0)!.artifact.epic).toBeUndefined();
+    const epic = dropArtifact(p, () => 0, true)!;
+    expect(epic.artifact.epic).toBe(true);
+    expect(dropArtifact(p, () => 0.9, true)).toBeNull();
+    expect(laserDamage(epic.profile)).toBe(laserDamage(p) + (epic.artifact.id === 'void-core' ? 3 : 0));
+  });
+
   it('reports the share of available upgrade levels owned', () => {
     const p = createProfile('p', 'P');
     expect(upgradePercent(p)).toBe(0);

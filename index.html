@@ -1093,6 +1093,24 @@
       .artifact.active {
         outline: 3px solid #3fae49;
       }
+      .artifact.epic.owned {
+        background: linear-gradient(160deg, #8e3fd6, #5a1f9a);
+        color: #fff;
+        border-color: #c58bff;
+      }
+      .artifact.epic:not(.owned) {
+        border-color: #8e3fd6;
+      }
+      .artifact-slots .slot.filled.epic {
+        border-color: #a95cf0;
+        background: rgba(169, 92, 240, 0.3);
+      }
+      .epic {
+        color: #a95cf0;
+      }
+      .artifact.epic.owned .a-name {
+        color: #fff;
+      }
       .artifact-detail {
         text-align: center;
         min-height: 2.4em;

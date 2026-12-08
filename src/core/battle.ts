@@ -3,15 +3,15 @@ import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
 
-export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'boss' | 'overlord' | 'missile';
+export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'boss' | 'overlord' | 'raid' | 'missile';
 
-/** The bosses: 'boss' guards difficulty 5, the unique 'overlord' difficulty 10. */
+/** The bosses: the Hive Queen ('boss') guards difficulties 4 and 8, the 'overlord' 9, and the 'raid' boss 10. */
 export function isBoss(type: EnemyType): boolean {
-  return type === 'boss' || type === 'overlord';
+  return type === 'boss' || type === 'overlord' || type === 'raid';
 }
 
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, boss: 4, overlord: 3, missile: 11 };
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, boss: 4, overlord: 3, raid: 3, missile: 11 };
 /** Types that spawn as regular enemies, with the first difficulty they appear on; bosses are spawned separately. */
 const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
   { type: 'scarab', from: 1 },
@@ -23,20 +23,24 @@ const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
 ];
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, boss: 25, overlord: 50, missile: 0 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, boss: 25, overlord: 50, raid: 200, missile: 0 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
-export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, boss: 5, overlord: 10, missile: 1 };
+export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, boss: 5, overlord: 10, raid: 250, missile: 1 };
 
 const SPAWN_RADIUS = 470;
 const BEAM_SECONDS = 0.2;
 export const STARTING_HEALTH = 3;
 
 /** Base damage when reaching the wall; bigger, slower enemies hit harder. */
-export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, boss: 3, overlord: 3, missile: 2 };
+export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, boss: 3, overlord: 3, raid: 12, missile: 2 };
+
+/** A boss that reaches the base defeats the player outright, whatever the walls or taunts. */
+export const LETHAL_DAMAGE = 999;
 
 /** Damage taken from an enemy after wall reduction; never below 1. */
 export function damageTaken(type: EnemyType, wallLevel: number): number {
+  if (isBoss(type)) return LETHAL_DAMAGE;
   return Math.max(1, ENEMY_DAMAGE[type] - wallLevel);
 }
 
@@ -130,6 +134,12 @@ export interface BattleState {
 }
 
 export const BOSS_SHOT_INTERVAL = 6;
+/** The raid boss launches missiles far more often. */
+export const RAID_SHOT_INTERVAL = 2.5;
+/** Share of the raid boss's volleys that deploy a regular enemy instead of a missile, and the most it keeps in the field. */
+export const RAID_MINION_CHANCE = 0.5;
+export const RAID_MAX_MINIONS = 6;
+const shotInterval = (boss: Enemy): number => (boss.type === 'raid' ? RAID_SHOT_INTERVAL : BOSS_SHOT_INTERVAL);
 /** Most lives a regular enemy can spawn with: 1 on difficulty 1-2, 2 on difficulty 3; tougher ones come from 4. */
 function maxSpawnLives(difficultyLevel: number): number {
   return difficultyLevel <= 2 ? 1 : difficultyLevel === 3 ? 2 : Infinity;
@@ -207,7 +217,7 @@ export function stepBattle(
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
       const damage = damageTaken(e.type, wallLevel);
-      baseHealth -= taunt > 0 ? Math.max(1, Math.ceil(damage / 2)) : damage;
+      baseHealth -= taunt > 0 && damage < LETHAL_DAMAGE ? Math.max(1, Math.ceil(damage / 2)) : damage;
       landed.push(e);
       const k = world.base.wallRadius / dist;
       const hitPos = { x: anchor.x + rx * k, y: anchor.y + ry * k };
@@ -233,7 +243,7 @@ export function stepBattle(
     const word = level.words[Math.floor(rand() * level.words.length)]!;
     const angle = rand() * Math.PI * 2;
     const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
-    enemies.push({ id: nextId++, type: difficulty.level >= 10 ? 'overlord' : 'boss', word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
+    enemies.push({ id: nextId++, type: difficulty.bossType, word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
     bossSpawned = true;
   }
 
@@ -247,9 +257,18 @@ export function stepBattle(
       const free = level.words.filter((w) => !taken.has(w.id));
       const word = free[Math.floor(rand() * free.length)];
       if (word) {
-        enemies.push({ id: nextId++, type: 'missile', word, pos: { ...boss.pos }, lives: 1, maxLives: 1, ...(boss.target ? { target: boss.target } : {}) });
+        const minions = enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
+        if (boss.type === 'raid' && minions < RAID_MAX_MINIONS && rand() < RAID_MINION_CHANCE) {
+          // The raid boss also deploys regular enemies from its position.
+          const available = ENEMY_TYPES.filter((t) => t.from <= difficulty.level);
+          const type = available[Math.floor(rand() * available.length)]!.type;
+          const lives = Math.min(ENEMY_LIVES[type], maxSpawnLives(difficulty.level));
+          enemies.push({ id: nextId++, type, word, pos: { ...boss.pos }, lives, maxLives: lives, ...(boss.target ? { target: boss.target } : {}) });
+        } else {
+          enemies.push({ id: nextId++, type: 'missile', word, pos: { ...boss.pos }, lives: 1, maxLives: 1, ...(boss.target ? { target: boss.target } : {}) });
+        }
       }
-      bossShotTimer = BOSS_SHOT_INTERVAL;
+      bossShotTimer = shotInterval(boss);
     }
   }
 
@@ -303,7 +322,7 @@ export function fireMiss(state: BattleState, rng: () => number = Math.random, or
 
 /** Fires the turret at the enemy closest to the base whose word matches `typed`. */
 /** `goldFor` turns an enemy's base gold into what the player actually earns; `damage` is the laser strength. */
-export function fire(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN): FireResult {
+export function fire(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): FireResult {
   const away = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
   const matches = state.enemies.filter((e) => isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
   const hit = matches[0];
@@ -315,10 +334,17 @@ export function fire(state: BattleState, typed: string, goldFor: (baseGold: numb
     turretAngle: Math.atan2(hit.pos.y - origin.y, hit.pos.x - origin.x),
   };
   if (!killed) {
+    // A boss that survives a hit gets a fresh word, so the player can't just repeat the same answer.
+    let word = hit.word;
+    if (isBoss(hit.type)) {
+      const taken = new Set(state.enemies.map((e) => e.word.id));
+      const free = words.filter((w) => !taken.has(w.id));
+      if (free.length > 0) word = free[Math.floor(rng() * free.length)]!;
+    }
     return {
       hit,
       killed,
-      state: { ...base, enemies: state.enemies.map((e) => (e.id === hit.id ? { ...e, lives: e.lives - damage } : e)) },
+      state: { ...base, enemies: state.enemies.map((e) => (e.id === hit.id ? { ...e, word, lives: e.lives - damage } : e)) },
     };
   }
   return {

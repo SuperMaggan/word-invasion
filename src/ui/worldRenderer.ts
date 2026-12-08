@@ -963,8 +963,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   ctx.save();
   // Bodies are drawn facing up; rotate so they face the base.
   ctx.rotate(Math.atan2(aim.y - e.pos.y, aim.x - e.pos.x) + Math.PI / 2);
-  if (isBoss(e.type)) ctx.scale(2.8, 2.8);
+  if (isBoss(e.type)) ctx.scale(e.type === 'raid' ? 4 : 2.8, e.type === 'raid' ? 4 : 2.8);
   if (e.type === 'scarab') drawScarab(ctx);
+  else if (e.type === 'raid') drawRaid(ctx);
   else if (e.type === 'overlord') drawOverlord(ctx);
   else if (e.type === 'crawler' || e.type === 'boss') drawCrawler(ctx);
   else if (e.type === 'missile') drawMissile(ctx);
@@ -979,7 +980,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   }
   ctx.scale(labelScale, labelScale);
   const boss = isBoss(e.type);
-  const labelY = boss ? -105 : -50;
+  const labelY = e.type === 'raid' ? -130 : boss ? -105 : -50;
   ctx.font = `bold ${boss ? 26 : 20}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -993,6 +994,19 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
 
   ctx.font = 'bold 22px system-ui, sans-serif';
   const heartsY = boss ? 66 : 36;
+  if (e.maxLives > 20) {
+    // Too many lives for hearts: show a health bar.
+    const barW = 160;
+    ctx.fillStyle = 'rgba(20, 20, 20, 0.85)';
+    ctx.fillRect(-barW / 2 - 2, heartsY + 40, barW + 4, 16);
+    ctx.fillStyle = '#ff5a5a';
+    ctx.fillRect(-barW / 2, heartsY + 42, (barW * e.lives) / e.maxLives, 12);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px system-ui, sans-serif';
+    ctx.fillText(`${e.lives}/${e.maxLives}`, 0, heartsY + 70);
+    ctx.restore();
+    return;
+  }
   const hearts = '♥'.repeat(e.lives) + '♡'.repeat(e.maxLives - e.lives);
   ctx.lineWidth = 4;
   ctx.strokeStyle = 'rgba(20, 20, 20, 0.85)';
@@ -1075,7 +1089,62 @@ function drawCrawler(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
 }
 
-/** The difficulty-10 boss: a giant scorpion, claws forward and stinger tail curled over its back. */
+/** The difficulty-10 raid boss: an armoured war machine with missile pods, a glowing core and red eyes. */
+function drawRaid(ctx: CanvasRenderingContext2D): void {
+  ctx.lineJoin = 'round';
+  // Missile pods on both flanks
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = '#2b2f3a';
+    ctx.fillRect(side * 14 - 5, -16, 10, 26);
+    ctx.fillStyle = '#ff9a2e';
+    for (const y of [-12, -5, 2]) {
+      ctx.beginPath();
+      ctx.arc(side * 14, y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Hull
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.lineTo(13, -12);
+  ctx.lineTo(16, 10);
+  ctx.lineTo(8, 22);
+  ctx.lineTo(-8, 22);
+  ctx.lineTo(-16, 10);
+  ctx.lineTo(-13, -12);
+  ctx.closePath();
+  ctx.fillStyle = '#4a4f5e';
+  ctx.fill();
+  ctx.strokeStyle = '#14161c';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-9, -4);
+  ctx.lineTo(9, -4);
+  ctx.moveTo(-10, 6);
+  ctx.lineTo(10, 6);
+  ctx.stroke();
+  // Glowing core
+  ctx.beginPath();
+  ctx.arc(0, 8, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#b44bff';
+  ctx.shadowColor = '#b44bff';
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // Eyes
+  ctx.fillStyle = '#ff2d2d';
+  ctx.beginPath();
+  ctx.moveTo(-9, -14);
+  ctx.lineTo(-2, -11);
+  ctx.lineTo(-9, -9);
+  ctx.moveTo(9, -14);
+  ctx.lineTo(2, -11);
+  ctx.lineTo(9, -9);
+  ctx.fill();
+}
+
+/** The difficulty-9 boss: a giant scorpion, claws forward and stinger tail curled over its back. */
 function drawOverlord(ctx: CanvasRenderingContext2D): void {
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#1a0f26';

@@ -102,7 +102,7 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
     void startLevel(profile, levelId, difficulty);
   });
   root.querySelector('h1')!.textContent = level.name;
-  root.querySelector('p')!.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${enemyQuota(difficulty, level.words.length)} enemies`;
+  root.querySelector('p')!.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${difficultySettings(difficulty).boss ? 'boss fight' : `${enemyQuota(difficulty, level.words.length)} enemies`}`;
   const list = root.querySelector('#words')!;
   for (const w of level.words) {
     const li = document.createElement('li');
@@ -216,7 +216,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   }
 
   function submit(): void {
-    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), damage);
+    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), damage, undefined, level!.words);
     battle = result.state;
     if (result.hit) {
       const isMissile = result.hit.type === 'missile';
@@ -232,7 +232,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       }
       void repo.save(profile);
       if (result.killed && isBoss(result.hit.type)) {
-        const drop = dropArtifact(profile, Math.random);
+        const drop = dropArtifact(profile, Math.random, result.hit.type === 'raid');
         if (drop) {
           profile = drop.profile;
           droppedArtifact = drop.artifact;
@@ -334,7 +334,8 @@ async function showLevelComplete(profile: PlayerProfile, levelId: string, diffic
   if (summary.artifact) {
     const drop = root.querySelector<HTMLElement>('.artifact-drop')!;
     drop.hidden = false;
-    drop.textContent = `The boss dropped an artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
+    drop.classList.toggle('epic', !!summary.artifact.epic);
+    drop.textContent = `The ${summary.artifact.epic ? 'raid boss dropped an EPIC' : 'boss dropped an'} artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
   }
   const table = root.querySelector('table')!;
   for (const [label, value] of rows) {
@@ -646,7 +647,7 @@ function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTMLElement
   const active = profile.activeArtifacts ?? [];
   const slots = Array.from({ length: MAX_ACTIVE_ARTIFACTS }, (_, i) => {
     const def = ARTIFACTS.find((a) => a.id === active[i]);
-    return `<span class="slot${def ? ' filled' : ''}">${def ? def.icon : ''}</span>`;
+    return `<span class="slot${def ? ' filled' : ''}${def?.epic ? ' epic' : ''}">${def ? def.icon : ''}</span>`;
   }).join('');
   panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}</div><div class="artifact-grid"></div><p class="desc artifact-detail">Bosses sometimes drop artifacts. Tap one to equip it.</p>`;
   const grid = panel.querySelector('.artifact-grid')!;
@@ -655,9 +656,9 @@ function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTMLElement
     const isOwned = owned.includes(def.id);
     const isActive = active.includes(def.id);
     const tile = document.createElement('button');
-    tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}`;
+    tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}${def.epic ? ' epic' : ''}`;
     tile.innerHTML = isOwned ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span>` : `<span class="a-icon">?</span><span class="a-name">Not found</span>`;
-    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : 'Not found yet. Defeat a boss for a chance to get it.';
+    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : def.epic ? 'Epic artifact. Only the raid boss (difficulty 10) can drop it.' : 'Not found yet. Defeat a boss for a chance to get it.';
     tile.title = text;
     tile.disabled = !isOwned || (!isActive && active.length >= MAX_ACTIVE_ARTIFACTS);
     tile.addEventListener('mouseenter', () => (detail.textContent = text));
