@@ -1,5 +1,5 @@
 import type { LevelProvider } from '../levels/levelProvider';
-import { difficultySettings, MAX_DIFFICULTY } from '../core/difficulty';
+import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
 import { baseSlots, type MatchMode } from '../core/multiplayer';
 import type { PlayerProfile } from '../core/types';
 import { factoryGold, FACTORY_SECONDS, goldForKill, interestOn, loadoutOf } from '../core/upgrades';
@@ -249,7 +249,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       let levelId = l.levelId ?? list.find((x) => x.worldId === worldId)?.id ?? '';
       let difficulty = l.difficulty;
       // The host may pick any difficulty already cleared on the chosen level, or the easiest if none.
-      const allowedFor = () => Math.min(MAX_DIFFICULTY, Math.max(1, profile.difficultyCleared[levelId] ?? 0));
+      const allowedFor = () => unlockedDifficulty(profile.difficultyCleared[levelId] ?? 0);
       const send = () => client.send({ t: 'config', levelId, difficulty });
       const closeAll = () => {
         for (const [btn, panel] of [[worldToggle, worldOptions], [levelToggle, levelOptions], [toggle, options]] as const) {
