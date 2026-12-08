@@ -27,10 +27,10 @@ export function difficultySettings(level: number): DifficultySettings {
   const d = Math.max(1, Math.min(MAX_DIFFICULTY, Math.round(level)));
   return {
     level: d,
-    speedMultiplier: 1 + 0.15 * (d - 1),
-    spawnInterval: 6 * (1 - 0.06 * (d - 1)),
-    maxEnemies: 3 + Math.floor((d - 1) / 2),
-    goldMultiplier: 1 + 0.2 * (d - 1),
+    speedMultiplier: 1 + 0.2 * (d - 1),
+    spawnInterval: 6 * (1 - 0.07 * (d - 1)),
+    maxEnemies: 3 + Math.floor(d / 2),
+    goldMultiplier: 1 + 0.15 * (d - 1),
     boss: BOSS_DIFFICULTIES.includes(d),
     bossType: d >= 10 ? 'raid' : d === 9 ? 'overlord' : 'boss',
     bossLives: d >= 10 ? RAID_BOSS_LIVES : d + 5,

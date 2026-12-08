@@ -671,7 +671,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     drawBlasts(ctx, overlay.battle);
     drawExplosions(ctx, overlay.battle);
     drawMissedAnswers(ctx, overlay.battle);
-    if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze);
+    if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze, width / scale / 2, height / scale / 2);
     drawTyped(ctx, world, overlay.typed);
     drawGoldPopups(ctx, overlay.battle);
     drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold, overlay.enemiesLeft, width / scale / 2, height / scale / 2);
@@ -978,20 +978,21 @@ function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState, laserOf: 
   ctx.restore();
 }
 
-function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds: number): void {
-  const half = world.size / 2;
+function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds: number, viewHalfW = 0, viewHalfH = 0): void {
+  const halfW = Math.max(world.size / 2, viewHalfW);
+  const halfH = Math.max(world.size / 2, viewHalfH);
   ctx.save();
   ctx.fillStyle = 'rgba(120, 190, 255, 0.2)';
-  ctx.fillRect(-half, -half, world.size, world.size);
-  ctx.font = 'bold 30px system-ui, sans-serif';
+  ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
+  ctx.font = 'bold 44px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#d6efff';
   ctx.strokeStyle = 'rgba(20, 60, 110, 0.9)';
-  ctx.lineWidth = 5;
-  const text = `⏱ ${seconds.toFixed(1)}s`;
-  ctx.strokeText(text, 0, -half + 90);
-  ctx.fillText(text, 0, -half + 90);
+  ctx.lineWidth = 7;
+  const text = `⏱ Time frozen ${seconds.toFixed(1)}s`;
+  ctx.strokeText(text, 0, -halfH + 100);
+  ctx.fillText(text, 0, -halfH + 100);
   ctx.restore();
 }
 
