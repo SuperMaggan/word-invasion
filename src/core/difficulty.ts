@@ -33,7 +33,7 @@ export function difficultySettings(level: number): DifficultySettings {
     goldMultiplier: 1 + 0.15 * (d - 1),
     boss: BOSS_DIFFICULTIES.includes(d),
     bossType: d >= 10 ? 'raid' : d === 9 ? 'overlord' : 'boss',
-    bossLives: d >= 10 ? RAID_BOSS_LIVES : d + 5,
+    bossLives: d >= 10 ? RAID_BOSS_LIVES : (d + 5) * 4,
   };
 }
 

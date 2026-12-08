@@ -291,7 +291,9 @@ export function stepBattle(
     }
   }
 
-  const stillToSpawn = quota - killed - enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
+  // While a boss is alive, regular enemies keep coming; otherwise only the level's quota is sent.
+  const bossAlive = enemies.some((e) => isBoss(e.type));
+  const stillToSpawn = bossAlive ? Infinity : quota - killed - enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
   if (!frozen && spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
     const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;

@@ -72,10 +72,10 @@ describe('battle', () => {
     expect(result.state.enemies.map((enemy) => enemy.lives)).toEqual([2, 1]);
   });
 
-  it('boss levels send only the boss', () => {
+  it('boss levels send the boss first, and only the boss counts towards the level', () => {
     const boss = difficultySettings(4);
     let s = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, boss);
-    expect(s.enemies.map((e) => e.type)).toEqual(['boss']);
+    expect(s.enemies[0]!.type).toBe('boss');
     const b = s.enemies[0]!;
     expect(b.lives).toBe(boss.bossLives);
     expect(b.lives).toBeGreaterThan(ENEMY_LIVES.crawler);
@@ -86,9 +86,9 @@ describe('battle', () => {
     expect(difficultySettings(5).boss).toBe(false);
     // difficulty 9 has the overlord, 10 the raid boss
     const o = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, difficultySettings(9));
-    expect(o.enemies.map((e) => e.type)).toEqual(['overlord']);
+    expect(o.enemies[0]!.type).toBe('overlord');
     const last = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, difficultySettings(10));
-    expect(last.enemies.map((e) => e.type)).toEqual(['raid']);
+    expect(last.enemies[0]!.type).toBe('raid');
   });
 
   it('damages the base when an enemy reaches the wall', () => {
@@ -158,6 +158,13 @@ describe('battle', () => {
     const boss = { id: 1, type: 'boss' as const, word: level.words[0]!, pos: { x: 400, y: 0 }, lives: 5, maxLives: 5 };
     const s = stepBattle({ ...createBattle(), enemies: [boss], bossSpawned: true, bossShotTimer: 0.05 }, 0.1, level, ['a'], world, () => 0, 0, d);
     expect(s.enemies.filter((e) => e.type === 'missile')).toHaveLength(1);
+  });
+
+  it('regular enemies keep spawning while a boss is alive', () => {
+    const d = difficultySettings(4);
+    const boss = { id: 1, type: 'boss' as const, word: level.words[0]!, pos: { x: 400, y: 0 }, lives: 5, maxLives: 5 };
+    const s = stepBattle({ ...createBattle(), enemies: [boss], bossSpawned: true, spawnTimer: 0 }, 0.1, level, [], world, () => 0, 0, d);
+    expect(s.enemies.filter((e) => e.type !== 'boss' && e.type !== 'missile')).toHaveLength(1);
   });
 
   it('the raid boss also deploys regular enemies', () => {

@@ -294,7 +294,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       factoryEarned += gold;
     }
     hud.textContent = 'Esc to pause';
-    killCount.textContent = `${sessionMastered.length}/${totalEnemies}`;
+    killCount.textContent = `${settings.boss ? 0 : sessionMastered.length}/${totalEnemies}`;
     renderWorld(canvas, world, {
       battle,
       typed,
