@@ -57,6 +57,8 @@ export interface Overlay {
   laser?: number;
   /** Purchased factory level (0-10). */
   factory?: number;
+  /** The player's chosen icon, flown on a banner in the base. */
+  avatar?: string;
   /** Player names by id, used to label whom a co-op enemy is aiming at. */
   names?: Record<string, string>;
 }
@@ -474,6 +476,7 @@ export interface IntroScene {
   laser?: number;
   refinery?: number;
   factory?: number;
+  avatar?: string;
 }
 
 const INTRO_ZOOM = 3.3;
@@ -505,6 +508,7 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   // Placed at the sides, clear of the menu buttons covering the centre.
   drawRefinery(ctx, scene.refinery ?? 0, scene.time, 22, 80);
   drawFactory(ctx, scene.factory ?? 0, scene.time, -76, 58);
+  drawBanner(ctx, scene.avatar, scene.time, 76, -2, 1);
   for (let i = 0; i < Math.min(scene.houses, MAX_HOUSES); i++) {
     const { x, y } = housePosition(i);
     drawHouse(ctx, x, y, scene.houses);
@@ -581,6 +585,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
   if (overlay) {
     drawRefinery(ctx, overlay.refinery, overlay.time);
     drawFactory(ctx, overlay.factory ?? 0, overlay.time);
+    drawBanner(ctx, overlay.avatar, overlay.time);
     drawHouses(ctx, overlay);
     drawBeams(ctx, overlay.battle, overlay.laser ?? 0);
     for (const e of overlay.battle.enemies) drawEnemy(ctx, e, true, e.target ? overlay.names?.[e.target] : undefined);
@@ -605,6 +610,8 @@ export interface MatchBaseView {
   health: number;
   maxHealth: number;
   you: boolean;
+  /** The player's chosen icon, flown on a banner in the base. */
+  avatar?: string;
   /** Versus: this base's own battle, in coordinates relative to the base. */
   battle?: BattleState;
   /** A word shown underneath the base: a red attack word (versus) or a green heal word (co-op). */
@@ -663,6 +670,7 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     ctx.translate(b.slot.x, b.slot.y);
     const damage = b.maxHealth > 0 ? 1 - Math.max(0, b.health) / b.maxHealth : 1;
     drawBase(ctx, world, angle, b.wall, Math.max(0, Math.min(1, damage)), b.laser);
+    drawBanner(ctx, b.avatar, field.time);
     if (b.you) {
       // Only the viewer's own houses shout clues, about the enemies that threaten their base.
       const local: BattleState = field.shared
@@ -1242,6 +1250,34 @@ function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: numb
   for (const s of structures) {
     if (s.type === 'particle-turret') drawParticleTurret(ctx, s.offset, turretAngle, laser);
   }
+}
+
+/** A flag planted in the base, its pennant showing the player's chosen icon. */
+function drawBanner(ctx: CanvasRenderingContext2D, avatar: string | undefined, time: number, x = 50, y = 14, scale = 1.4): void {
+  if (!avatar) return;
+  const wave = Math.sin(time * 2.2) * 1.5;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#4a3320';
+  ctx.fillRect(-1, -30, 2, 32);
+  ctx.beginPath();
+  ctx.moveTo(1, -30);
+  ctx.quadraticCurveTo(12, -31 + wave, 24, -29);
+  ctx.lineTo(24, -11);
+  ctx.quadraticCurveTo(12, -12 - wave, 1, -10);
+  ctx.closePath();
+  ctx.fillStyle = '#f3e6c8';
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#4a3320';
+  ctx.stroke();
+  ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#000';
+  ctx.fillText(avatar, 12.5, -20 + wave * 0.3);
+  ctx.restore();
 }
 
 const MAX_BREACHES = 7;

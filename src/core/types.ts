@@ -96,5 +96,7 @@ export interface PlayerProfile {
   playerClass?: ClassId;
   /** World ids the player has chosen to see in the world picker; unset until they choose. */
   enabledWorlds?: string[];
+  /** Icon chosen to represent the player. */
+  avatar?: string;
   stats?: PlayerStats;
 }

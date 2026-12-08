@@ -30,6 +30,7 @@ import { StaticLevelProvider } from './levels/staticLevelProvider';
 import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 import { worldIconHtml } from './ui/worldIcons';
+import { AVATARS, avatarOf } from './ui/avatars';
 import { skullSvg } from './ui/skullIcons';
 
 const PLAYER_ID = 'local-player';
@@ -133,7 +134,12 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   let last = performance.now();
   let frame = 0;
 
-  root.innerHTML = `<div class="battle">${CANVAS_HTML}<p id="hud" class="hint"></p><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
+  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><p id="hud" class="hint"></p><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
+  const worldName = (await levels.listWorlds()).find((w) => w.id === level.worldId)?.name ?? level.worldId;
+  root.querySelector('.game-title-level')!.textContent = `${worldName} – ${level.name} –`;
+  const titleSkull = root.querySelector<HTMLElement>('.game-title-skull')!;
+  titleSkull.title = `Difficulty ${settings.level}`;
+  titleSkull.innerHTML = skullSvg(settings.level);
   const canvas = root.querySelector('canvas')!;
   const hud = root.querySelector('#hud')!;
   const pausedOverlay = root.querySelector<HTMLElement>('#paused')!;
@@ -237,17 +243,17 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       profile = addGold(profile, gold);
       factoryEarned += gold;
     }
-    hud.textContent = `Difficulty ${settings.level} · ${level.quiz ? 'Answer the question' : `Translate ${level.promptLanguage} → ${level.answerLanguage}`}, then press Enter · Esc to pause`;
+    hud.textContent = 'Esc to pause';
     renderWorld(canvas, world, {
       battle,
       typed,
       gold: profile.gold,
-      enemiesLeft: Math.max(0, enemyQuota(settings.level, level.words.length) - sessionMastered.length),
       houses: upgradeLevel(profile, 'houses'),
       refinery: upgradeLevel(profile, 'refinery'),
       wall: upgradeLevel(profile, 'wall'),
       laser: upgradeLevel(profile, 'laser'),
       factory: upgradeLevel(profile, 'factory'),
+      ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
       time: now / 1000,
     });
     if (isDefeated(battle)) {
@@ -348,6 +354,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
       laser: upgradeLevel(profile, 'laser'),
       refinery: upgradeLevel(profile, 'refinery'),
       factory: upgradeLevel(profile, 'factory'),
+      ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
     });
     requestAnimationFrame(animate);
   };
@@ -476,12 +483,45 @@ async function switchPlayer(name: string | null): Promise<void> {
 
 function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
   if (profile.id !== PLAYER_ID) {
+    const wrap = document.createElement('div');
+    wrap.className = 'account-menu-wrap';
     const who = document.createElement('button');
     who.className = 'account-name';
-    who.textContent = `👤 ${profile.name}`;
-    who.title = 'Click to log out';
-    who.addEventListener('click', () => void switchPlayer(null));
-    box.replaceChildren(who);
+    who.setAttribute('aria-expanded', 'false');
+    who.title = 'Choose icon or log out';
+    who.innerHTML = `<span class="avatar"></span> `;
+    who.querySelector('.avatar')!.textContent = avatarOf(profile);
+    who.append(profile.name);
+    const menu = document.createElement('div');
+    menu.className = 'account-menu';
+    menu.hidden = true;
+    const grid = document.createElement('div');
+    grid.className = 'avatar-grid';
+    for (const icon of AVATARS) {
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'avatar-option';
+      pick.textContent = icon;
+      pick.setAttribute('aria-label', `Icon ${icon}`);
+      pick.classList.toggle('selected', icon === avatarOf(profile));
+      pick.addEventListener('click', () => {
+        const next = { ...profile, avatar: icon };
+        void repo.save(next).then(() => showIntro(next));
+      });
+      grid.append(pick);
+    }
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.className = 'account-logout';
+    logout.textContent = 'Log out';
+    logout.addEventListener('click', () => void switchPlayer(null));
+    menu.append(grid, logout);
+    who.addEventListener('click', () => {
+      menu.hidden = !menu.hidden;
+      who.setAttribute('aria-expanded', String(!menu.hidden));
+    });
+    wrap.append(who, menu);
+    box.replaceChildren(wrap);
     return;
   }
   const login = document.createElement('button');

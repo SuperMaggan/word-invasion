@@ -67,6 +67,43 @@
       #stats svg {
         display: block;
       }
+      .account-menu-wrap {
+        position: relative;
+      }
+      .account-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 7;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px;
+        border: 2px solid rgba(43, 33, 22, 0.6);
+        border-radius: 10px;
+        background: rgba(43, 33, 22, 0.92);
+      }
+      .account-menu[hidden] {
+        display: none;
+      }
+      .avatar-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 38px);
+        gap: 4px;
+      }
+      .account .avatar-option {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        font-size: 20px;
+        line-height: 1;
+      }
+      .avatar-option.selected {
+        outline: 3px solid #ffe27a;
+      }
+      .account .account-logout {
+        width: 100%;
+      }
       .account input {
         padding: 6px 8px;
         border-radius: 6px;
@@ -77,6 +114,48 @@
       .account button {
         padding: 6px 12px;
         font-size: 14px;
+      }
+      .game-title {
+        --bar: calc(min(100vw, 100vh) * 0.056);
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--bar);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 10% 0 9%;
+        box-sizing: border-box;
+        color: #fff;
+        line-height: 1;
+        padding-bottom: calc(var(--bar) * 0.12);
+        font-size: calc(var(--bar) * 0.4);
+        font-weight: bold;
+        white-space: nowrap;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .game-title-brand {
+        flex: none;
+        font-family: Impact, 'Arial Black', system-ui, sans-serif;
+        font-style: italic;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #ffcf3f;
+        text-shadow: 0 2px 0 #8a2a08;
+      }
+      .game-title-level {
+        font-size: calc(var(--bar) * 0.4);
+        line-height: 1.4;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .game-title-skull {
+        flex: none;
+        width: calc(var(--bar) * 0.7);
+        height: calc(var(--bar) * 0.7);
       }
       .battle {
         width: 100%;
@@ -207,13 +286,30 @@
       }
       .screen.intro h1 {
         animation: title-hit 4s infinite;
+        font-family: Impact, 'Arial Black', system-ui, sans-serif;
+        font-size: min(4.2rem, 10vmin);
+        font-weight: 900;
+        font-style: italic;
+        text-transform: uppercase;
+        letter-spacing: 4px;
+        -webkit-text-stroke: 2px #2b1408;
+        paint-order: stroke fill;
+        white-space: nowrap;
       }
       @keyframes title-hit {
-        0% { transform: translateX(0); color: #fff; text-shadow: 0 0 14px #3cc8ff; }
-        2% { transform: translateX(-6px); }
-        4% { transform: translateX(6px); }
-        6% { transform: translateX(-3px); color: #2b2116; text-shadow: none; }
-        8%, 100% { transform: translateX(0); color: #2b2116; text-shadow: none; }
+        0% {
+          transform: translateX(0) rotate(-2deg);
+          color: #fff;
+          text-shadow: 0 0 10px #3cc8ff, 0 0 26px #3cc8ff, 0 4px 0 #1b6c96;
+        }
+        2% { transform: translateX(-6px) rotate(-2deg); }
+        4% { transform: translateX(6px) rotate(-2deg); }
+        6% { transform: translateX(-3px) rotate(-2deg); }
+        8%, 100% {
+          transform: translateX(0) rotate(-2deg);
+          color: #ffcf3f;
+          text-shadow: 0 2px 0 #c2410c, 0 4px 0 #8a2a08, 0 6px 0 #5a1a05, 0 10px 14px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 150, 40, 0.55);
+        }
       }
       #upgrade {
         position: relative;
@@ -290,6 +386,60 @@
         border-radius: 6px;
         border: 2px solid #6b5436;
         background: #f3e6c8;
+      }
+      .mp-form .level-select-row {
+        position: relative;
+        width: 100%;
+      }
+      .screen .mp-form .level-select-row > .mp-level-toggle {
+        flex: 1;
+        min-width: 0;
+        height: 54px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .screen .mp-form .world-select-toggle {
+        width: 54px;
+      }
+      .screen .mp-form .world-option {
+        width: 72px;
+      }
+      .mp-form .world-options {
+        left: 0;
+        transform: none;
+      }
+      .mp-level-options {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 8px;
+        border: 2px solid rgba(43, 33, 22, 0.6);
+        border-radius: 10px;
+        background: rgba(43, 33, 22, 0.9);
+      }
+      .mp-level-options[hidden] {
+        display: none;
+      }
+      .mp-level-options button.selected {
+        outline: 3px solid #ffe27a;
+      }
+      .screen .mp-form .difficulty-toggle {
+        width: 54px;
+        height: 54px;
+        padding: 5px;
+      }
+      .screen .mp-form .skull {
+        width: 44px;
+        height: 48px;
+        padding: 3px;
       }
       .mp-form button,
       .mp-form .modes {

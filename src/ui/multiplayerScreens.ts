@@ -7,6 +7,10 @@ import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
 import { renderMatch } from './worldRenderer';
+import { skullSvg } from './skullIcons';
+import { avatarOf } from './avatars';
+import { worldIconHtml } from './worldIcons';
+import { availableWorldIds } from '../core/game';
 
 export interface MultiplayerDeps {
   root: HTMLElement;
@@ -214,24 +218,119 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const config = root.querySelector('#config')!;
     const start = root.querySelector<HTMLButtonElement>('#start')!;
     if (isHost) {
-      config.innerHTML = `<label>Level<select id="level"></select></label><label>Difficulty<select id="difficulty"></select></label>`;
-      const levelSel = config.querySelector<HTMLSelectElement>('#level')!;
-      const diffSel = config.querySelector<HTMLSelectElement>('#difficulty')!;
+      const worlds = await levels.listWorlds();
+      if (lobby !== l || showingResult || stopMatch) return;
+      const availableIds = availableWorldIds(profile, worlds, list);
+      let worldId = list.find((x) => x.id === l.levelId)?.worldId ?? availableIds[0] ?? list[0]?.worldId ?? '';
+      const shownWorlds = worlds.filter((w) => availableIds.includes(w.id) || w.id === worldId);
+      config.innerHTML = `<div class="level-select-row">
+        <div class="world-picker"><button type="button" class="world-select-toggle" aria-expanded="false"></button><div class="world-options" hidden></div></div>
+        <button type="button" class="mp-level-toggle" aria-expanded="false"></button>
+        <div class="difficulty-picker"><button type="button" class="difficulty-toggle" aria-expanded="false"></button><div class="difficulty-options" hidden></div></div>
+        <div class="mp-level-options" hidden></div></div>`;
+      const worldToggle = config.querySelector<HTMLButtonElement>('.world-select-toggle')!;
+      const worldOptions = config.querySelector<HTMLElement>('.world-options')!;
+      const levelToggle = config.querySelector<HTMLButtonElement>('.mp-level-toggle')!;
+      const levelOptions = config.querySelector<HTMLElement>('.mp-level-options')!;
+      const toggle = config.querySelector<HTMLButtonElement>('.difficulty-toggle')!;
+      const options = config.querySelector<HTMLElement>('.difficulty-options')!;
+      let levelId = l.levelId ?? list.find((x) => x.worldId === worldId)?.id ?? '';
+      let difficulty = l.difficulty;
       // The host may pick any difficulty already cleared on the chosen level, or the easiest if none.
-      const fillDifficulties = (selected: number) => {
-        const allowed = Math.min(MAX_DIFFICULTY, Math.max(1, profile.difficultyCleared[levelSel.value] ?? 0));
-        diffSel.replaceChildren();
-        for (let d = 1; d <= allowed; d++) diffSel.append(new Option(`Difficulty ${d}`, String(d), false, d === Math.min(selected, allowed)));
+      const allowedFor = () => Math.min(MAX_DIFFICULTY, Math.max(1, profile.difficultyCleared[levelId] ?? 0));
+      const send = () => client.send({ t: 'config', levelId, difficulty });
+      const closeAll = () => {
+        for (const [btn, panel] of [[worldToggle, worldOptions], [levelToggle, levelOptions], [toggle, options]] as const) {
+          panel.hidden = true;
+          btn.setAttribute('aria-expanded', 'false');
+        }
       };
-      for (const lv of list) levelSel.append(new Option(lv.name, lv.id, false, lv.id === l.levelId));
-      fillDifficulties(l.difficulty);
-      const send = () => client.send({ t: 'config', levelId: levelSel.value, difficulty: Number(diffSel.value) });
-      if (Number(diffSel.value) !== l.difficulty) send();
-      levelSel.addEventListener('change', () => {
-        fillDifficulties(Number(diffSel.value));
-        send();
-      });
-      diffSel.addEventListener('change', send);
+      const togglePanel = (btn: HTMLElement, panel: HTMLElement) => {
+        const open = panel.hidden;
+        closeAll();
+        panel.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+      };
+      const updateLevel = () => {
+        const current = list.find((x) => x.id === levelId);
+        levelToggle.textContent = current?.name ?? 'Level select';
+        levelToggle.title = 'Level select';
+        levelOptions.replaceChildren();
+        for (const lv of list.filter((x) => x.worldId === worldId)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = lv.name;
+          btn.classList.toggle('selected', lv.id === levelId);
+          btn.addEventListener('click', () => {
+            levelId = lv.id;
+            closeAll();
+            updateLevel();
+            updatePicker();
+            send();
+          });
+          levelOptions.append(btn);
+        }
+      };
+      const updateWorld = () => {
+        const selected = shownWorlds.find((w) => w.id === worldId);
+        worldToggle.innerHTML = worldIconHtml(worldId);
+        worldToggle.title = selected ? `Selected world: ${selected.name}` : 'World';
+        worldToggle.setAttribute('aria-label', selected ? `Selected world: ${selected.name}. Change world` : 'Change world');
+        worldOptions.replaceChildren();
+        for (const w of shownWorlds) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'world-option';
+          btn.setAttribute('aria-label', w.name);
+          btn.classList.toggle('selected', w.id === worldId);
+          btn.innerHTML = `<span class="world-option-icon" aria-hidden="true">${worldIconHtml(w.id)}</span><span class="world-option-name">${escapeHtml(w.name)}</span>`;
+          btn.addEventListener('click', () => {
+            if (w.id !== worldId) {
+              worldId = w.id;
+              levelId = list.find((x) => x.worldId === w.id)?.id ?? levelId;
+              updateLevel();
+              updatePicker();
+              send();
+            }
+            closeAll();
+            updateWorld();
+          });
+          worldOptions.append(btn);
+        }
+      };
+      const updatePicker = () => {
+        const allowed = allowedFor();
+        difficulty = Math.min(difficulty, allowed);
+        const label = `Difficulty ${difficulty} (×${difficultySettings(difficulty).goldMultiplier.toFixed(1)} gold)`;
+        toggle.innerHTML = skullSvg(difficulty);
+        toggle.title = `${label} – change difficulty`;
+        toggle.setAttribute('aria-label', `${label}. Change difficulty`);
+        options.replaceChildren();
+        for (let d = 1; d <= MAX_DIFFICULTY; d++) {
+          const skull = document.createElement('button');
+          skull.type = 'button';
+          skull.className = 'skull';
+          skull.innerHTML = skullSvg(d);
+          skull.disabled = d > allowed;
+          skull.classList.toggle('selected', d === difficulty);
+          skull.title = `Difficulty ${d} (×${difficultySettings(d).goldMultiplier.toFixed(1)} gold)`;
+          skull.setAttribute('aria-label', skull.title);
+          skull.addEventListener('click', () => {
+            difficulty = d;
+            closeAll();
+            updatePicker();
+            send();
+          });
+          options.append(skull);
+        }
+      };
+      updateWorld();
+      updateLevel();
+      updatePicker();
+      if (difficulty !== l.difficulty || levelId !== l.levelId) send();
+      worldToggle.addEventListener('click', () => togglePanel(worldToggle, worldOptions));
+      levelToggle.addEventListener('click', () => togglePanel(levelToggle, levelOptions));
+      toggle.addEventListener('click', () => togglePanel(toggle, options));
       start.disabled = l.players.length < 2;
       start.title = start.disabled ? 'Waiting for another player to join' : '';
       start.addEventListener('click', () => client.send({ t: 'start' }));
@@ -297,6 +396,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             health: p.health,
             maxHealth: p.maxHealth,
             you: p.id === you,
+            ...(p.id === you ? { avatar: avatarOf(profile) } : {}),
             ...(s.mode === 'versus' ? { battle: p.id === you ? s.battle : s.rivals.find((r) => r.id === p.id)?.battle } : {}),
             ...(p.id !== you && p.attack ? { tag: { text: p.attack.prompt, kind: 'attack' as const } } : {}),
             ...(p.id !== you && p.heal ? { tag: { text: p.heal.prompt, kind: 'heal' as const } } : {}),
