@@ -4,7 +4,7 @@ import { baseSlots, MATCH_VIEW, type MatchMode } from '../core/multiplayer';
 import { CLOUD_MATCH_SCALE, cloudHit } from '../core/battle';
 import type { PlayerProfile } from '../core/types';
 import { markEnemiesSeen } from '../core/enemies';
-import { factoryGold, FACTORY_SECONDS, goldForKill, interestOn, loadoutOf } from '../core/upgrades';
+import { dropArtifact, factoryGold, FACTORY_SECONDS, goldForKill, interestOn, loadoutOf, type ArtifactDef, type ArtifactTier } from '../core/upgrades';
 import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
@@ -525,6 +525,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     // Co-op: everyone on the winning team clears it; versus: the survivor does.
     const won = s.mode === 'coop' ? s.over!.winner !== null : winner?.id === lobby?.you;
     const { total, bonus } = commitEarnings(won);
+    const drops = s.mode === 'coop' ? rollCoopDrops(s, won) : [];
+    if (drops.length > 0) deps.saveProfile(profile);
     if (won && lobby?.levelId) {
       const cleared = Math.max(profile.difficultyCleared[lobby.levelId] ?? 0, lobby.difficulty);
       profile = { ...profile, difficultyCleared: { ...profile.difficultyCleared, [lobby.levelId]: cleared } };
@@ -543,9 +545,26 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const rows = s.players.map((p) => `<li>${escapeHtml(p.name)}: ${p.kills} kills${s.mode === 'versus' ? `, ${p.missilesSent} missiles` : ''}</li>`).join('');
     const goldLine = `<p class="gold"><span class="coin"></span>+${total} gold${bonus > 0 ? ` (incl. ${bonus} interest)` : ''}</p>`;
     // The room screen shows the result so the host can start the next game straight away.
-    lastResult = `<div class="result"><h2>${message}</h2>${goldLine}<ul class="results">${rows}</ul></div>`;
+    const dropLines = drops.map((a) => `<p class="artifact-drop${a.epic ? ' epic' : a.common ? ' common' : ''}">Artifact found: ${a.icon} ${escapeHtml(a.name)}! ${escapeHtml(a.description)}</p>`).join('');
+    lastResult = `<div class="result"><h2>${message}</h2>${goldLine}${dropLines}<ul class="results">${rows}</ul></div>`;
     showingResult = false;
     if (lobby) void showLobby(lobby);
+  }
+
+  /** Co-op earns artifacts like solo play: a chance per boss slain on a win, and a tiny one per kill of your own. */
+  function rollCoopDrops(s: MatchSnapshot, won: boolean): ArtifactDef[] {
+    const found: ArtifactDef[] = [];
+    const take = (tier: ArtifactTier) => {
+      const drop = dropArtifact(profile, Math.random, tier);
+      if (!drop) return;
+      profile = drop.profile;
+      found.push(drop.artifact);
+    };
+    const settings = difficultySettings(lobby?.difficulty ?? 1);
+    if (won && settings.boss) for (const boss of settings.bosses) take(boss === 'raid' ? 'epic' : 'boss');
+    const kills = s.players.find((p) => p.id === lobby?.you)?.kills ?? 0;
+    for (let i = 0; i < kills; i++) take('common');
+    return found;
   }
 
   showConnect();

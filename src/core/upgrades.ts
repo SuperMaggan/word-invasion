@@ -54,9 +54,9 @@ export const ARTIFACTS: ArtifactDef[] = [
 ];
 
 /** Chance that a defeated boss drops an artifact. */
-export const ARTIFACT_DROP_CHANCE = 0.4;
+export const ARTIFACT_DROP_CHANCE = 0.2;
 /** Chance that a defeated raid boss drops an epic artifact. */
-export const EPIC_DROP_CHANCE = 0.85;
+export const EPIC_DROP_CHANCE = 0.2;
 /** Chance that any defeated enemy drops a common artifact. */
 export const COMMON_DROP_CHANCE = 0.001;
 
