@@ -37,28 +37,28 @@ export class WorldStore {
     return { world: this.list().find((w) => w.world.id === world.world.id)!, editKey };
   }
 
-  /** Replaces a world's content when `editKey` is the one issued at creation. */
-  update(id: string, editKey: unknown, input: unknown): { world: CustomWorld } | { error: string; status: number } {
+  /** Replaces a world's content when `editKey` is the one issued at creation, or when the admin asks. */
+  update(id: string, editKey: unknown, input: unknown, admin = false): { world: CustomWorld } | { error: string; status: number } {
     const index = this.worlds.findIndex((w) => w.world.id === id);
     const existing = this.worlds[index];
     if (!existing) return { error: 'World not found.', status: 404 };
-    if (!existing.editKey || editKey !== existing.editKey) return { error: 'You can only edit worlds you created.', status: 403 };
+    if (!admin && (!existing.editKey || editKey !== existing.editKey)) return { error: 'You can only edit worlds you created.', status: 403 };
     const draft = sanitizeDraft(input);
     if (!draft) return { error: 'Invalid world.', status: 400 };
     const problem = worldDraftError(draft);
     if (problem) return { error: problem, status: 400 };
-    const world = { ...buildCustomWorld(draft, '', id), editKey: existing.editKey };
+    const world = { ...buildCustomWorld(draft, '', id), ...(existing.editKey ? { editKey: existing.editKey } : {}) };
     this.save(world);
     this.worlds[index] = world;
     return { world: this.list()[index]! };
   }
 
-  /** Deletes a world when `editKey` is the one issued at creation. */
-  remove(id: string, editKey: unknown): { ok: true } | { error: string; status: number } {
+  /** Deletes a world when `editKey` is the one issued at creation, or when the admin asks. */
+  remove(id: string, editKey: unknown, admin = false): { ok: true } | { error: string; status: number } {
     const index = this.worlds.findIndex((w) => w.world.id === id);
     const existing = this.worlds[index];
     if (!existing) return { error: 'World not found.', status: 404 };
-    if (!existing.editKey || editKey !== existing.editKey) return { error: 'You can only delete worlds you created.', status: 403 };
+    if (!admin && (!existing.editKey || editKey !== existing.editKey)) return { error: 'You can only delete worlds you created.', status: 403 };
     rmSync(`${this.dir}/${id}.json`, { force: true });
     this.worlds.splice(index, 1);
     return { ok: true };

@@ -57,7 +57,7 @@ function send(res: ServerResponse, status: number, body: unknown): void {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Edit-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Edit-Key, X-Admin-Name, X-Admin-Password',
   });
   res.end(body === null ? undefined : JSON.stringify(body));
 }
@@ -82,9 +82,16 @@ const http = createServer((req, res) => {
     const path = (req.url ?? '').split('?')[0] ?? '';
     if (req.method === 'OPTIONS') return send(res, 204, null);
     const edit = /^\/api\/worlds\/([\w-]+)$/.exec(path);
+    const adminHeader = (): boolean => {
+      const name = req.headers['x-admin-name'];
+      const password = req.headers['x-admin-password'];
+      if (typeof name !== 'string' || typeof password !== 'string') return false;
+      if (loginLimited(req.socket.remoteAddress ?? '')) return false;
+      return accounts.isAdmin(decodeURIComponent(name), decodeURIComponent(password));
+    };
     if (edit && req.method === 'DELETE') {
       const id = edit[1]!;
-      const result = store.remove(id, req.headers['x-edit-key']);
+      const result = store.remove(id, req.headers['x-edit-key'], adminHeader());
       if ('error' in result) return send(res, result.status, { error: result.error });
       for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
       return send(res, 204, null);
@@ -99,7 +106,7 @@ const http = createServer((req, res) => {
         return send(res, 400, { error: 'Invalid world.' });
       }
       const id = edit[1]!;
-      const result = store.update(id, req.headers['x-edit-key'], input);
+      const result = store.update(id, req.headers['x-edit-key'], input, adminHeader());
       if ('error' in result) return send(res, result.status, { error: result.error });
       for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
       levels.push(...result.world.levels.map(prepareLevel));

@@ -43,6 +43,18 @@ describe('WorldStore', () => {
     expect(new WorldStore(dir).list()).toHaveLength(0);
   });
 
+  it('lets the admin edit and delete any world without its key', () => {
+    const store = new WorldStore(dir);
+    const created = store.add(draft);
+    if (!('world' in created)) throw new Error(created.error);
+    const id = created.world.world.id;
+    const updated = store.update(id, '', { ...draft, name: 'ByAdmin' }, true);
+    if (!('world' in updated)) throw new Error(updated.error);
+    expect(updated.world.world.name).toBe('ByAdmin');
+    expect(store.update(id, created.editKey, { ...draft, name: 'Still owner' })).toHaveProperty('world');
+    expect(store.remove(id, '', true)).toEqual({ ok: true });
+  });
+
   it('rejects worlds without enough words, with a message', () => {
     const bad = { ...draft, levels: [{ ...draft.levels[0]!, words: draft.levels[0]!.words.slice(0, 1) }] };
     expect(new WorldStore(dir).add(bad)).toHaveProperty('error');

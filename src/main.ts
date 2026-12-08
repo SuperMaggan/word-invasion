@@ -52,6 +52,14 @@ const PLAYER_ID = 'local-player';
 /** Owner id for the single player's class pickups. */
 const ME = 'me';
 const ADMIN_NAME = 'Supermagnus';
+const DEV_KEY = 'word-invasion:dev';
+/** The admin's Dev tickbox lets them play any difficulty. */
+function devMode(profile: PlayerProfile): boolean {
+  return profile.id === `user:${ADMIN_NAME.toLowerCase()}` && window.localStorage.getItem(DEV_KEY) === '1';
+}
+function playableDifficulty(profile: PlayerProfile, cleared: number): number {
+  return devMode(profile) ? MAX_DIFFICULTY : unlockedDifficulty(cleared);
+}
 const LAST_USER_KEY = 'word-invasion:last-user';
 const SELECTED_WORLD_KEY = 'word-invasion:selected-world';
 /** How far a tall or wide screen may stretch the battlefield beyond the square. */
@@ -59,6 +67,10 @@ const MAX_FIELD_STRETCH = 2.2;
 const localRepo = new LocalStoragePlayerRepository(window.localStorage);
 const repo = new AccountSyncRepository(localRepo, window.localStorage, httpServerUrl());
 const levels = new WorldCatalog(httpServerUrl());
+levels.adminCredentials = () => {
+  const credentials = readCredentials(window.localStorage);
+  return credentials && credentials.name.toLowerCase() === ADMIN_NAME.toLowerCase() ? credentials : null;
+};
 const world = createWorld();
 const root = document.getElementById('app')!;
 document.querySelector('#footer .version')!.textContent = __APP_VERSION__;
@@ -682,6 +694,20 @@ function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
       who.setAttribute('aria-expanded', String(!menu.hidden));
     });
     wrap.append(who, menu);
+    if (profile.id === `user:${ADMIN_NAME.toLowerCase()}`) {
+      const dev = document.createElement('label');
+      dev.className = 'dev-toggle';
+      const box2 = document.createElement('input');
+      box2.type = 'checkbox';
+      box2.checked = devMode(profile);
+      box2.addEventListener('change', () => {
+        window.localStorage.setItem(DEV_KEY, box2.checked ? '1' : '0');
+        void showIntro(profile);
+      });
+      dev.append(box2, ' Dev');
+      dev.title = 'Dev mode: play any difficulty';
+      wrap.append(dev);
+    }
     box.replaceChildren(wrap);
     return;
   }
@@ -862,6 +888,7 @@ function showBestiary(profile: PlayerProfile, selected?: EnemyType): void {
   const seen = profile.seenEnemies ?? [];
   root.innerHTML = `<div class="screen"><h1>Enemies</h1><div class="bestiary-grid"></div><div class="bestiary-detail"></div><button id="back">Back</button></div>`;
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  showBaseBehind(profile);
   const grid = root.querySelector('.bestiary-grid')!;
   for (const info of ENEMY_INFO) {
     const known = seen.includes(info.type);
@@ -897,6 +924,7 @@ function showBestiary(profile: PlayerProfile, selected?: EnemyType): void {
 async function showHighscores(profile: PlayerProfile): Promise<void> {
   root.innerHTML = '<div class="screen"><h1>Highscores</h1><p id="hs-status">Loading…</p><table id="hs-table" class="highscores" hidden><thead><tr><th>#</th><th>Player</th><th>Difficulty beaten</th><th>Upgraded</th><th>PvP</th></tr>  </thead><tbody></tbody></table><button id="back">Back</button></div>';
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  showBaseBehind(profile);
   const status = root.querySelector('#hs-status')!;
   try {
     const scores = await fetchHighscores(httpServerUrl());
@@ -943,10 +971,9 @@ async function showAdmin(profile: PlayerProfile): Promise<void> {
     toggle.type = 'button';
     toggle.className = 'admin-user';
     toggle.textContent = user.name;
-    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-haspopup', 'dialog');
     const details = document.createElement('table');
     details.className = 'stats';
-    details.hidden = true;
     const p = user.profile;
     const rows: [string, string][] = [
       ['Registered', when(user.createdAt)],
@@ -968,15 +995,9 @@ async function showAdmin(profile: PlayerProfile): Promise<void> {
       tr.append(th, td);
       details.append(tr);
     }
-    toggle.addEventListener('click', () => {
-      details.hidden = !details.hidden;
-      reset.hidden = details.hidden;
-      gift.hidden = details.hidden;
-      toggle.setAttribute('aria-expanded', String(!details.hidden));
-    });
+    toggle.addEventListener('click', () => dialog.showModal());
     const reset = document.createElement('form');
     reset.className = 'admin-reset';
-    reset.hidden = true;
     reset.innerHTML = '<input placeholder="New password" aria-label="New password" maxlength="100"> <button>Reset password</button> <span role="status"></span>';
     const newPassword = reset.querySelector('input')!;
     const resetStatus = reset.querySelector('span')!;
@@ -997,7 +1018,6 @@ async function showAdmin(profile: PlayerProfile): Promise<void> {
     });
     const gift = document.createElement('form');
     gift.className = 'admin-reset';
-    gift.hidden = true;
     gift.innerHTML = '<input type="number" min="1" step="1" placeholder="Gold" aria-label="Gold to give"> <button>Give gold</button> <span role="status"></span>';
     const goldInput = gift.querySelector('input')!;
     const giftStatus = gift.querySelector('span')!;
@@ -1017,7 +1037,20 @@ async function showAdmin(profile: PlayerProfile): Promise<void> {
         (error: unknown) => (giftStatus.textContent = error instanceof Error ? error.message : 'Could not give the gold.'),
       );
     });
-    item.append(toggle, details, reset, gift);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'admin-dialog';
+    const heading = document.createElement('h2');
+    heading.textContent = user.name;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close';
+    close.addEventListener('click', () => dialog.close());
+    // Clicking the backdrop closes it too.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.append(heading, details, reset, gift, close);
+    item.append(toggle, dialog);
     list.append(item);
   }
 }
@@ -1028,6 +1061,7 @@ async function showStatistics(profile: PlayerProfile): Promise<void> {
   const hardest = hardestWords(profile, 10);
   root.innerHTML = `<div class="screen"><h1>Statistics</h1><h2>Hardest words</h2><table class="stats" id="words"></table><h2>Levels</h2><table class="stats" id="levels"></table><button id="back">Back</button></div>`;
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  showBaseBehind(profile);
   const fill = (table: Element, header: string[], rows: string[][], empty: string) => {
     if (rows.length === 0) {
       const p = document.createElement('p');
@@ -1065,6 +1099,7 @@ async function showWorldManager(profile: PlayerProfile): Promise<void> {
   const chosen = new Set(availableWorldIds(profile, worlds, await levels.list()));
   root.innerHTML = `<div class="screen"><h1>Worlds</h1><p>Tick the worlds you want to see</p><div id="items" class="items world-checks"></div><div><button id="back">Back</button> <button id="create">＋ Create world</button> <button id="done">Done</button></div></div>`;
   root.querySelector('#create')!.addEventListener('click', () => showWorldEditor(profile));
+  showBaseBehind(profile);
   const done = root.querySelector<HTMLButtonElement>('#done')!;
   const update = () => {
     done.disabled = chosen.size === 0;
@@ -1135,6 +1170,7 @@ function showWorldEditor(profile: PlayerProfile, editingId?: string, initial?: W
     <div id="error" class="editor-error"></div>
     <div><button id="back">Back</button> ${editingId ? '<button id="delete">Delete world</button> ' : ''}<button id="publish">${editingId ? 'Save changes' : 'Publish for everyone'}</button></div></div>`;
   if (initial) root.querySelector<HTMLInputElement>('#wname')!.value = initial.name;
+  showBaseBehind(profile);
   const iconBtn = root.querySelector<HTMLButtonElement>('#iconbtn')!;
   const themeBtn = root.querySelector<HTMLButtonElement>('#themebtn')!;
   const iconOpts = root.querySelector<HTMLElement>('#iconopts')!;
@@ -1282,7 +1318,7 @@ async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<
     btn.disabled = locked;
     if (i === currentIndex) btn.style.fontWeight = 'bold';
     const cleared = profile.difficultyCleared[id] ?? 0;
-    const unlocked = unlockedDifficulty(cleared);
+    const unlocked = playableDifficulty(profile, cleared);
     const chosenDifficulty = () => Math.min(selectedDifficulty.get(id) ?? unlocked, unlocked);
     btn.addEventListener('click', () => void startLevel(profile, id, chosenDifficulty()));
     row.append(btn);

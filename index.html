@@ -127,6 +127,30 @@
       }
       .account-menu-wrap {
         position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .account .dev-toggle {
+        display: inline-flex;
+        flex: none;
+        width: auto !important;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: rgba(43, 33, 22, 0.85);
+        color: #ffe9b8;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .account .dev-toggle input {
+        flex: none;
+        width: 12px !important;
+        height: 12px;
+        margin: 0;
       }
       .account-menu {
         position: absolute;
@@ -179,6 +203,25 @@
       .highscores td {
         padding: 6px 14px;
         text-align: left;
+      }
+      .admin-dialog {
+        background: var(--screen-inner, #c4ad88);
+        color: #2b2116;
+        border: 3px solid #6b5436;
+        border-radius: 10px;
+        padding: 18px 22px;
+        max-width: min(92vw, 480px);
+        max-height: 88vh;
+        overflow-y: auto;
+      }
+      .admin-dialog[open] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .admin-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.55);
       }
       .admin-users table[hidden],
       .admin-reset[hidden] {

@@ -49,13 +49,24 @@ export class WorldCatalog implements LevelProvider {
     return body.world.id;
   }
 
-  /** Saves changes to a world this browser created. */
+  /** Set by the app: the admin's login while the admin is signed in, which lets them edit any world. */
+  adminCredentials: () => { name: string; password: string } | null = () => null;
+
+  private authHeaders(worldId: string): Record<string, string> {
+    const admin = this.adminCredentials();
+    return {
+      'X-Edit-Key': this.keys()[worldId] ?? '',
+      ...(admin ? { 'X-Admin-Name': encodeURIComponent(admin.name), 'X-Admin-Password': encodeURIComponent(admin.password) } : {}),
+    };
+  }
+
+  /** Saves changes to a world this browser created (or any, for the admin). */
   async update(worldId: string, draft: WorldDraft): Promise<void> {
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl}/api/worlds/${worldId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Edit-Key': this.keys()[worldId] ?? '' },
+        headers: { 'Content-Type': 'application/json', ...this.authHeaders(worldId) },
         body: JSON.stringify(draft),
       });
     } catch {
@@ -72,7 +83,7 @@ export class WorldCatalog implements LevelProvider {
   async remove(worldId: string): Promise<void> {
     let response: Response;
     try {
-      response = await fetch(`${this.baseUrl}/api/worlds/${worldId}`, { method: 'DELETE', headers: { 'X-Edit-Key': this.keys()[worldId] ?? '' } });
+      response = await fetch(`${this.baseUrl}/api/worlds/${worldId}`, { method: 'DELETE', headers: this.authHeaders(worldId) });
     } catch {
       throw new Error('Could not reach the server. Is it running?');
     }
@@ -85,9 +96,9 @@ export class WorldCatalog implements LevelProvider {
     await this.refresh();
   }
 
-  /** True for worlds this browser published, which it may edit. */
+  /** True for worlds this browser published, or any shared world for the admin. */
   isOwned(worldId: string): boolean {
-    return worldId in this.keys();
+    return worldId in this.keys() || (this.adminCredentials() !== null && this.customWorld(worldId) !== undefined);
   }
 
   /** The stored world with all its levels, for editing. */

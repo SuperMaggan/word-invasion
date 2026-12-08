@@ -32,8 +32,10 @@ const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
 /** Enemy types that can appear on a difficulty: the boss alone on boss levels, otherwise every regular type unlocked by then. */
 export function enemyTypesAt(difficulty: number): EnemyType[] {
   const settings = difficultySettings(difficulty);
-  if (settings.boss) return [settings.bossType];
-  return ENEMY_TYPES.filter((t) => t.from <= settings.level).map((t) => t.type);
+  const regular = ENEMY_TYPES.filter((t) => t.from <= settings.level).map((t) => t.type);
+  // Bosses lead the way and fire missiles, while regular enemies keep coming alongside them.
+  if (settings.boss) return [settings.bossType, ...regular, 'missile'];
+  return regular;
 }
 
 /** Seconds between the hatchlings a carrier releases, and how far past the usual enemy cap they may push. */
