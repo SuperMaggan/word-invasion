@@ -40,6 +40,7 @@ import {
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { WorldCatalog } from './levels/worldCatalog';
 import { httpServerUrl } from './net/client';
+import { AccountSyncRepository, fetchUsers, forgetCredentials, loginAccount, readCredentials, rememberCredentials, resetUserPassword, giveUserGold, type AdminUser } from './storage/accountSync';
 import { canvasToWorld, drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 import { iconHtml, worldIconHtml } from './ui/worldIcons';
@@ -50,11 +51,13 @@ import { attachTouchInput } from './ui/touchInput';
 const PLAYER_ID = 'local-player';
 /** Owner id for the single player's class pickups. */
 const ME = 'me';
+const ADMIN_NAME = 'Supermagnus';
 const LAST_USER_KEY = 'word-invasion:last-user';
 const SELECTED_WORLD_KEY = 'word-invasion:selected-world';
 /** How far a tall or wide screen may stretch the battlefield beyond the square. */
 const MAX_FIELD_STRETCH = 2.2;
-const repo = new LocalStoragePlayerRepository(window.localStorage);
+const localRepo = new LocalStoragePlayerRepository(window.localStorage);
+const repo = new AccountSyncRepository(localRepo, window.localStorage, httpServerUrl());
 const levels = new WorldCatalog(httpServerUrl());
 const world = createWorld();
 const root = document.getElementById('app')!;
@@ -554,6 +557,16 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
   root.querySelector('#stats')!.addEventListener('click', () => void showStatistics(profile));
+  if (profile.id === `user:${ADMIN_NAME.toLowerCase()}`) {
+    const admin = document.createElement('button');
+    admin.id = 'admin';
+    admin.type = 'button';
+    admin.title = 'Admin';
+    admin.setAttribute('aria-label', 'Admin');
+    admin.textContent = '🛡';
+    admin.addEventListener('click', () => void showAdmin(profile));
+    root.querySelector('#stats')!.after(admin);
+  }
   root.querySelector('#bestiary')!.addEventListener('click', () => showBestiary(profile));
 }
 
@@ -596,7 +609,10 @@ function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
     logout.type = 'button';
     logout.className = 'account-logout';
     logout.textContent = 'Log out';
-    logout.addEventListener('click', () => void switchPlayer(null));
+    logout.addEventListener('click', () => {
+      forgetCredentials(window.localStorage);
+      void switchPlayer(null);
+    });
     menu.append(grid, logout);
     who.addEventListener('click', () => {
       menu.hidden = !menu.hidden;
@@ -610,13 +626,50 @@ function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
   login.textContent = 'Log in';
   login.addEventListener('click', () => {
     const form = document.createElement('form');
-    form.innerHTML = '<input maxlength="20" placeholder="Your name" aria-label="Name"> <button>OK</button>';
-    const input = form.querySelector('input')!;
+    form.className = 'login-form';
+    form.innerHTML = '<input class="login-name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"> <input class="login-password" type="password" maxlength="100" placeholder="Password" aria-label="Password" autocomplete="current-password"> <button>OK</button>';
+    const status = document.createElement('p');
+    status.className = 'login-status';
+    status.setAttribute('role', 'status');
+    const input = form.querySelector<HTMLInputElement>('.login-name')!;
+    const password = form.querySelector<HTMLInputElement>('.login-password')!;
+    const submit = form.querySelector('button')!;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = input.value.trim();
-      if (name) void switchPlayer(name);
+      if (!name || !password.value) {
+        status.textContent = 'Enter a username and a password.';
+        return;
+      }
+      submit.disabled = true;
+      status.textContent = 'Logging in…';
+      void (async () => {
+        const result = await loginAccount(httpServerUrl(), name, password.value);
+        if (result.status === 'taken') {
+          status.textContent = `The username "${name}" is taken. Wrong password?`;
+        } else if (result.status === 'error') {
+          status.textContent = result.message;
+        } else {
+          rememberCredentials(window.localStorage, result.name, password.value);
+          const id = `user:${result.name.toLowerCase()}`;
+          if (result.profile) await localRepo.save(result.profile);
+          else {
+            // A brand-new account takes over any progress already saved under this name on this device.
+            const existing = await localRepo.load(id);
+            if (existing) await repo.save(existing);
+          }
+          await grantBonus(id, result.name, result.bonusGold);
+          if (result.status === 'created') {
+            status.textContent = `Account "${result.name}" created! You can log in with it on any device.`;
+            await new Promise((resolve) => setTimeout(resolve, 1800));
+          }
+          await switchPlayer(result.name);
+          return;
+        }
+        submit.disabled = false;
+      })();
     });
+    form.append(status);
     box.replaceChildren(form);
     input.focus();
   });
@@ -774,6 +827,108 @@ function showBestiary(profile: PlayerProfile, selected?: EnemyType): void {
     row.querySelector('b')!.textContent = s.value;
     row.querySelector('span')!.textContent = s.label;
     detail.querySelector('.bestiary-stats')!.append(row);
+  }
+}
+
+/** Admin page: every registered user, each expandable. Passwords are stored hashed, so they cannot be shown. */
+async function showAdmin(profile: PlayerProfile): Promise<void> {
+  root.innerHTML = '<div class="screen"><h1>Admin</h1><p id="admin-status">Loading users…</p><div id="admin-users" class="admin-users"></div><button id="back">Back</button></div>';
+  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  const status = root.querySelector('#admin-status')!;
+  const credentials = readCredentials(window.localStorage);
+  let users: AdminUser[];
+  try {
+    if (!credentials) throw new Error('Log in again to use the admin page.');
+    users = await fetchUsers(httpServerUrl(), credentials);
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : 'Could not load the users.';
+    return;
+  }
+  status.textContent = `${users.length} registered user${users.length === 1 ? '' : 's'}`;
+  const list = root.querySelector('#admin-users')!;
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : 'unknown');
+  for (const user of users) {
+    const item = document.createElement('div');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'admin-user';
+    toggle.textContent = user.name;
+    toggle.setAttribute('aria-expanded', 'false');
+    const details = document.createElement('table');
+    details.className = 'stats';
+    details.hidden = true;
+    const p = user.profile;
+    const rows: [string, string][] = [
+      ['Registered', when(user.createdAt)],
+      ['Last saved', when(user.savedAt)],
+      ['Password', 'Hidden (stored hashed); use Reset password'],
+      ['Gold', p ? String(p.gold) + (user.pendingGold > 0 ? ` (+${user.pendingGold} waiting)` : '') : user.pendingGold > 0 ? `${user.pendingGold} waiting` : '-'],
+      ['Class', p?.playerClass ?? 'none'],
+      ['Upgrade levels bought', p ? String(Object.values(p.upgrades ?? {}).reduce((sum, n) => sum + n, 0)) : '-'],
+      ['Artifacts', p ? String(p.artifacts?.length ?? 0) : '-'],
+      ['Levels played', p ? String(Object.keys(p.progress ?? {}).length) : '-'],
+      ['Highest difficulty cleared', p ? String(Math.max(0, ...Object.values(p.difficultyCleared ?? {}))) : '-'],
+    ];
+    for (const [label, value] of rows) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.textContent = label;
+      const td = document.createElement('td');
+      td.textContent = value;
+      tr.append(th, td);
+      details.append(tr);
+    }
+    toggle.addEventListener('click', () => {
+      details.hidden = !details.hidden;
+      reset.hidden = details.hidden;
+      gift.hidden = details.hidden;
+      toggle.setAttribute('aria-expanded', String(!details.hidden));
+    });
+    const reset = document.createElement('form');
+    reset.className = 'admin-reset';
+    reset.hidden = true;
+    reset.innerHTML = '<input placeholder="New password" aria-label="New password" maxlength="100"> <button>Reset password</button> <span role="status"></span>';
+    const newPassword = reset.querySelector('input')!;
+    const resetStatus = reset.querySelector('span')!;
+    reset.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!newPassword.value || !credentials) {
+        resetStatus.textContent = 'Enter the new password.';
+        return;
+      }
+      resetStatus.textContent = 'Saving…';
+      resetUserPassword(httpServerUrl(), credentials, user.name, newPassword.value).then(
+        () => {
+          resetStatus.textContent = `Password for ${user.name} changed.`;
+          newPassword.value = '';
+        },
+        (error: unknown) => (resetStatus.textContent = error instanceof Error ? error.message : 'Could not reset the password.'),
+      );
+    });
+    const gift = document.createElement('form');
+    gift.className = 'admin-reset';
+    gift.hidden = true;
+    gift.innerHTML = '<input type="number" min="1" step="1" placeholder="Gold" aria-label="Gold to give"> <button>Give gold</button> <span role="status"></span>';
+    const goldInput = gift.querySelector('input')!;
+    const giftStatus = gift.querySelector('span')!;
+    gift.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const amount = Number(goldInput.value);
+      if (!credentials || !Number.isInteger(amount) || amount < 1) {
+        giftStatus.textContent = 'Enter a whole number of gold.';
+        return;
+      }
+      giftStatus.textContent = 'Sending…';
+      giveUserGold(httpServerUrl(), credentials, user.name, amount).then(
+        () => {
+          giftStatus.textContent = `${amount} gold will reach ${user.name} next time they open the game.`;
+          goldInput.value = '';
+        },
+        (error: unknown) => (giftStatus.textContent = error instanceof Error ? error.message : 'Could not give the gold.'),
+      );
+    });
+    item.append(toggle, details, reset, gift);
+    list.append(item);
   }
 }
 
@@ -1104,4 +1259,20 @@ async function loadPlayer(name: string | null): Promise<PlayerProfile> {
   return bonus > 0 ? addGold(profile, bonus) : profile;
 }
 
+/** Adds gold given by the admin to the player's saved progress. */
+async function grantBonus(id: string, name: string, gold: number): Promise<void> {
+  if (gold <= 0) return;
+  const profile = (await localRepo.load(id)) ?? createProfile(id, name);
+  await repo.save(addGold(profile, gold));
+}
+
+/** Picks up gold the admin gave to the account this device is logged in to. */
+async function claimGifts(): Promise<void> {
+  const credentials = readCredentials(window.localStorage);
+  if (!credentials) return;
+  const result = await loginAccount(httpServerUrl(), credentials.name, credentials.password);
+  if (result.status === 'ok') await grantBonus(`user:${result.name.toLowerCase()}`, result.name, result.bonusGold);
+}
+
+await Promise.race([claimGifts(), new Promise((resolve) => setTimeout(resolve, 2500))]);
 await showIntro(await loadPlayer(window.localStorage.getItem(LAST_USER_KEY)));

@@ -7,6 +7,7 @@ primary_region = 'arn'
 [env]
   PORT = '8080'
   WORLDS_DIR = '/data/worlds'
+  ACCOUNTS_DIR = '/data/accounts'
 
 # Custom worlds are saved on this volume so they survive deploys and restarts.
 # Create it once with: fly volumes create world_data --region arn --size 1

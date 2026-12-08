@@ -6,6 +6,9 @@ import { prepareLevel } from '../src/core/game';
 import type { Level } from '../src/core/types';
 import { DEFAULT_PORT, type ClientMessage } from '../src/net/protocol';
 import { RoomManager } from './rooms';
+import { AccountStore } from './accountStore';
+
+const ADMIN_NAME = 'Supermagnus';
 import { WorldStore } from './worldStore';
 
 const TICK_HZ = 30;
@@ -19,6 +22,8 @@ const levels: Level[] = readdirSync(dataDir)
   .map((f) => JSON.parse(readFileSync(dataDir + f, 'utf8')) as Level)
   .map(prepareLevel);
 
+const accountsDir = process.env.ACCOUNTS_DIR ?? fileURLToPath(new URL('./data/accounts', import.meta.url));
+const accounts = new AccountStore(accountsDir, ADMIN_NAME);
 const store = new WorldStore(worldsDir);
 // Rooms read this same array, so worlds published later can be played in multiplayer at once.
 for (const custom of store.list()) levels.push(...custom.levels.map(prepareLevel));
@@ -32,6 +37,17 @@ function rateLimited(address: string): boolean {
   const recent = (publishes.get(address) ?? []).filter((t) => now - t < 3_600_000);
   publishes.set(address, recent);
   if (recent.length >= PUBLISH_LIMIT) return true;
+  recent.push(now);
+  return false;
+}
+
+const logins = new Map<string, number[]>();
+/** Password guessing guard: 20 login attempts a minute per address. */
+function loginLimited(address: string): boolean {
+  const now = Date.now();
+  const recent = (logins.get(address) ?? []).filter((t) => now - t < 60_000);
+  logins.set(address, recent);
+  if (recent.length >= 20) return true;
   recent.push(now);
   return false;
 }
@@ -88,6 +104,64 @@ const http = createServer((req, res) => {
       for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
       levels.push(...result.world.levels.map(prepareLevel));
       return send(res, 200, result.world);
+    }
+    if (path === '/api/admin/gold') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
+      if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      let input: { name?: unknown; password?: unknown; user?: unknown; amount?: unknown } = {};
+      try {
+        input = JSON.parse((await readBody(req)) ?? '') as typeof input;
+      } catch {
+        return send(res, 400, { error: 'Invalid request.' });
+      }
+      if (!accounts.isAdmin(input.name, input.password)) return send(res, 403, { error: 'Admins only.' });
+      const result = accounts.giveGold(input.user, input.amount);
+      if (typeof result === 'object') return send(res, 400, result);
+      return result ? send(res, 204, null) : send(res, 404, { error: 'No such user.' });
+    }
+    if (path === '/api/admin/reset') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
+      if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      let input: { name?: unknown; password?: unknown; user?: unknown; newPassword?: unknown } = {};
+      try {
+        input = JSON.parse((await readBody(req)) ?? '') as typeof input;
+      } catch {
+        return send(res, 400, { error: 'Invalid request.' });
+      }
+      if (!accounts.isAdmin(input.name, input.password)) return send(res, 403, { error: 'Admins only.' });
+      const result = accounts.resetPassword(input.user, input.newPassword);
+      if (typeof result === 'object') return send(res, 400, result);
+      return result ? send(res, 204, null) : send(res, 404, { error: 'No such user.' });
+    }
+    if (path === '/api/admin/users') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
+      if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      let input: { name?: unknown; password?: unknown } = {};
+      try {
+        input = JSON.parse((await readBody(req)) ?? '') as typeof input;
+      } catch {
+        return send(res, 400, { error: 'Invalid request.' });
+      }
+      if (!accounts.isAdmin(input.name, input.password)) return send(res, 403, { error: 'Admins only.' });
+      return send(res, 200, accounts.listUsers());
+    }
+    if (path === '/api/accounts/login' || path === '/api/accounts/profile') {
+      const wanted = path === '/api/accounts/login' ? 'POST' : 'PUT';
+      if (req.method !== wanted) return send(res, 405, { error: 'Method not allowed.' });
+      if (path === '/api/accounts/login' && loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      const body = await readBody(req);
+      let input: { name?: unknown; password?: unknown; profile?: unknown } = {};
+      try {
+        input = JSON.parse(body ?? '') as typeof input;
+      } catch {
+        return send(res, 400, { error: 'Invalid request.' });
+      }
+      if (path === '/api/accounts/login') {
+        const result = accounts.login(input.name, input.password);
+        return send(res, 'error' in result ? 400 : 200, result);
+      }
+      const saved = accounts.saveProfile(input.name, input.password, input.profile);
+      return 'error' in saved ? send(res, saved.status, { error: saved.error }) : send(res, 204, null);
     }
     if (path !== '/api/worlds') return send(res, 404, { error: 'Not found.' });
     if (req.method === 'GET') return send(res, 200, store.list());
