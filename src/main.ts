@@ -346,6 +346,8 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
       houses: upgradeLevel(profile, 'houses'),
       wall: upgradeLevel(profile, 'wall'),
       laser: upgradeLevel(profile, 'laser'),
+      refinery: upgradeLevel(profile, 'refinery'),
+      factory: upgradeLevel(profile, 'factory'),
     });
     requestAnimationFrame(animate);
   };

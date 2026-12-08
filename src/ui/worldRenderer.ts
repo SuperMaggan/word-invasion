@@ -83,9 +83,8 @@ function drawGear(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 }
 
 /** A grinder that gains gears, a hopper, a smokestack and a gold finish as it is upgraded. */
-function drawRefinery(ctx: CanvasRenderingContext2D, level: number, time: number, cy = 52): void {
+function drawRefinery(ctx: CanvasRenderingContext2D, level: number, time: number, cy = 52, cx = 0): void {
   if (level <= 0) return;
-  const cx = 0;
   const gold = level >= 10;
   const metal = gold ? '#e0b63a' : level >= 7 ? '#9aa3ab' : '#7a6a58';
   const dark = gold ? '#a47c12' : '#4a4038';
@@ -473,6 +472,8 @@ export interface IntroScene {
   houses: number;
   wall: number;
   laser?: number;
+  refinery?: number;
+  factory?: number;
 }
 
 const INTRO_ZOOM = 3.3;
@@ -501,6 +502,9 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
 
   ctx.scale(INTRO_ZOOM, INTRO_ZOOM);
   drawBase(ctx, { ...world, base: { ...world.base, structures: [] } }, 0, scene.wall);
+  // Placed at the sides, clear of the menu buttons covering the centre.
+  drawRefinery(ctx, scene.refinery ?? 0, scene.time, 22, 80);
+  drawFactory(ctx, scene.factory ?? 0, scene.time, -76, 58);
   for (let i = 0; i < Math.min(scene.houses, MAX_HOUSES); i++) {
     const { x, y } = housePosition(i);
     drawHouse(ctx, x, y, scene.houses);
