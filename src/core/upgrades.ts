@@ -142,6 +142,12 @@ export function chooseClass(profile: PlayerProfile, classId: ClassId): PlayerPro
   return { ...profile, gold: profile.gold - CLASS_COST, playerClass: classId };
 }
 
+/** Drops the current class for free; its upgrades are kept and apply again if the class is relearned (for the usual cost). */
+export function unlearnClass(profile: PlayerProfile): PlayerProfile {
+  const { playerClass, ...rest } = profile;
+  return playerClass ? rest : profile;
+}
+
 export const UPGRADES: UpgradeDef[] = [
   {
     id: 'missile-deck',

@@ -17,6 +17,7 @@ import {
   toggleArtifact,
   buyUpgrade,
   chooseClass,
+  unlearnClass,
   CLASS_COST,
   CLASSES,
   FACTORY_SECONDS,
@@ -706,7 +707,7 @@ function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTMLElement
   return panel;
 }
 
-/** One card per class; a class can be bought once and then stays for good. */
+/** One card per class; a class is bought once, can be unlearned for free, and relearned for free. */
 function classCards(profile: PlayerProfile, onBack?: () => void): HTMLElement[] {
   return CLASSES.map((cls) => {
     const card = document.createElement('div');
@@ -716,11 +717,11 @@ function classCards(profile: PlayerProfile, onBack?: () => void): HTMLElement[] 
     card.querySelector('h3')!.textContent = cls.name;
     card.querySelector('.desc')!.textContent = cls.description;
     const buy = card.querySelector<HTMLButtonElement>('.buy')!;
-    if (profile.playerClass === cls.id) buy.textContent = 'Chosen';
+    if (profile.playerClass === cls.id) buy.textContent = 'Unlearn · free';
     else buy.textContent = `Choose · ${CLASS_COST} gold`;
-    buy.disabled = profile.playerClass !== undefined || profile.gold < CLASS_COST;
+    buy.disabled = profile.playerClass === cls.id ? false : profile.playerClass !== undefined || profile.gold < CLASS_COST;
     buy.addEventListener('click', () => {
-      const next = chooseClass(profile, cls.id);
+      const next = profile.playerClass === cls.id ? unlearnClass(profile) : chooseClass(profile, cls.id);
       if (!next) return;
       void repo.save(next);
       showUpgrade(next, onBack, 'classes');
