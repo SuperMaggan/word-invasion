@@ -3,7 +3,7 @@ import { difficultySettings, enemyQuota, type DifficultySettings } from './diffi
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import { freezeSeconds, healAmount, type Loadout } from './upgrades';
+import { freezeSeconds, healAmount, mageAreaRadius, type Loadout } from './upgrades';
 import type { Point, World } from './world';
 
 export type MatchMode = 'coop' | 'versus';
@@ -339,20 +339,21 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
 
   const key = battleKey(match, playerId);
   const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
-  const result = fire(match.battles[key]!, typed, undefined, 1 + me.loadout.laser, origin, match.level.words);
+  const splashRadius = me.loadout.playerClass === 'mage' ? mageAreaRadius(me.loadout.classPower) : 0;
+  const result = fire(match.battles[key]!, typed, undefined, 1 + me.loadout.laser, origin, match.level.words, rand, splashRadius);
   if (result.hit) {
     let next: Match = { ...match, battles: { ...match.battles, [key]: result.state } };
-    let gold = 0;
-    if (result.killed && result.hit.type !== 'missile') {
-      gold = ENEMY_GOLD[result.hit.type];
+    const killed = (result.hits ?? []).filter(({ enemy, killed }) => killed && enemy.type !== 'missile');
+    const gold = killed.reduce((sum, { enemy }) => sum + ENEMY_GOLD[enemy.type], 0);
+    if (killed.length > 0) {
       next = {
         ...next,
-        players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + 1 } : p)),
-        slain: match.mode === 'coop' ? [...match.slain, result.hit.word.id] : match.slain,
+        players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + killed.length } : p)),
+        slain: match.mode === 'coop' ? [...match.slain, ...killed.map(({ enemy }) => enemy.word.id)] : match.slain,
       };
-      if (match.mode === 'coop' && isBoss(result.hit.type)) next = { ...next, over: { winner: TEAM } };
+      if (match.mode === 'coop' && killed.some(({ enemy }) => isBoss(enemy.type))) next = { ...next, over: { winner: TEAM } };
     }
-    return { match: next, outcome: result.killed ? 'kill' : 'hit', gold };
+    return { match: next, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold };
   }
 
   const taken = takePickup(match.battles[key]!, playerId, typed);

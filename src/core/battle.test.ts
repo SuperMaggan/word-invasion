@@ -49,6 +49,17 @@ describe('battle', () => {
     expect(damageTaken('raid', 10)).toBeGreaterThan(100);
   });
 
+  it('splashes damage to enemies within the configured radius', () => {
+    const enemies = [
+      { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 100, y: 0 }, lives: 3, maxLives: 3 },
+      { id: 2, type: 'scarab' as const, word: level.words[1]!, pos: { x: 140, y: 0 }, lives: 2, maxLives: 2 },
+    ];
+    const state = { ...createBattle(), enemies };
+    const result = fire(state, 'hus', undefined, 1, undefined, [], Math.random, 50);
+    expect(result.hits?.map(({ enemy, killed }) => [enemy.id, killed])).toEqual([[1, false], [2, false]]);
+    expect(result.state.enemies.map((enemy) => enemy.lives)).toEqual([2, 1]);
+  });
+
   it('boss levels send only the boss', () => {
     const boss = difficultySettings(4);
     let s = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, boss);

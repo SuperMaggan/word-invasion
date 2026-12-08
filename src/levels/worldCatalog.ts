@@ -3,9 +3,12 @@ import { registerWorldIcon } from '../ui/worldIcons';
 import type { LevelProvider } from './levelProvider';
 import { BUILT_IN_LEVELS, BUILT_IN_WORLDS, StaticLevelProvider } from './staticLevelProvider';
 
+const KEYS_STORAGE = 'word-invasion-world-keys';
+
 /** The built-in worlds plus the player-made ones stored on the server; works offline with just the built-in ones. */
 export class WorldCatalog implements LevelProvider {
   private inner: LevelProvider = new StaticLevelProvider();
+  private custom: CustomWorld[] = [];
   private ready: Promise<void>;
 
   constructor(private readonly baseUrl: string) {
@@ -23,6 +26,7 @@ export class WorldCatalog implements LevelProvider {
       const response = await fetch(`${this.baseUrl}/api/worlds`, { signal: AbortSignal.timeout(3000) });
       if (!response.ok) return;
       const custom = (await response.json()) as CustomWorld[];
+      this.custom = custom;
       for (const { world } of custom) if (world.icon) registerWorldIcon(world.id, world.icon);
       this.inner = new StaticLevelProvider([...BUILT_IN_LEVELS, ...custom.flatMap((c) => c.levels)], [...BUILT_IN_WORLDS, ...custom.map((c) => c.world)]);
     } catch {
@@ -38,10 +42,69 @@ export class WorldCatalog implements LevelProvider {
     } catch {
       throw new Error('Could not reach the server. Is it running?');
     }
-    const body = (await response.json().catch(() => ({}))) as Partial<CustomWorld> & { error?: string };
+    const body = (await response.json().catch(() => ({}))) as Partial<CustomWorld> & { error?: string; editKey?: string };
     if (!response.ok || !body.world) throw new Error(body.error ?? 'The server rejected the world.');
+    if (body.editKey) this.saveKey(body.world.id, body.editKey);
     await this.refresh();
     return body.world.id;
+  }
+
+  /** Saves changes to a world this browser created. */
+  async update(worldId: string, draft: WorldDraft): Promise<void> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}/api/worlds/${worldId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Edit-Key': this.keys()[worldId] ?? '' },
+        body: JSON.stringify(draft),
+      });
+    } catch {
+      throw new Error('Could not reach the server. Is it running?');
+    }
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error ?? 'The server rejected the world.');
+    }
+    await this.refresh();
+  }
+
+  /** Deletes a world this browser created. */
+  async remove(worldId: string): Promise<void> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}/api/worlds/${worldId}`, { method: 'DELETE', headers: { 'X-Edit-Key': this.keys()[worldId] ?? '' } });
+    } catch {
+      throw new Error('Could not reach the server. Is it running?');
+    }
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error ?? 'The server refused to delete the world.');
+    }
+    const { [worldId]: _gone, ...rest } = this.keys();
+    window.localStorage.setItem(KEYS_STORAGE, JSON.stringify(rest));
+    await this.refresh();
+  }
+
+  /** True for worlds this browser published, which it may edit. */
+  isOwned(worldId: string): boolean {
+    return worldId in this.keys();
+  }
+
+  /** The stored world with all its levels, for editing. */
+  customWorld(worldId: string): CustomWorld | undefined {
+    return this.custom.find((c) => c.world.id === worldId);
+  }
+
+  private keys(): Record<string, string> {
+    try {
+      return JSON.parse(window.localStorage.getItem(KEYS_STORAGE) ?? '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  }
+
+  private saveKey(worldId: string, key: string): void {
+    window.localStorage.setItem(KEYS_STORAGE, JSON.stringify({ ...this.keys(), [worldId]: key }));
   }
 
   async listWorlds() {

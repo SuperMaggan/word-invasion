@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { ARTIFACTS, dropArtifact, buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES } from './upgrades';
+import { ARTIFACTS, dropArtifact, buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -80,4 +80,14 @@ describe('upgrades', () => {
     const power = UPGRADES.find((u) => u.id === 'healer-power')!;
     expect(buyUpgrade(p, power)).toBeNull();
     expect(upgradeLevel(buyUpgrade(healer, power)!, 'healer-power')).toBe(1);
-  });});
+  });
+
+  it('Mage power increases area radius and is included in the multiplayer loadout', () => {
+    const p = chooseClass({ ...createProfile('p', 'P'), gold: 500 }, 'mage')!;
+    const power = UPGRADES.find((u) => u.id === 'mage-power')!;
+    expect(mageAreaRadius(0)).toBe(50);
+    expect(mageAreaRadius(2)).toBeGreaterThan(mageAreaRadius(1));
+    expect(buyUpgrade(p, power)).not.toBeNull();
+    expect(loadoutOf({ ...p, upgrades: { 'mage-power': 2 } }).classPower).toBe(2);
+  });
+});

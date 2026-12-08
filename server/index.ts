@@ -40,8 +40,8 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Edit-Key',
   });
   res.end(body === null ? undefined : JSON.stringify(body));
 }
@@ -63,8 +63,32 @@ function readBody(req: IncomingMessage): Promise<string | null> {
 
 const http = createServer((req, res) => {
   void (async () => {
-    const path = (req.url ?? '').split('?')[0];
+    const path = (req.url ?? '').split('?')[0] ?? '';
     if (req.method === 'OPTIONS') return send(res, 204, null);
+    const edit = /^\/api\/worlds\/([\w-]+)$/.exec(path);
+    if (edit && req.method === 'DELETE') {
+      const id = edit[1]!;
+      const result = store.remove(id, req.headers['x-edit-key']);
+      if ('error' in result) return send(res, result.status, { error: result.error });
+      for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
+      return send(res, 204, null);
+    }
+    if (edit && req.method === 'PUT') {
+      const body = await readBody(req);
+      if (body === null) return send(res, 413, { error: 'The world is too large.' });
+      let input: unknown;
+      try {
+        input = JSON.parse(body);
+      } catch {
+        return send(res, 400, { error: 'Invalid world.' });
+      }
+      const id = edit[1]!;
+      const result = store.update(id, req.headers['x-edit-key'], input);
+      if ('error' in result) return send(res, result.status, { error: result.error });
+      for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
+      levels.push(...result.world.levels.map(prepareLevel));
+      return send(res, 200, result.world);
+    }
     if (path !== '/api/worlds') return send(res, 404, { error: 'Not found.' });
     if (req.method === 'GET') return send(res, 200, store.list());
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
@@ -80,7 +104,7 @@ const http = createServer((req, res) => {
     const result = store.add(input);
     if ('error' in result) return send(res, 400, result);
     levels.push(...result.world.levels.map(prepareLevel));
-    return send(res, 201, result.world);
+    return send(res, 201, { ...result.world, editKey: result.editKey });
   })();
 });
 

@@ -115,6 +115,13 @@ export const CLASSES: ClassDef[] = [
     icon: '🛡',
     description: 'A shield appears on the field. Type its word and every enemy and projectile, even other players\u2019, comes for you.',
   },
+  {
+    id: 'mage',
+    name: 'Mage',
+    icon: '🧙',
+    description: 'Your shots damage nearby enemies too. Upgrade Mage power to increase the blast radius.',
+    upgradeId: 'mage-power',
+  },
 ];
 
 /** Returns the profile with the class chosen, or null if one is already chosen or gold is short. */
@@ -174,6 +181,15 @@ export const UPGRADES: UpgradeDef[] = [
     sectionId: 'classes',
     name: 'Time freeze',
     description: 'Each level freezes time for 1 second longer.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-power',
+    sectionId: 'classes',
+    name: 'Mage power',
+    description: 'Increases the radius of your area damage by 20.',
     maxLevel: 10,
     baseCost: 100,
     growth: 1.5,
@@ -264,6 +280,11 @@ export function freezeSeconds(level: number): number {
   return 5 + level;
 }
 
+/** Mages deal area damage in a 50-unit radius, increased by 20 per Mage power level. */
+export function mageAreaRadius(level: number): number {
+  return 50 + Math.max(0, level) * 20;
+}
+
 /** The loadout the server needs for a multiplayer match. */
 export interface Loadout {
   wall: number;
@@ -286,7 +307,14 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
     laser: upgradeLevel(profile, 'laser'),
     missile: upgradeLevel(profile, 'missile-deck'),
     playerClass: cls,
-    classPower: cls === 'healer' ? upgradeLevel(profile, 'healer-power') : cls === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0,
+    classPower:
+      cls === 'healer'
+        ? upgradeLevel(profile, 'healer-power')
+        : cls === 'chronomancer'
+          ? upgradeLevel(profile, 'chrono-power')
+          : cls === 'mage'
+            ? upgradeLevel(profile, 'mage-power')
+            : 0,
   };
 }
 

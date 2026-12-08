@@ -55,6 +55,25 @@ describe('versus', () => {
     expect(damageTaken('missile', 2, missile.damage)).toBe(1);
   });
 
+  it('Mage shots damage nearby enemies and credit their kills', () => {
+    const magePlayers = [
+      { id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'mage', classPower: 2 }) },
+      { id: 'B', name: 'Bob' },
+    ];
+    const match = createMatch('versus', level, 1, magePlayers, () => 0.5);
+    const enemies = [
+      { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 100, y: 0 }, lives: 1, maxLives: 1 },
+      { id: 2, type: 'scarab' as const, word: level.words[1]!, pos: { x: 150, y: 0 }, lives: 1, maxLives: 1 },
+      { id: 3, type: 'drone' as const, word: level.words[2]!, pos: { x: 201, y: 0 }, lives: 1, maxLives: 1 },
+    ];
+    const withEnemies = { ...match, battles: { ...match.battles, A: { ...match.battles.A!, enemies } } };
+    const result = submitAnswer(withEnemies, 'A', 'aa');
+    expect(result.outcome).toBe('kill');
+    expect(result.gold).toBe(3);
+    expect(result.match.battles.A!.enemies.map((enemy) => enemy.id)).toEqual([3]);
+    expect(result.match.players[0]!.kills).toBe(2);
+  });
+
   it('lets the victim destroy the missile by typing its word, without counting as a kill', () => {
     const sent = submitAnswer(withAttack(), 'A', 'aa', () => 0.5).match;
     const missile = sent.battles['B']!.enemies.find((e) => e.type === 'missile')!;

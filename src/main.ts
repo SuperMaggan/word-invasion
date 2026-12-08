@@ -5,7 +5,7 @@ import { createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, stepBattl
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
-import { cleanText, MAX_TEXT, MAX_WORLD_NAME, parseWordLines, THEME_PRESETS, WORLD_ICONS, worldDraftError, type WorldDraft } from './core/customWorlds';
+import { cleanText, draftOf, formatWordLines, MAX_TEXT, MAX_WORLD_NAME, parseWordLines, THEME_PRESETS, WORLD_ICONS, worldDraftError, type LevelDraft, type WorldDraft } from './core/customWorlds';
 import { inDirection } from './core/levelDirection';
 import { createWorld } from './core/world';
 import {
@@ -25,6 +25,7 @@ import {
   interestOn,
   interestRate,
   laserDamage,
+  mageAreaRadius,
   maxLives,
   nextUpgradeCost,
   UPGRADE_SECTIONS,
@@ -216,23 +217,25 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   }
 
   function submit(): void {
-    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), damage, undefined, level!.words);
+    const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
+    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), damage, undefined, level!.words, Math.random, splashRadius);
     battle = result.state;
     if (result.hit) {
-      const isMissile = result.hit.type === 'missile';
       profile = applyAnswer(profile, level!, result.hit.word, typed);
-      if (result.killed) {
-        const gold = goldForKill(profile, ENEMY_GOLD[result.hit.type], settings.goldMultiplier);
+      for (const { enemy, killed } of result.hits ?? []) {
+        if (!killed) continue;
+        const gold = goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier);
         profile = addGold(profile, gold);
         killGold += gold;
-        if (!isMissile) {
-          sessionMastered.push(result.hit.word.id);
-          recordKill(run, result.hit.word);
+        if (enemy.type !== 'missile') {
+          sessionMastered.push(enemy.word.id);
+          recordKill(run, enemy.word);
         }
       }
       void repo.save(profile);
-      if (result.killed && isBoss(result.hit.type)) {
-        const drop = dropArtifact(profile, Math.random, result.hit.type === 'raid');
+      const bossKill = result.hits?.find(({ enemy, killed }) => killed && isBoss(enemy.type));
+      if (bossKill) {
+        const drop = dropArtifact(profile, Math.random, bossKill.enemy.type === 'raid');
         if (drop) {
           profile = drop.profile;
           droppedArtifact = drop.artifact;
@@ -477,9 +480,9 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'world-option world-add';
-  add.setAttribute('aria-label', 'Add worlds');
-  add.title = 'Choose which worlds to show';
-  add.innerHTML = '<span class="world-option-icon" aria-hidden="true">+</span><span class="world-option-name">Add</span>';
+  add.setAttribute(  'aria-label', 'Add or edit worlds');
+    add.title = 'Choose which worlds to show, or edit your own';
+  add.innerHTML = '<span class="world-option-icon" aria-hidden="true">+</span><span class="world-option-name">Add/Edit</span>';
   add.addEventListener('click', () => void showWorldManager(profile));
   worldOptions.append(add);
   updateWorldToggle();
@@ -800,8 +803,22 @@ async function showWorldManager(profile: PlayerProfile): Promise<void> {
       icon.className = 'world-check-icon';
       icon.innerHTML = worldIconHtml(id);
       const text = document.createElement('span');
+      text.className = 'world-check-text';
       text.textContent = name;
       label.append(box, icon, text);
+      if (levels.isOwned(id)) {
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'world-edit';
+        edit.title = 'Edit world';
+        edit.textContent = '✎';
+        edit.addEventListener('click', (e) => {
+          e.preventDefault();
+          const stored = levels.customWorld(id);
+          if (stored) showWorldEditor(profile, id, draftOf(stored));
+        });
+        label.append(edit);
+      }
       items.append(label);
     }
     update();
@@ -820,10 +837,10 @@ async function showWorldManager(profile: PlayerProfile): Promise<void> {
   });
 }
 
-function showWorldEditor(profile: PlayerProfile): void {
-  let icon: string = WORLD_ICONS[0]!;
-  let preset = 'desert';
-  root.innerHTML = `<div class="screen editor"><h1>Create world</h1>
+function showWorldEditor(profile: PlayerProfile, editingId?: string, initial?: WorldDraft): void {
+  let icon: string = initial?.icon ?? WORLD_ICONS[0]!;
+  let preset = initial?.preset ?? 'desert';
+  root.innerHTML = `<div class="screen editor"><h1>${editingId ? 'Edit world' : 'Create world'}</h1>
     <div class="editor-head">
       <div class="difficulty-picker"><button type="button" id="iconbtn" class="editor-pick" title="Choose icon"></button><div id="iconopts" class="editor-options" hidden></div></div>
       <input id="wname" maxlength="${MAX_WORLD_NAME}" placeholder="World name" />
@@ -832,7 +849,8 @@ function showWorldEditor(profile: PlayerProfile): void {
     <div class="editor-label">Levels</div><div id="levels"></div>
     <button id="addlevel">＋ Add level</button>
     <div id="error" class="editor-error"></div>
-    <div><button id="back">Back</button> <button id="publish">Publish for everyone</button></div></div>`;
+    <div><button id="back">Back</button> ${editingId ? '<button id="delete">Delete world</button> ' : ''}<button id="publish">${editingId ? 'Save changes' : 'Publish for everyone'}</button></div></div>`;
+  if (initial) root.querySelector<HTMLInputElement>('#wname')!.value = initial.name;
   const iconBtn = root.querySelector<HTMLButtonElement>('#iconbtn')!;
   const themeBtn = root.querySelector<HTMLButtonElement>('#themebtn')!;
   const iconOpts = root.querySelector<HTMLElement>('#iconopts')!;
@@ -867,7 +885,7 @@ function showWorldEditor(profile: PlayerProfile): void {
   refreshButtons();
 
   const levelsBox = root.querySelector('#levels')!;
-  const addLevel = () => {
+  const addLevel = (draft?: LevelDraft) => {
     const card = document.createElement('div');
     card.className = 'editor-level';
     card.innerHTML = `<button type="button" class="lremove" title="Remove level" aria-label="Remove level">✕</button>
@@ -884,14 +902,35 @@ function showWorldEditor(profile: PlayerProfile): void {
     quiz.addEventListener('change', updateHint);
     updateHint();
     card.querySelector('.lremove')!.addEventListener('click', () => card.remove());
+    if (draft) {
+      card.querySelector<HTMLInputElement>('.lname')!.value = draft.name;
+      quiz.checked = draft.quiz;
+      words.value = formatWordLines(draft.words);
+      updateHint();
+    }
     levelsBox.append(card);
   };
-  addLevel();
-  root.querySelector('#addlevel')!.addEventListener('click', addLevel);
+  if (initial) initial.levels.forEach((l) => addLevel(l));
+  else addLevel();
+  root.querySelector('#addlevel')!.addEventListener('click', () => addLevel());
   root.querySelector('#back')!.addEventListener('click', () => void showWorldManager(profile));
 
   const publish = root.querySelector<HTMLButtonElement>('#publish')!;
   const error = root.querySelector<HTMLElement>('#error')!;
+  root.querySelector<HTMLButtonElement>('#delete')?.addEventListener('click', async (e) => {
+    if (!window.confirm(`Delete "${initial?.name ?? 'this world'}" for everyone? This cannot be undone.`)) return;
+    const button = e.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    try {
+      await levels.remove(editingId!);
+      const next = profile.enabledWorlds ? { ...profile, enabledWorlds: profile.enabledWorlds.filter((w) => w !== editingId) } : profile;
+      if (next !== profile) await repo.save(next);
+      await showWorldManager(next);
+    } catch (err) {
+      error.textContent = err instanceof Error ? err.message : 'Could not delete.';
+      button.disabled = false;
+    }
+  });
   publish.addEventListener('click', async () => {
     const draft: WorldDraft = {
       name: root.querySelector<HTMLInputElement>('#wname')!.value,
@@ -911,8 +950,13 @@ function showWorldEditor(profile: PlayerProfile): void {
       return;
     }
     publish.disabled = true;
-    error.textContent = 'Publishing…';
+    error.textContent = editingId ? 'Saving…' : 'Publishing…';
     try {
+      if (editingId) {
+        await levels.update(editingId, draft);
+        await showWorldManager(profile);
+        return;
+      }
       const worldId = await levels.publish(draft);
       const next = { ...profile, ...(profile.enabledWorlds ? { enabledWorlds: [...profile.enabledWorlds, worldId] } : {}) };
       await repo.save(next);

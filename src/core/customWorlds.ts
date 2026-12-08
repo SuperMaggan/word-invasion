@@ -83,6 +83,23 @@ export interface CustomWorld {
   levels: Level[];
 }
 
+/** Turns a stored world back into an editable draft. */
+export function draftOf({ world, levels }: CustomWorld): WorldDraft {
+  const preset = THEME_PRESETS.find((p) => JSON.stringify(p.theme) === JSON.stringify(world.theme))?.id ?? 'desert';
+  return {
+    name: world.name,
+    icon: world.icon ?? WORLD_ICONS[0]!,
+    preset,
+    levels: levels.map((l) => ({
+      name: l.name,
+      promptLanguage: l.promptLanguage,
+      answerLanguage: l.answerLanguage,
+      quiz: l.quiz === true,
+      words: l.words.map((w) => ({ prompt: w.prompt, answers: w.answers })),
+    })),
+  };
+}
+
 /** Trims, collapses whitespace and drops characters that could be used to inject markup. */
 export function cleanText(value: unknown, max = MAX_TEXT): string {
   if (typeof value !== 'string') return '';
@@ -159,8 +176,8 @@ const slug = (name: string) =>
     .slice(0, 20);
 
 /** Turns a validated draft into the world and levels the game plays; `suffix` keeps ids unique. */
-export function buildCustomWorld(draft: WorldDraft, suffix: string): CustomWorld {
-  const id = `custom-${slug(draft.name) || 'world'}-${suffix}`;
+export function buildCustomWorld(draft: WorldDraft, suffix: string, existingId?: string): CustomWorld {
+  const id = existingId ?? `custom-${slug(draft.name) || 'world'}-${suffix}`;
   const theme = THEME_PRESETS.find((p) => p.id === draft.preset)?.theme;
   const world: WorldInfo = { id, name: draft.name, icon: draft.icon, custom: true, ...(theme ? { theme } : {}) };
   const levels: Level[] = draft.levels.map((l, i) => ({

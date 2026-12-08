@@ -307,12 +307,12 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     drawBank(ctx, level);
   } else if (upgradeId === 'missile-deck') {
     drawMissileDeck(ctx, level);
-  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power') {
+  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power' || upgradeId === 'mage-power') {
     ctx.font = 'bold 38px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = upgradeId === 'healer-power' ? '#3fcf5a' : '#6cc4ff';
-    ctx.fillText(upgradeId === 'healer-power' ? '✚' : '⏱', 0, 2);
+    ctx.fillStyle = upgradeId === 'healer-power' ? '#3fcf5a' : upgradeId === 'chrono-power' ? '#6cc4ff' : '#b66cff';
+    ctx.fillText(upgradeId === 'healer-power' ? '✚' : upgradeId === 'chrono-power' ? '⏱' : '✨', 0, 2);
   }
 }
 

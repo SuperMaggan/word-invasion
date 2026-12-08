@@ -305,6 +305,50 @@ export interface FireResult {
   hit: Enemy | null;
   /** True when the hit took the enemy's last life. */
   killed: boolean;
+  /** Enemies damaged by this shot, including the direct target. */
+  hits: { enemy: Enemy; killed: boolean }[];
+}
+
+/** Fires at a matching enemy and optionally splashes the same damage onto nearby enemies. */
+export function fire(
+  state: BattleState,
+  typed: string,
+  goldFor: (baseGold: number) => number = (g) => g,
+  damage = 1,
+  origin: Point = ORIGIN,
+  words: Word[] = [],
+  rng: () => number = Math.random,
+  splashRadius = 0,
+): FireResult {
+  const direct = fireDirect(state, typed, goldFor, damage, origin, words, rng);
+  const hits = direct.hit ? [{ enemy: direct.hit, killed: direct.killed }] : [];
+  if (!direct.hit || splashRadius <= 0) return { ...direct, hits };
+
+  const nearby = state.enemies.filter((e) => e.id !== direct.hit!.id && Math.hypot(e.pos.x - direct.hit!.pos.x, e.pos.y - direct.hit!.pos.y) <= splashRadius);
+  if (nearby.length === 0) return { ...direct, hits };
+  const taken = new Set(state.enemies.map((e) => e.word.id));
+  const popups: BattleState['popups'] = [];
+  const splashHits: { enemy: Enemy; killed: boolean }[] = [];
+  const enemies = direct.state.enemies.map((enemy) => {
+    if (!nearby.some((e) => e.id === enemy.id)) return enemy;
+    const killed = enemy.lives <= damage;
+    splashHits.push({ enemy, killed });
+    if (killed) {
+      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), ttl: POPUP_SECONDS });
+      return null;
+    }
+    let word = enemy.word;
+    if (isBoss(enemy.type)) {
+      const free = words.filter((w) => !taken.has(w.id));
+      if (free.length > 0) word = free[Math.floor(rng() * free.length)]!;
+    }
+    return { ...enemy, word, lives: enemy.lives - damage };
+  }).filter((enemy): enemy is Enemy => enemy !== null);
+  return {
+    ...direct,
+    hits: [...hits, ...splashHits],
+    state: { ...direct.state, enemies, popups: [...direct.state.popups, ...popups] },
+  };
 }
 
 /** Fires the turret at nothing: the beam flies just past the nearest enemy and a "miss" floats up. */
@@ -324,7 +368,7 @@ export function fireMiss(state: BattleState, rng: () => number = Math.random, or
 
 /** Fires the turret at the enemy closest to the base whose word matches `typed`. */
 /** `goldFor` turns an enemy's base gold into what the player actually earns; `damage` is the laser strength. */
-export function fire(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): FireResult {
+function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): Omit<FireResult, 'hits'> {
   const away = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
   const matches = state.enemies.filter((e) => isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
   const hit = matches[0];

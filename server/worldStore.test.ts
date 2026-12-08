@@ -27,6 +27,22 @@ describe('WorldStore', () => {
     expect(new WorldStore(dir).list()).toHaveLength(1);
   });
 
+  it('only lets the creator edit a world, and never lists the key', () => {
+    const store = new WorldStore(dir);
+    const created = store.add(draft);
+    if (!('world' in created)) throw new Error(created.error);
+    const id = created.world.world.id;
+    expect(JSON.stringify(store.list())).not.toContain(created.editKey);
+    expect(store.update(id, 'wrong', { ...draft, name: 'Hacked' })).toHaveProperty('status', 403);
+    const updated = store.update(id, created.editKey, { ...draft, name: 'Renamed' });
+    if (!('world' in updated)) throw new Error(updated.error);
+    expect(updated.world.world).toMatchObject({ id, name: 'Renamed' });
+    expect(new WorldStore(dir).list()[0]!.world.name).toBe('Renamed');
+    expect(store.remove(id, 'wrong')).toHaveProperty('status', 403);
+    expect(store.remove(id, created.editKey)).toEqual({ ok: true });
+    expect(new WorldStore(dir).list()).toHaveLength(0);
+  });
+
   it('rejects worlds without enough words, with a message', () => {
     const bad = { ...draft, levels: [{ ...draft.levels[0]!, words: draft.levels[0]!.words.slice(0, 1) }] };
     expect(new WorldStore(dir).add(bad)).toHaveProperty('error');

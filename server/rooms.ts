@@ -29,7 +29,7 @@ interface Room {
 
 const world = createWorld();
 
-const CLASSES = ['healer', 'chronomancer', 'tank'];
+const CLASSES = ['healer', 'chronomancer', 'tank', 'mage'];
 
 const level10 = (n: unknown): number => Math.max(0, Math.min(10, Math.round(Number(n)) || 0));
 
