@@ -41,7 +41,7 @@ import { LocalStoragePlayerRepository } from './storage/localStoragePlayerReposi
 import { WorldCatalog } from './levels/worldCatalog';
 import { httpServerUrl } from './net/client';
 import { AccountSyncRepository, fetchHighscores, fetchUsers, forgetCredentials, loginAccount, readCredentials, rememberCredentials, resetUserPassword, giveUserGold, type AdminUser } from './storage/accountSync';
-import { canvasToWorld, drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
+import { canvasToWorld, drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme, type IntroScene } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 import { iconHtml, worldIconHtml } from './ui/worldIcons';
 import { AVATARS, avatarOf } from './ui/avatars';
@@ -113,7 +113,14 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
     void startLevel(profile, levelId, difficulty);
   });
   root.querySelector('h1')!.textContent = level.name;
-  root.querySelector('p')!.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${difficultySettings(difficulty).boss ? 'boss fight' : `${enemyQuota(difficulty, level.words.length)} enemies`}`;
+  const info = root.querySelector('p')!;
+  info.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${difficultySettings(difficulty).boss ? 'boss fight' : `${enemyQuota(difficulty, level.words.length)} enemies`}`;
+  const skull = document.createElement('div');
+  skull.className = 'level-skull';
+  skull.title = `Difficulty ${difficulty}`;
+  skull.innerHTML = skullSvg(difficulty);
+  root.querySelector('h1')!.after(skull);
+  showBaseBehind(profile);
   const list = root.querySelector('#words')!;
   for (const w of level.words) {
     const li = document.createElement('li');
@@ -397,6 +404,40 @@ async function showLevelComplete(profile: PlayerProfile, levelId: string, diffic
   });
 }
 
+function introScene(profile: PlayerProfile, time: number, enemies: boolean): IntroScene {
+  return {
+    time,
+    enemies,
+    houses: upgradeLevel(profile, 'houses'),
+    wall: upgradeLevel(profile, 'wall'),
+    laser: upgradeLevel(profile, 'laser'),
+    refinery: upgradeLevel(profile, 'refinery'),
+    factory: upgradeLevel(profile, 'factory'),
+    bank: upgradeLevel(profile, 'bank'),
+    missile: upgradeLevel(profile, 'missile-deck'),
+    artifacts: equippedArtifacts(profile),
+    ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
+  };
+}
+
+/** Shows the player's base behind the menu screen currently in `root`, without enemies. */
+function showBaseBehind(profile: PlayerProfile): void {
+  const screen = root.querySelector<HTMLElement>('.screen');
+  if (!screen || root.querySelector('canvas')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'battle';
+  const canvas = document.createElement('canvas');
+  screen.replaceWith(wrap);
+  wrap.append(canvas, screen);
+  screen.classList.add('over-base');
+  const animate = () => {
+    if (!canvas.isConnected) return;
+    renderIntro(canvas, world, introScene(profile, performance.now() / 1000, false));
+    requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+}
+
 async function showIntro(profile: PlayerProfile): Promise<void> {
   const worlds = await levels.listWorlds();
   const allLevels = await levels.list();
@@ -426,20 +467,9 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   const canvas = root.querySelector('canvas')!;
   root.querySelector<HTMLElement>('h1')!.style.animationDuration = `${INTRO_SHOT_CYCLE}s`;
   const start = performance.now();
-  const animate = (now: number) => {
+  const animate = () => {
     if (!canvas.isConnected) return;
-    renderIntro(canvas, world, {
-      time: (now - start) / 1000,
-      houses: upgradeLevel(profile, 'houses'),
-      wall: upgradeLevel(profile, 'wall'),
-      laser: upgradeLevel(profile, 'laser'),
-      refinery: upgradeLevel(profile, 'refinery'),
-      factory: upgradeLevel(profile, 'factory'),
-      bank: upgradeLevel(profile, 'bank'),
-      missile: upgradeLevel(profile, 'missile-deck'),
-      artifacts: equippedArtifacts(profile),
-      ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
-    });
+    renderIntro(canvas, world, introScene(profile, (performance.now() - start) / 1000, true));
     requestAnimationFrame(animate);
   };
   requestAnimationFrame(animate);
@@ -475,7 +505,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
       skull.innerHTML = skullSvg(difficulty);
       cont.append(skull);
     }
-    cont.addEventListener('click', () => void startLevel(profile, continueId, difficulty));
+    cont.addEventListener('click', () => void runLevel(profile, continueId, difficulty));
   } else {
     cont.disabled = true;
     root.querySelector('#note')!.textContent = list.length ? 'All levels completed!' : 'No levels available.';
@@ -553,6 +583,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
         void repo.save(p);
       },
       exit: () => void showIntro(current),
+      showBaseBehind: () => showBaseBehind(current),
     });
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
@@ -1205,6 +1236,7 @@ async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<
   root.querySelector('h1')!.className = 'world-title';
   root.querySelector('h1')!.innerHTML = `<span class="world-title-icon">${worldIconHtml(worldId)}</span>`;
   root.querySelector('h1')!.append(title);
+  showBaseBehind(profile);
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
   const items = root.querySelector('#items')!;
   weeks.forEach(({ id, week }, i) => {

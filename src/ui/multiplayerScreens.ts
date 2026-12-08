@@ -26,6 +26,8 @@ export interface MultiplayerDeps {
   saveProfile: (profile: PlayerProfile) => void;
   /** Called when the player leaves multiplayer. */
   exit: () => void;
+  /** Draws the player's base (no enemies) behind the menu screen just rendered. */
+  showBaseBehind: () => void;
 }
 
 const SERVER_KEY = 'word-invasion:server-url';
@@ -100,6 +102,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     lobby = null;
     root.innerHTML = `<div class="screen"><h1>Multiplayer</h1><p id="status"></p><p class="error" id="error"></p>
       <button id="retry" hidden>Retry</button><button id="back">Back</button></div>`;
+    deps.showBaseBehind();
     const status = root.querySelector('#status')!;
     const err = root.querySelector('#error')!;
     const retry = root.querySelector<HTMLButtonElement>('#retry')!;
@@ -138,6 +141,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
         <label>Room name<input id="room" maxlength="20" required></label>
         <p class="error" id="error"></p>
         <button id="go">Host</button><button type="button" id="back">Back</button></form></div>`;
+    deps.showBaseBehind();
     const help = root.querySelector('#mode-help')!;
     const describe = () => {
       help.textContent = mode === 'coop' ? 'Defend one shared base together.' : 'Defend your base and fire missiles at your rivals.';
@@ -191,6 +195,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     lobby = null;
     client.onClose = () => {};
     root.innerHTML = `<div class="screen"><h1>Room closed</h1><p>The host left, so the room was closed.</p><button id="ok">Main menu</button></div>`;
+    deps.showBaseBehind();
     root.querySelector('#ok')!.addEventListener('click', leave);
   }
 
@@ -226,6 +231,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       ${lastResult}<p>Room <b>${escapeHtml(l.room)}</b></p><ul class="players"></ul>
       <div class="mp-form" id="config"></div><p class="error" id="error"></p>
       <button id="start">Start</button><button id="back">Leave</button></div>`;
+    deps.showBaseBehind();
     const ul = root.querySelector('.players')!;
     for (const p of l.players) {
       const li = document.createElement('li');

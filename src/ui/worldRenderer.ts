@@ -535,6 +535,8 @@ function prepareCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext
 export interface IntroScene {
   /** Seconds since the intro screen opened. */
   time: number;
+  /** False draws only the base, for menus where no enemies should lurk. Defaults to true. */
+  enemies?: boolean;
   houses: number;
   wall: number;
   laser?: number;
@@ -599,7 +601,7 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   const sway = Math.sin(scene.time * 1.3) * 0.35 * Math.max(0, 1 - phase / (INTRO_SHOT_CYCLE - 0.5));
   const introLook = laserLook(scene.laser ?? 0);
   drawParticleTurret(ctx, INTRO_TURRET, aim + sway, scene.laser ?? 0);
-  if (phase < INTRO_SHOT_SECONDS) {
+  if (phase < INTRO_SHOT_SECONDS && scene.enemies !== false) {
     const alpha = 1 - phase / INTRO_SHOT_SECONDS;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -617,6 +619,7 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   }
 
   // Monsters pace outside the wall, lunging at it. Drawn at normal scale, not zoomed.
+  if (scene.enemies === false) return;
   ctx.scale(1 / INTRO_ZOOM, 1 / INTRO_ZOOM);
   const wallOuter = (126 + scene.wall * 2.4) * INTRO_ZOOM;
   INTRO_MONSTERS.forEach((m, i) => {
