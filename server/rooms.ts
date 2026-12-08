@@ -14,6 +14,8 @@ interface Member {
   name: string;
   avatar?: string;
   loadout: Loadout;
+  /** Canonical account name when the player logged in; only these are rated. */
+  account?: string;
   conn: Connection;
 }
 
@@ -25,6 +27,8 @@ interface Room {
   levelId: string | null;
   difficulty: number;
   match: Match | null;
+  /** Logged-in players of the running match, by member id, so leavers still count. */
+  rated: Map<string, string>;
 }
 
 const world = createWorld();
@@ -51,6 +55,7 @@ export class RoomManager {
   constructor(
     private readonly levels: Level[],
     private readonly rand: () => number = Math.random,
+    private readonly accounts?: { verify(name: string, password: string): string | null; recordVersus(winner: string, losers: string[]): Map<string, { delta: number; rating: number }> },
   ) {}
 
   handle(conn: Connection, msg: ClientMessage): void {
@@ -110,6 +115,7 @@ export class RoomManager {
       room.match = stepMatch(room.match, dt, world, this.rand);
       this.broadcastState(room);
       if (room.match.over) {
+        this.rate(room, room.match.over.winner);
         room.match = null;
         this.broadcastLobby(room);
         this.notifyBrowsers();
@@ -130,14 +136,16 @@ export class RoomManager {
     if (!msg.create && !room) return conn.send({ t: 'error', message: 'That room no longer exists.' });
     if (!room) {
       const first = this.levels[0];
-      room = { code, mode: msg.mode === 'versus' ? 'versus' : 'coop', host: '', members: [], levelId: first?.id ?? null, difficulty: 1, match: null };
+      room = { code, mode: msg.mode === 'versus' ? 'versus' : 'coop', host: '', members: [], levelId: first?.id ?? null, difficulty: 1, match: null, rated: new Map() };
       this.rooms.set(code, room);
     }
     if (room.match) return conn.send({ t: 'error', message: 'That match is already running.' });
     if (room.members.length >= MAX_PLAYERS) return conn.send({ t: 'error', message: 'The room is full.' });
     const id = `p${this.nextId++}`;
     const avatar = typeof msg.avatar === 'string' ? [...msg.avatar].slice(0, 4).join('') : '';
-    room.members.push({ id, name, ...(avatar ? { avatar } : {}), loadout: sanitizeLoadout(msg.loadout), conn });
+    // Only players who prove they own an account are rated, under that account's name.
+    const account = this.accounts && typeof msg.password === 'string' ? this.accounts.verify(msg.name, msg.password) ?? undefined : undefined;
+    room.members.push({ id, name: account ?? name, ...(account ? { account } : {}), ...(avatar ? { avatar } : {}), loadout: sanitizeLoadout(msg.loadout), conn });
     if (!room.host) room.host = id;
     this.byConn.set(conn, { room, id });
     this.browsers.delete(conn);
@@ -162,6 +170,7 @@ export class RoomManager {
     if (!level) return conn.send({ t: 'error', message: 'Pick a level first.' });
     if (room.members.length < 2) return conn.send({ t: 'error', message: 'Wait for another player to join.' });
     room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), loadout: m.loadout })), this.rand);
+    room.rated = new Map(room.members.flatMap((m) => (m.account ? [[m.id, m.account] as const] : [])));
     this.broadcastState(room);
     this.notifyBrowsers();
   }
@@ -187,6 +196,19 @@ export class RoomManager {
     const result = submitClick(entry.room.match, entry.id, Number(enemy), Number(index));
     entry.room.match = result.match;
     if (result.outcome !== 'miss') conn.send({ t: 'feedback', outcome: result.outcome, gold: 0 });
+  }
+
+  /** Updates the ratings of a finished versus match between logged-in players. */
+  private rate(room: Room, winnerId: string | null): void {
+    if (!this.accounts || room.mode !== 'versus' || !winnerId) return;
+    const winner = room.rated.get(winnerId);
+    if (!winner) return;
+    const losers = [...room.rated].filter(([id]) => id !== winnerId).map(([, name]) => name);
+    const changes = this.accounts.recordVersus(winner, losers);
+    for (const m of room.members) {
+      const change = m.account ? changes.get(m.account) : undefined;
+      if (change) m.conn.send({ t: 'rating', ...change });
+    }
   }
 
   private roomList(): RoomInfo[] {

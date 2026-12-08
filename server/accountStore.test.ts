@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AccountStore } from './accountStore';
+import { AccountStore, ratingChange } from './accountStore';
 
 const store = () => new AccountStore(mkdtempSync(join(tmpdir(), 'accounts-')));
 
@@ -51,6 +51,21 @@ describe('AccountStore', () => {
     const scores = accounts.highscores();
     expect(scores.map((s) => s.name)).toEqual(['Cy', 'Bo', 'Anna']);
     expect(scores[0]).toMatchObject({ difficulty: 5 });
+  });
+
+  it('rates versus wins with diminishing returns and a cap on the rating gap', () => {
+    const accounts = store();
+    for (const n of ['Ann', 'Bob']) accounts.login(n, '1');
+    expect(accounts.verify('ann', '1')).toBe('Ann');
+    expect(accounts.verify('ann', 'x')).toBeNull();
+    const first = accounts.recordVersus('Ann', ['Bob']);
+    expect(first.get('Ann')).toEqual({ delta: 16, rating: 1016 });
+    expect(first.get('Bob')).toEqual({ delta: -16, rating: 984 });
+    expect(accounts.recordVersus('Ann', ['Bob']).get('Ann')!.delta).toBeLessThan(16);
+    expect(accounts.recordVersus('Ann', ['Ann']).size).toBe(0);
+    expect(ratingChange(1400, 1000)).toBe(0);
+    expect(ratingChange(1000, 1400)).toBe(0);
+    expect(ratingChange(1000, 1250)).toBeGreaterThan(16);
   });
 
   it('lets the admin reset a password', () => {

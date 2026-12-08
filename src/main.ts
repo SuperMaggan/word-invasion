@@ -450,7 +450,7 @@ function introScene(profile: PlayerProfile, time: number, enemies: boolean): Int
 /** Shows the player's base behind the menu screen currently in `root`, without enemies. */
 function showBaseBehind(profile: PlayerProfile): void {
   const screen = root.querySelector<HTMLElement>('.screen');
-  if (!screen || root.querySelector('canvas')) return;
+  if (!screen || root.querySelector('.battle > canvas')) return;
   const wrap = document.createElement('div');
   wrap.className = 'battle';
   const canvas = document.createElement('canvas');
@@ -475,7 +475,9 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   else await useWorldTheme();
   window.localStorage.setItem(SELECTED_WORLD_KEY, selectedWorldId);
   const list = allLevels.filter((l) => availableIds.includes(l.worldId));
-  const continueId = findContinueLevelId(profile, list);
+  const worldLevels = list.filter((l) => l.worldId === selectedWorldId);
+  // The first level not yet completed in the selected world, else the first one with a harder difficulty left to beat.
+  const continueId = findContinueLevelId(profile, worldLevels) ?? worldLevels.find((l) => (profile.difficultyCleared[l.id] ?? 0) < MAX_DIFFICULTY)?.id;
   root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="screen intro"><h1>Word Invasion</h1>
     <button id="continue">Continue</button>
     <div class="level-select-row">
@@ -535,7 +537,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     cont.addEventListener('click', () => void runLevel(profile, continueId, difficulty));
   } else {
     cont.disabled = true;
-    root.querySelector('#note')!.textContent = list.length ? 'All levels completed!' : 'No levels available.';
+    root.querySelector('#note')!.textContent = worldLevels.length ? 'Everything in this world is beaten!' : 'No levels in this world.';
   }
   const selectLevel = root.querySelector<HTMLButtonElement>('#select')!;
   const worldToggle = root.querySelector<HTMLButtonElement>('#world-toggle')!;
@@ -569,10 +571,8 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     option.addEventListener('click', () => {
       selectedWorldId = id;
       window.localStorage.setItem(SELECTED_WORLD_KEY, id);
-      updateWorldToggle();
-      worldOptions.hidden = true;
-      worldToggle.setAttribute('aria-expanded', 'false');
-      void useWorldTheme(id);
+      // Re-render so Continue points at the new world.
+      void showIntro(profile);
     });
     worldOptions.append(option);
   }
@@ -611,6 +611,10 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
       },
       exit: () => void showIntro(current),
       showBaseBehind: () => showBaseBehind(current),
+      password: () => {
+        const credentials = readCredentials(window.localStorage);
+        return credentials && credentials.name.toLowerCase() === current.name.toLowerCase() ? credentials.password : undefined;
+      },
     });
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
@@ -891,7 +895,7 @@ function showBestiary(profile: PlayerProfile, selected?: EnemyType): void {
 
 /** Top 10 players: highest difficulty beaten, then upgrade percentage. */
 async function showHighscores(profile: PlayerProfile): Promise<void> {
-  root.innerHTML = '<div class="screen"><h1>Highscores</h1><p id="hs-status">Loading…</p><table id="hs-table" class="highscores" hidden><thead><tr><th>#</th><th>Player</th><th>Difficulty beaten</th><th>Upgraded</th></tr></thead><tbody></tbody></table><button id="back">Back</button></div>';
+  root.innerHTML = '<div class="screen"><h1>Highscores</h1><p id="hs-status">Loading…</p><table id="hs-table" class="highscores" hidden><thead><tr><th>#</th><th>Player</th><th>Difficulty beaten</th><th>Upgraded</th><th>PvP</th></tr>  </thead><tbody></tbody></table><button id="back">Back</button></div>';
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
   const status = root.querySelector('#hs-status')!;
   try {
@@ -909,6 +913,7 @@ async function showHighscores(profile: PlayerProfile): Promise<void> {
       row.insertCell().textContent = s.name;
       row.insertCell().textContent = s.difficulty > 0 ? String(s.difficulty) : '-';
       row.insertCell().textContent = `${s.upgradePercent}%`;
+      row.insertCell().textContent = s.pvpRating === null ? '-' : String(s.pvpRating);
     });
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : 'Could not load the highscores.';

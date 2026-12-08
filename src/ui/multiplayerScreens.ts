@@ -28,6 +28,8 @@ export interface MultiplayerDeps {
   exit: () => void;
   /** Draws the player's base (no enemies) behind the menu screen just rendered. */
   showBaseBehind: () => void;
+  /** The logged-in account's password, sent when joining so versus matches can be rated. */
+  password: () => string | undefined;
 }
 
 const SERVER_KEY = 'word-invasion:server-url';
@@ -91,6 +93,10 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   };
 
   let playerName = '';
+  const passwordField = () => {
+    const password = deps.password();
+    return password ? { password } : {};
+  };
   /** Summary of the last finished match, shown on the room screen until the next one starts. */
   let lastResult = '';
   let rooms: RoomInfo[] = [];
@@ -160,7 +166,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     root.querySelector('#back')!.addEventListener('click', leave);
     root.querySelector('#host')!.addEventListener('submit', (e) => {
       e.preventDefault();
-      client.send({ t: 'join', create: true, room: room.value, name: playerName, mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) });
+      client.send({ t: 'join', create: true, room: room.value, name: playerName, ...passwordField(), mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) });
     });
     renderRooms();
     client.send({ t: 'browse' });
@@ -183,7 +189,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       const join = document.createElement('button');
       join.textContent = 'Join';
       join.disabled = full || r.inProgress;
-      join.addEventListener('click', () => client.send({ t: 'join', room: r.code, name: playerName, mode: r.mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) }));
+      join.addEventListener('click', () => client.send({ t: 'join', room: r.code, name: playerName, ...passwordField(), mode: r.mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) }));
       li.append(join);
       ul.append(li);
     }
@@ -211,6 +217,10 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       matchHandlers?.onState(msg.snapshot);
     } else if (msg.t === 'feedback') {
       matchHandlers?.onFeedback(msg.outcome, msg.gold);
+    } else if (msg.t === 'rating') {
+      // The lobby update that follows redraws the room with this line in the result.
+      const text = msg.delta === 0 ? `PvP rating ${msg.rating} (unrated: too far apart)` : `PvP rating ${msg.rating} (${msg.delta > 0 ? '+' : ''}${msg.delta})`;
+      lastResult = lastResult.replace(/<\/div>$/, `<p>${text}</p></div>`);
     } else if (msg.t === 'closed') {
       showClosed();
     } else if (msg.t === 'error') {

@@ -15,8 +15,24 @@ interface StoredAccount {
   /** ISO times; missing on accounts made before they were tracked. */
   createdAt?: string;
   savedAt?: string;
-  /** Gold granted by the admin, handed to the player at their next login. */
+  /** Admin-granted gold, handed to the player at their next login. */
   pendingGold?: number;
+  /** Versus rating and record. */
+  pvp?: { rating: number; wins: number; losses: number };
+}
+
+export const START_RATING = 1000;
+/** Rating points at stake for an evenly matched pair. */
+export const RATING_K = 32;
+/** Beyond this rating gap the match is unrated, so a strong player can't farm a weak one (or the reverse). */
+export const RATING_CAP = 300;
+
+/** Points the winner gains and the loser loses; 0 when the players are too far apart. */
+export function ratingChange(winnerRating: number, loserRating: number): number {
+  const gap = winnerRating - loserRating;
+  if (Math.abs(gap) > RATING_CAP) return 0;
+  const expected = 1 / (1 + 10 ** (-gap / 400));
+  return Math.max(1, Math.round(RATING_K * (1 - expected)));
 }
 
 export interface UserSummary {
@@ -25,6 +41,7 @@ export interface UserSummary {
   savedAt: string | null;
   profile: unknown | null;
   pendingGold: number;
+  pvp?: { rating: number; wins: number; losses: number };
 }
 
 export type LoginResult =
@@ -99,13 +116,58 @@ export class AccountStore {
     return true;
   }
 
+  /** The account's canonical name when the credentials are right; never creates an account. */
+  verify(rawName: unknown, rawPassword: unknown): string | null {
+    const input = this.validate(rawName, rawPassword);
+    if ('error' in input) return null;
+    const existing = this.read(input.name);
+    return existing && matches(existing, input.password) ? existing.name : null;
+  }
+
+  /** Applies a finished versus match: the winner beats every loser. Returns each rated account's net rating change and new rating. */
+  recordVersus(winner: string, losers: string[]): Map<string, { delta: number; rating: number }> {
+    const accounts = new Map<string, StoredAccount>();
+    const load = (name: string) => {
+      const key = name.toLowerCase();
+      if (!accounts.has(key)) {
+        const found = this.read(name);
+        if (found) accounts.set(key, found);
+      }
+      return accounts.get(key);
+    };
+    const deltas = new Map<string, number>();
+    const w = load(winner);
+    if (!w) return new Map();
+    const pvp = (a: StoredAccount) => (a.pvp ??= { rating: START_RATING, wins: 0, losses: 0 });
+    for (const loserName of new Set(losers)) {
+      const l = load(loserName);
+      if (!l || l.name.toLowerCase() === w.name.toLowerCase()) continue;
+      const points = ratingChange(pvp(w).rating, pvp(l).rating);
+      if (points > 0) {
+        pvp(w).rating += points;
+        pvp(w).wins += 1;
+        pvp(l).rating = Math.max(0, pvp(l).rating - points);
+        pvp(l).losses += 1;
+      }
+      deltas.set(w.name, (deltas.get(w.name) ?? 0) + points);
+      deltas.set(l.name, (deltas.get(l.name) ?? 0) - points);
+    }
+    const result = new Map<string, { delta: number; rating: number }>();
+    for (const [name, delta] of deltas) {
+      const account = accounts.get(name.toLowerCase())!;
+      this.write(account.name, account);
+      result.set(account.name, { delta, rating: account.pvp!.rating });
+    }
+    return result;
+  }
+
   /** Every registered account with its saved progress; never includes password data. */
   listUsers(): UserSummary[] {
     const users: UserSummary[] = [];
     for (const file of readdirSync(this.dir).filter((f) => f.endsWith('.json'))) {
       try {
         const a = JSON.parse(readFileSync(`${this.dir}/${file}`, 'utf8')) as StoredAccount;
-        users.push({ name: a.name, createdAt: a.createdAt ?? null, savedAt: a.savedAt ?? null, profile: a.profile ?? null, pendingGold: a.pendingGold ?? 0 });
+        users.push({ name: a.name, createdAt: a.createdAt ?? null, savedAt: a.savedAt ?? null, profile: a.profile ?? null, pendingGold: a.pendingGold ?? 0, ...(a.pvp ? { pvp: a.pvp } : {}) });
       } catch {
         // Skip unreadable files.
       }
@@ -114,12 +176,13 @@ export class AccountStore {
   }
 
   /** The best players: highest difficulty beaten first, then the share of upgrades bought. */
-  highscores(limit = 10): { name: string; upgradePercent: number; difficulty: number }[] {
+  highscores(limit = 10): { name: string; upgradePercent: number; difficulty: number; pvpRating: number | null }[] {
     return this.listUsers()
       .filter((u) => u.profile)
       .map((u) => {
         const p = u.profile as PlayerProfile;
-        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})) };
+        const games = u.pvp ? u.pvp.wins + u.pvp.losses : 0;
+        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})), pvpRating: games > 0 ? u.pvp!.rating : null };
       })
       .sort((a, b) => b.difficulty - a.difficulty || b.upgradePercent - a.upgradePercent || a.name.localeCompare(b.name))
       .slice(0, limit);

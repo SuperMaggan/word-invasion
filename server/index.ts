@@ -28,7 +28,7 @@ const store = new WorldStore(worldsDir);
 // Rooms read this same array, so worlds published later can be played in multiplayer at once.
 for (const custom of store.list()) levels.push(...custom.levels.map(prepareLevel));
 
-const rooms = new RoomManager(levels);
+const rooms = new RoomManager(levels, Math.random, accounts);
 const port = Number(process.env.PORT) || DEFAULT_PORT;
 
 const publishes = new Map<string, number[]>();

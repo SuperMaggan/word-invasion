@@ -76,6 +76,7 @@ export interface Highscore {
   name: string;
   upgradePercent: number;
   difficulty: number;
+  pvpRating: number | null;
 }
 
 export async function fetchHighscores(baseUrl: string): Promise<Highscore[]> {

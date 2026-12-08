@@ -43,7 +43,7 @@ export interface MatchSnapshot {
 export type ClientMessage =
   | { t: 'browse' }
   /** create hosts a new room; without it the room must already exist. */
-  | { t: 'join'; room: string; name: string; mode: MatchMode; create?: boolean; loadout?: Loadout; avatar?: string }
+  | { t: 'join'; room: string; name: string; password?: string; mode: MatchMode; create?: boolean; loadout?: Loadout; avatar?: string }
   | { t: 'config'; levelId: string; difficulty: number }
   | { t: 'start' }
   | { t: 'answer'; text: string }
@@ -73,6 +73,8 @@ export type ServerMessage =
     }
   | { t: 'state'; snapshot: MatchSnapshot }
   | { t: 'feedback'; outcome: Outcome; gold: number }
+  /** Sent to a logged-in player when a versus match changes their rating. */
+  | { t: 'rating'; delta: number; rating: number }
   | { t: 'closed' }
   | { t: 'error'; message: string };
 
