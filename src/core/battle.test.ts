@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { type BattleState, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
+import { type BattleState, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -220,6 +220,36 @@ describe('battle', () => {
     });
     expect(isShielded(state.enemies[0]!)).toBe(false);
     expect(fire(state, 'hus', undefined, 1).hit?.id).toBe(1);
+  });
+
+  it('a shielded wordcloud boss stays put and teleports every 10 seconds, then advances once unshielded', () => {
+    const boss = { id: 1, type: 'wordcloud' as const, word: level.words[0]!, pos: { x: 100, y: 50 }, lives: 20, maxLives: 20, cloud: [], shielded: true };
+    const start: BattleState = { ...createBattle(), enemies: [boss], bossSpawned: true, spawnTimer: 99 };
+    const settings = difficultySettings(12);
+    let state = stepBattle(start, 9, level, [], world, () => 0.5, 0, settings);
+    expect(state.enemies.find((e) => e.type === 'wordcloud')!.pos).toEqual({ x: 100, y: 50 });
+    state = stepBattle(state, 1.5, level, [], world, () => 0.5, 0, settings);
+    expect(state.enemies.find((e) => e.type === 'wordcloud')!.pos).not.toEqual({ x: 100, y: 50 });
+    const open = { ...state, enemies: state.enemies.map((e) => ({ ...e, shielded: false })) };
+    const before = Math.hypot(open.enemies[0]!.pos.x, open.enemies[0]!.pos.y);
+    const after = stepBattle(open, 1, level, [], world, () => 0.5, 0, settings).enemies.find((e) => e.type === 'wordcloud')!;
+    expect(Math.hypot(after.pos.x, after.pos.y)).toBeLessThan(before);
+  });
+
+  it('difficulty 20 sends one of each boss in turn and only ends once all are slain', () => {
+    const settings = difficultySettings(20);
+    expect([...settings.bosses].sort()).toEqual(['boss', 'overlord', 'raid', 'wordcloud']);
+    let state: BattleState = createBattle();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      state = stepBattle({ ...state, spawnTimer: 99 }, 7, level, [], world, () => 0.5, 0, settings);
+      const boss = state.enemies.find((e) => ['boss', 'overlord', 'raid', 'wordcloud'].includes(e.type))!;
+      seen.push(boss.type);
+      expect(allBossesSlain(state, settings)).toBe(false);
+      state = { ...state, enemies: state.enemies.filter((e) => e.id !== boss.id) };
+    }
+    expect(new Set(seen).size).toBe(4);
+    expect(allBossesSlain(state, settings)).toBe(true);
   });
 
   it('the raid boss also deploys regular enemies', () => {

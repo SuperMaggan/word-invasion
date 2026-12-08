@@ -21,10 +21,10 @@ export const ENEMY_INFO: EnemyInfo[] = [
   { type: 'runner', name: 'Runner', description: 'Appears from difficulty 6. Blindingly fast and gone in one hit, if you type quicker than it runs. Comes in several colours.', lives: ENEMY_LIVES.runner },
   { type: 'carrier', name: 'Carrier', description: 'Appears from difficulty 7. A slow, armoured hauler that keeps releasing hatchlings while it marches. Shoot it early. Comes in several colours.', lives: ENEMY_LIVES.carrier },
   { type: 'hatchling', name: 'Hatchling', description: 'Released by carriers. Small and quick, and worth no gold, but its word still has to be typed.', lives: ENEMY_LIVES.hatchling },
-  { type: 'boss', name: 'Hive Queen', description: 'Guards difficulties 4, 8 and 13. Arrives last and fires missiles at your base.', lives: difficultySettings(4).bossLives },
-  { type: 'overlord', name: 'Overlord', description: 'The giant scorpion at difficulties 9, 15 and 17. Slow, huge and relentless.', lives: difficultySettings(9).bossLives },
+  { type: 'boss', name: 'Hive Queen', description: 'Guards difficulties 4, 8 and 13, and appears at 20. Arrives last and fires missiles at your base.', lives: difficultySettings(4).bossLives },
+  { type: 'overlord', name: 'Overlord', description: 'The giant scorpion at difficulties 9, 15, 17 and 20. Slow, huge and relentless.', lives: difficultySettings(9).bossLives },
   { type: 'raid', name: 'Raid Titan', description: 'The raid boss of difficulties 10 and 20. Marches on your base, rains missiles and deploys reinforcements. Nearly impossible alone, so bring friends. Drops epic artifacts.', lives: difficultySettings(10).bossLives },
-  { type: 'wordcloud', name: 'Wordcloud of Doom', description: 'Guards difficulties 12 and 18. A shield of words covers it: click the correctly spelled ones (a wrong click costs you 1 health) to bring the shield down, then type its word.', lives: difficultySettings(12).bossLives },
+  { type: 'wordcloud', name: 'Wordcloud of Doom', description: 'Guards difficulties 12, 18 and 20. A shield of words covers it: click the correctly spelled ones (a wrong click costs you 1 health) to bring the shield down, then type its word.', lives: difficultySettings(12).bossLives },
   { type: 'missile', name: 'Missile', description: 'Fired by bosses. Type its word to shoot it down before it lands.', lives: ENEMY_LIVES.missile },
 ];
 

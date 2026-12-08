@@ -12,10 +12,22 @@ export interface DifficultySettings {
   goldMultiplier: number;
   /** Whether a boss arrives after all regular enemies are slain (difficulties 4, 8, 9, 12, 13, 15, 17, 18 and the raids at 10 and 20). */
   boss: boolean;
-  /** Which boss arrives. */
-  bossType: 'boss' | 'overlord' | 'raid' | 'wordcloud';
-  /** Hits needed to destroy the boss. */
+  /** Which boss arrives first (the only one except at difficulty 20). */
+  bossType: BossType;
+  /** Hits needed to destroy the first boss. */
   bossLives: number;
+  /** Every boss, in the order they arrive; each comes once the previous is slain. */
+  bosses: BossType[];
+}
+
+export type BossType = 'boss' | 'overlord' | 'raid' | 'wordcloud';
+
+/** Difficulty 20 is the finale: one of each boss. */
+const FINALE_BOSSES: BossType[] = ['wordcloud', 'boss', 'overlord', 'raid'];
+
+/** Hits needed to destroy a boss of `type` on difficulty `d`. */
+export function bossLivesFor(d: number, type: BossType): number {
+  return type === 'raid' ? RAID_BOSS_LIVES * (d / 10) : type === 'wordcloud' ? (d + 5) * 2 : (d + 5) * 4;
 }
 
 /** Difficulties guarded by a boss; 10 and 20 are raids. */
@@ -29,6 +41,7 @@ export function difficultySettings(level: number): DifficultySettings {
   const late = Math.max(0, d - 10);
   const early = d - late;
   const raid = d === 10 || d === 20;
+  const bosses: BossType[] = d === 20 ? FINALE_BOSSES : [raid ? 'raid' : d === 9 || d === 15 || d === 17 ? 'overlord' : d === 12 || d === 18 ? 'wordcloud' : 'boss'];
   return {
     level: d,
     speedMultiplier: 1 + 0.2 * (early - 1) + 0.1 * late,
@@ -36,8 +49,9 @@ export function difficultySettings(level: number): DifficultySettings {
     maxEnemies: 3 + Math.floor(d / 2),
     goldMultiplier: 1 + 0.15 * (d - 1),
     boss: BOSS_DIFFICULTIES.includes(d),
-    bossType: raid ? 'raid' : d === 9 || d === 15 || d === 17 ? 'overlord' : d === 12 || d === 18 ? 'wordcloud' : 'boss',
-    bossLives: raid ? RAID_BOSS_LIVES * (d / 10) : d === 12 || d === 18 ? (d + 5) * 2 : (d + 5) * 4,
+    bossType: bosses[0]!,
+    bossLives: bossLivesFor(d, bosses[0]!),
+    bosses,
   };
 }
 

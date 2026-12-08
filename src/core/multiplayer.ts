@@ -1,4 +1,4 @@
-import { clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
+import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
 import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
@@ -375,7 +375,7 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
         players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + killed.length } : p)),
         slain: match.mode === 'coop' ? [...match.slain, ...killed.map(({ enemy }) => enemy.word.id)] : match.slain,
       };
-      if (match.mode === 'coop' && killed.some(({ enemy }) => isBoss(enemy.type))) next = { ...next, over: { winner: TEAM } };
+      if (match.mode === 'coop' && killed.some(({ enemy }) => isBoss(enemy.type)) && allBossesSlain(result.state, match.difficulty)) next = { ...next, over: { winner: TEAM } };
     }
     return { match: next, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold };
   }

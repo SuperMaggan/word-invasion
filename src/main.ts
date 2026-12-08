@@ -1,8 +1,8 @@
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
 import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
 import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId } from './core/game';
-import { clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
-import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
+import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
+import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
 import { cleanText, draftOf, formatWordLines, MAX_TEXT, MAX_WORLD_NAME, parseWordLines, THEME_PRESETS, WORLD_ICONS, worldDraftError, type LevelDraft, type WorldDraft } from './core/customWorlds';
@@ -151,7 +151,7 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
     ['Spawn every', `${s.spawnInterval.toFixed(1)}s`],
     ['Max enemies', String(s.maxEnemies)],
     ['Gold', `×${s.goldMultiplier.toFixed(1)}`],
-    ...(s.boss ? [['Boss lives', String(s.bossLives)]] : []),
+    ...(s.boss ? [['Boss lives', s.bosses.map((b) => bossLivesFor(s.level, b)).join(' + ')]] : []),
   ] as [string, string][]) {
     const chip = document.createElement('span');
     chip.className = 'level-modifier';
@@ -212,7 +212,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   const hud = root.querySelector('#hud')!;
   const killCount = root.querySelector('.kill-count')!;
   // The boss, when there is one, comes on top of the regular quota.
-  const totalEnemies = enemyQuota(settings.level, level.words.length) + (settings.boss ? 1 : 0);
+  const totalEnemies = enemyQuota(settings.level, level.words.length) + (settings.boss ? settings.bosses.length : 0);
   const pausedOverlay = root.querySelector<HTMLElement>('#paused')!;
   let paused = false;
 
@@ -305,7 +305,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
           droppedArtifact = drop.artifact;
         }
         void repo.save(profile);
-        void finish('Boss defeated! Level complete!', true);
+        if (allBossesSlain(battle, settings)) void finish('Boss defeated! Level complete!', true);
       } else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
       return;
     }

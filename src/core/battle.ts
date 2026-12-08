@@ -1,4 +1,4 @@
-import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
+import { bossLivesFor, difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
@@ -34,7 +34,7 @@ export function enemyTypesAt(difficulty: number): EnemyType[] {
   const settings = difficultySettings(difficulty);
   const regular = ENEMY_TYPES.filter((t) => t.from <= settings.level).map((t) => t.type);
   // Bosses lead the way and fire missiles, while regular enemies keep coming alongside them.
-  if (settings.boss) return [settings.bossType, ...regular, 'missile'];
+  if (settings.boss) return [...new Set([...settings.bosses, ...regular, 'missile' as const])];
   return regular;
 }
 
@@ -81,6 +81,30 @@ export interface Enemy {
   cloud?: CloudWord[];
   /** While set, typing cannot hurt the boss: its correct cloud words must be clicked first. */
   shielded?: boolean;
+  /** Wordcloud boss: seconds until it teleports while shielded. */
+  teleportTimer?: number;
+}
+
+/** A shielded wordcloud boss jumps to a new spot this often. */
+export const CLOUD_TELEPORT_SECONDS = 10;
+/** The wordcloud boss shows up this many seconds into the battle at the earliest. */
+export const CLOUD_ARRIVAL_SECONDS = 6;
+/** Length of the fade in after arriving and the fade out before each teleport. */
+export const CLOUD_FADE_SECONDS = 0.6;
+
+/** 0 (invisible) to 1 (solid): how much of the shielded cloud shows, fading around its teleports. */
+export function cloudPresence(e: Enemy): number {
+  if (e.type !== 'wordcloud' || !e.shielded || e.teleportTimer === undefined) return 1;
+  const appearing = (CLOUD_TELEPORT_SECONDS - e.teleportTimer) / CLOUD_FADE_SECONDS;
+  const vanishing = e.teleportTimer / CLOUD_FADE_SECONDS;
+  return Math.max(0, Math.min(1, appearing, vanishing));
+}
+
+/** A random spot well inside the field, around `anchor`, where the cloud (and its words) stay on screen. */
+function cloudSpot(anchor: Point, spawnRadius: number, stretch: Point, rand: () => number): Point {
+  const angle = rand() * Math.PI * 2;
+  const r = spawnRadius * (0.5 + rand() * 0.25);
+  return { x: anchor.x + Math.cos(angle) * r * stretch.x, y: anchor.y + Math.sin(angle) * r * stretch.y };
 }
 
 export interface CloudWord {
@@ -266,6 +290,8 @@ export interface BattleState {
   spawnTimer: number;
   /** Whether this run's boss has appeared. */
   bossSpawned: boolean;
+  /** How many bosses have appeared so far (difficulty 20 has four). */
+  bossCount?: number;
   nextId: number;
   /** Direction the turret points, in radians. */
   turretAngle: number;
@@ -278,6 +304,8 @@ export interface BattleState {
   /** Seconds until the next pickup for `owner:kind`. */
   pickupTimers: Record<string, number>;
   bossShotTimer: number;
+  /** Seconds the battle has run, used to delay the wordcloud boss's arrival. */
+  elapsed?: number;
   /** Enemies that reached the wall during the last step. */
   landed: Enemy[];
 }
@@ -330,6 +358,11 @@ export function isDefeated(state: BattleState): boolean {
   return state.baseHealth <= 0;
 }
 
+/** True once every boss of the level has appeared and been slain. */
+export function allBossesSlain(state: BattleState, difficulty: DifficultySettings): boolean {
+  return difficulty.boss && (state.bossCount ?? (state.bossSpawned ? 1 : 0)) >= difficulty.bosses.length && !state.enemies.some((e) => isBoss(e.type));
+}
+
 /**
  * Advances the battle. `masteredWordIds` lists the word of every enemy slain this run (repeats included);
  * the level is cleared once `enemyQuota` of them have been slain.
@@ -363,6 +396,14 @@ export function stepBattle(
       continue;
     }
     const anchor = (e.target && field?.anchors?.[e.target]) || ORIGIN;
+    if (e.type === 'wordcloud' && e.shielded) {
+      // A shielded cloud hangs in the field and hops to a new spot now and then instead of advancing.
+      const timer = (e.teleportTimer ?? CLOUD_TELEPORT_SECONDS) - dt;
+      const hopped = timer <= 0;
+      const cloud = e.cloud?.some((w) => w.flash) ? e.cloud.map((w) => (w.flash ? { ...w, flash: Math.max(0, w.flash - dt) } : w)) : e.cloud;
+      enemies.push({ ...e, ...(cloud ? { cloud } : {}), pos: hopped ? cloudSpot(anchor, spawnRadius, stretch, rand) : e.pos, teleportTimer: hopped ? CLOUD_TELEPORT_SECONDS : timer });
+      continue;
+    }
     const rx = e.pos.x - anchor.x;
     const ry = e.pos.y - anchor.y;
     const dist = Math.hypot(rx, ry);
@@ -389,6 +430,8 @@ export function stepBattle(
   const beams = state.beams.map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
   const popups = state.popups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0);
   let { nextId, spawnTimer, bossSpawned, bossShotTimer } = state;
+  const elapsed = (state.elapsed ?? 0) + dt;
+  let bossCount = state.bossCount ?? (state.bossSpawned ? 1 : 0);
   // The spawn clock only runs while there is room, so a freed-up slot never triggers an instant spawn.
   if (!frozen && enemies.length < difficulty.maxEnemies) spawnTimer -= dt;
 
@@ -396,16 +439,25 @@ export function stepBattle(
   const quota = enemyQuota(difficulty.level, level.words.length);
   const killed = masteredWordIds.length;
   const allSlain = level.words.length > 0 && killed >= quota;
-  if (!frozen && difficulty.boss && !bossSpawned && allSlain && enemies.length === 0) {
+  // The wordcloud boss joins the regular enemies a few seconds in; other first bosses wait until every regular enemy is slain.
+  // Later bosses (difficulty 20) follow as soon as the previous one has fallen.
+  const nextBoss = difficulty.boss ? difficulty.bosses[bossCount] : undefined;
+  const bossDue = bossCount > 0 ? !enemies.some((e) => isBoss(e.type)) : nextBoss === 'wordcloud' ? elapsed >= CLOUD_ARRIVAL_SECONDS : allSlain && enemies.length === 0;
+  if (!frozen && nextBoss && bossDue) {
     const word = level.words[Math.floor(rand() * level.words.length)]!;
     const angle = rand() * Math.PI * 2;
-    const pos = { x: Math.cos(angle) * spawnRadius * stretch.x, y: Math.sin(angle) * spawnRadius * stretch.y };
-    const boss: Enemy = { id: nextId++, type: difficulty.bossType, word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives };
+    const pos = nextBoss === 'wordcloud'
+      ? cloudSpot(ORIGIN, spawnRadius, stretch, rand)
+      : { x: Math.cos(angle) * spawnRadius * stretch.x, y: Math.sin(angle) * spawnRadius * stretch.y };
+    const lives = bossLivesFor(difficulty.level, nextBoss);
+    const boss: Enemy = { id: nextId++, type: nextBoss, word, pos, lives, maxLives: lives };
     if (boss.type === 'wordcloud') {
       boss.cloud = makeCloud(level.words, rand);
       boss.shielded = true;
+      boss.teleportTimer = CLOUD_TELEPORT_SECONDS;
     }
     enemies.push(boss);
+    bossCount++;
     bossSpawned = true;
   }
 
@@ -455,7 +507,9 @@ export function stepBattle(
 
   // While a boss is alive, regular enemies keep coming; otherwise only the level's quota is sent.
   const bossAlive = enemies.some((e) => isBoss(e.type));
-  const stillToSpawn = bossAlive ? Infinity : quota - killed - enemies.filter((e) => !isBoss(e.type) && !isSummoned(e.type)).length;
+  // A wordcloud level also sends regular enemies before the boss arrives, although its quota is 0.
+  const unbounded = bossAlive || (difficulty.boss && difficulty.bosses[0] === 'wordcloud' && bossCount < difficulty.bosses.length);
+  const stillToSpawn = unbounded ? Infinity : quota - killed - enemies.filter((e) => !isBoss(e.type) && !isSummoned(e.type)).length;
   if (!frozen && spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
     const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;
@@ -478,7 +532,7 @@ export function stepBattle(
     }
   }
 
-  return { ...state, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossShotTimer, freeze, taunt, landed };
+  return { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, taunt, landed };
 }
 
 export interface FireResult {

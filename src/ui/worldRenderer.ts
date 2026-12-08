@@ -1,4 +1,4 @@
-import { BLAST_SECONDS, CLOUD_SIZE, CLOUD_WORD_HEIGHT, cloudSlot, cloudWordWidth, EXPLOSION_SECONDS, isBoss, isShielded, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
+import { BLAST_SECONDS, CLOUD_SIZE, CLOUD_WORD_HEIGHT, cloudPresence, cloudSlot, cloudWordWidth, EXPLOSION_SECONDS, isBoss, isShielded, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
@@ -1067,6 +1067,14 @@ function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, targetName?: string, aim: Point = { x: 0, y: 0 }, labelScale = 1): void {
   ctx.save();
   ctx.translate(e.pos.x, e.pos.y);
+  const presence = cloudPresence(e);
+  if (presence < 1) {
+    // The cloud swirls in and out of existence around each teleport.
+    ctx.globalAlpha *= presence;
+    const s = 0.3 + 0.7 * presence;
+    ctx.scale(s, s);
+    ctx.rotate((1 - presence) * Math.PI * 3 * (e.teleportTimer! < 1 ? -1 : 1));
+  }
 
   ctx.save();
   // Bodies are drawn facing up; rotate so they face the base.
