@@ -1,6 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { addGold, applyAnswer, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord } from './game';
+import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord } from './game';
 import type { Level } from './types';
+
+describe('availableWorldIds', () => {
+  const worlds = [{ id: 'english' }, { id: 'spanish' }, { id: 'onepiece' }];
+  const levels = [
+    { id: 'e1', worldId: 'english' },
+    { id: 's1', worldId: 'spanish' },
+    { id: 'o1', worldId: 'onepiece' },
+  ];
+
+  it('defaults to the first world plus worlds already played', () => {
+    const fresh = createProfile('p', 'P');
+    expect(availableWorldIds(fresh, worlds, levels)).toEqual(['english']);
+    const played = { ...fresh, progress: { o1: { levelId: 'o1', completed: false, masteredWordIds: [], correctCount: 1, wrongCount: 0 } } };
+    expect(availableWorldIds(played, worlds, levels)).toEqual(['english', 'onepiece']);
+  });
+
+  it('uses the chosen worlds once set, in world order', () => {
+    const chosen = { ...createProfile('p', 'P'), enabledWorlds: ['onepiece', 'spanish'] };
+    expect(availableWorldIds(chosen, worlds, levels)).toEqual(['spanish', 'onepiece']);
+  });
+});
 
 const level: Level = {
   id: 'l1',

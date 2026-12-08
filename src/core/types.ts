@@ -94,5 +94,7 @@ export interface PlayerProfile {
   difficultyCleared: Record<string, number>;
   /** The one class the player has bought, if any. */
   playerClass?: ClassId;
+  /** World ids the player has chosen to see in the world picker; unset until they choose. */
+  enabledWorlds?: string[];
   stats?: PlayerStats;
 }

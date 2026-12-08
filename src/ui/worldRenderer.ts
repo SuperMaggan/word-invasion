@@ -1,4 +1,4 @@
-import { EXPLOSION_SECONDS, isBoss, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type Pickup } from '../core/battle';
+import { EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
@@ -582,6 +582,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     for (const e of overlay.battle.enemies) drawEnemy(ctx, e, true, e.target ? overlay.names?.[e.target] : undefined);
     for (const p of overlay.battle.pickups) drawPickup(ctx, p);
     drawExplosions(ctx, overlay.battle);
+    drawMissedAnswers(ctx, overlay.battle);
     if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze);
     drawTyped(ctx, world, overlay.typed);
     drawGoldPopups(ctx, overlay.battle);
@@ -690,6 +691,7 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     }
     for (const p of layer.battle.pickups) drawPickup(ctx, p);
     drawExplosions(ctx, layer.battle);
+    if (layer.mine) drawMissedAnswers(ctx, layer.battle);
     drawGoldPopups(ctx, layer.battle);
     ctx.restore();
   }
@@ -782,6 +784,27 @@ function drawExplosions(ctx: CanvasRenderingContext2D, battle: BattleState): voi
       ctx.arc(x.pos.x + Math.cos(a) * d, x.pos.y + Math.sin(a) * d, 3 * (1 - t) + 1, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  ctx.restore();
+}
+
+function drawMissedAnswers(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+  ctx.save();
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const m of battle.missed) {
+    const t = 1 - m.ttl / MISSED_ANSWER_SECONDS;
+    const dist = 30 + t * 70;
+    const x = m.pos.x + m.drift.x * dist;
+    const y = m.pos.y + m.drift.y * dist;
+    ctx.globalAlpha = Math.min(1, m.ttl / (MISSED_ANSWER_SECONDS * 0.4));
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(60, 10, 10, 0.9)';
+    ctx.strokeText(m.text, x, y);
+    ctx.fillStyle = '#ffe9a0';
+    ctx.fillText(m.text, x, y);
   }
   ctx.restore();
 }

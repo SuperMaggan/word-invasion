@@ -79,9 +79,19 @@ export interface GoldPopup {
 
 export const POPUP_SECONDS = 1;
 export const EXPLOSION_SECONDS = 0.6;
+export const MISSED_ANSWER_SECONDS = 2.5;
 
 export interface Explosion {
   pos: Point;
+  ttl: number;
+}
+
+/** The correct answer of an enemy that hit the wall, drifting away from the blast. */
+export interface MissedAnswer {
+  pos: Point;
+  /** Unit vector pointing away from the base that was hit. */
+  drift: Point;
+  text: string;
   ttl: number;
 }
 
@@ -90,6 +100,8 @@ export interface BattleState {
   beams: Beam[];
   /** Blasts where enemies hit the wall. */
   explosions: Explosion[];
+  /** Correct answers of the enemies that reached the wall, floating away from the blast. */
+  missed: MissedAnswer[];
   /** Floating "+gold" labels shown where an enemy died. */
   popups: GoldPopup[];
   baseHealth: number;
@@ -132,6 +144,7 @@ export function createBattle(maxHealth = STARTING_HEALTH): BattleState {
     enemies: [],
     beams: [],
     explosions: [],
+    missed: [],
     popups: [],
     baseHealth: maxHealth,
     maxHealth,
@@ -176,6 +189,7 @@ export function stepBattle(
   const enemies: Enemy[] = [];
   const landed: Enemy[] = [];
   const explosions = state.explosions.map((x) => ({ ...x, ttl: x.ttl - dt })).filter((x) => x.ttl > 0);
+  const missed = state.missed.map((m) => ({ ...m, ttl: m.ttl - dt })).filter((m) => m.ttl > 0);
   for (const e of state.enemies) {
     if (frozen) {
       enemies.push(e);
@@ -192,7 +206,9 @@ export function stepBattle(
       baseHealth -= taunt > 0 ? Math.max(1, Math.ceil(damage / 2)) : damage;
       landed.push(e);
       const k = world.base.wallRadius / dist;
-      explosions.push({ pos: { x: anchor.x + rx * k, y: anchor.y + ry * k }, ttl: EXPLOSION_SECONDS });
+      const hitPos = { x: anchor.x + rx * k, y: anchor.y + ry * k };
+      explosions.push({ pos: hitPos, ttl: EXPLOSION_SECONDS });
+      missed.push({ pos: hitPos, drift: { x: rx / dist, y: ry / dist }, text: e.word.answers[0] ?? '', ttl: MISSED_ANSWER_SECONDS });
       continue;
     }
     const k = next / dist;
@@ -256,7 +272,7 @@ export function stepBattle(
     }
   }
 
-  return { ...state, enemies, beams, explosions, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossShotTimer, freeze, taunt, landed };
+  return { ...state, enemies, beams, explosions, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossShotTimer, freeze, taunt, landed };
 }
 
 export interface FireResult {

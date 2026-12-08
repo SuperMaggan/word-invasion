@@ -48,6 +48,20 @@ export function createProfile(id: string, name: string): PlayerProfile {
   return { id, name, gold: 0, upgrades: {}, progress: {}, difficultyCleared: {} };
 }
 
+/**
+ * Worlds the player has chosen to see. Until they choose, it is the first world plus any world they already have progress in.
+ */
+export function availableWorldIds(
+  profile: PlayerProfile,
+  worlds: readonly { id: string }[],
+  levels: readonly { id: string; worldId: string }[],
+): string[] {
+  const chosen = profile.enabledWorlds;
+  if (chosen) return worlds.filter((w) => chosen.includes(w.id)).map((w) => w.id);
+  const played = new Set(levels.filter((l) => profile.progress[l.id]).map((l) => l.worldId));
+  return worlds.filter((w, i) => i === 0 || played.has(w.id)).map((w) => w.id);
+}
+
 export function addGold(profile: PlayerProfile, amount: number): PlayerProfile {
   return { ...profile, gold: profile.gold + amount };
 }

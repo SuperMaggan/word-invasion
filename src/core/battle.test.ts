@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
+import { createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -75,6 +75,17 @@ describe('battle', () => {
     expect(s.baseHealth).toBe(STARTING_HEALTH - ENEMY_DAMAGE.scarab);
     expect(s.explosions).toHaveLength(1);
     expect(Math.hypot(s.explosions[0]!.pos.x, s.explosions[0]!.pos.y)).toBeCloseTo(world.base.wallRadius);
+  });
+
+  it('shows the correct answer drifting away from where an enemy hit the wall', () => {
+    let s = stepBattle(createBattle(), 0.1, level, [], world, () => 0);
+    const answer = s.enemies[0]!.word.answers[0];
+    s = stepBattle(s, 1000, level, ['a', 'b'], world, () => 0);
+    expect(s.missed).toHaveLength(1);
+    const m = s.missed[0]!;
+    expect(m.text).toBe(answer);
+    expect(m.drift.x * m.pos.x + m.drift.y * m.pos.y).toBeGreaterThan(0);
+    expect(stepBattle(s, MISSED_ANSWER_SECONDS + 0.1, level, ['a', 'b'], world, () => 0).missed).toHaveLength(0);
   });
 
   it('only spawns one-life enemies on difficulty 1 and 2 and at most two lives on 3', () => {

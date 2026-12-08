@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, nextUpgradeCost, upgradeLevel, UPGRADES } from './upgrades';
+import { buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, nextUpgradeCost, upgradeLevel, upgradePercent, UPGRADES } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
 describe('upgrades', () => {
+  it('reports the share of available upgrade levels owned', () => {
+    const p = createProfile('p', 'P');
+    expect(upgradePercent(p)).toBe(0);
+    const maxed = Object.fromEntries(UPGRADES.filter((u) => !u.id.endsWith('-power')).map((u) => [u.id, u.maxLevel]));
+    expect(upgradePercent({ ...p, upgrades: maxed })).toBe(100);
+    expect(upgradePercent({ ...p, upgrades: { houses: 1 } })).toBeGreaterThan(0);
+  });
+
   it('refinery adds 1 gold per level to kills', () => {
     const p = { ...createProfile('p', 'P'), upgrades: { refinery: 3 } };
     expect(goldForKill(p, 2)).toBe(5);

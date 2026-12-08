@@ -1,6 +1,6 @@
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
 import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
-import { addGold, applyAnswer, createProfile, findContinueLevelId } from './core/game';
+import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId } from './core/game';
 import { createBattle, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import type { PlayerProfile } from './core/types';
@@ -23,20 +23,28 @@ import {
   UPGRADE_SECTIONS,
   UPGRADES,
   upgradeLevel,
+  upgradePercent,
 } from './core/upgrades';
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { StaticLevelProvider } from './levels/staticLevelProvider';
 import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
+import { worldIconHtml } from './ui/worldIcons';
+import { skullSvg } from './ui/skullIcons';
 
 const PLAYER_ID = 'local-player';
 /** Owner id for the single player's class pickups. */
 const ME = 'me';
 const LAST_USER_KEY = 'word-invasion:last-user';
+const SELECTED_WORLD_KEY = 'word-invasion:selected-world';
 const repo = new LocalStoragePlayerRepository(window.localStorage);
 const levels = new StaticLevelProvider();
 const world = createWorld();
 const root = document.getElementById('app')!;
+document.querySelector('#footer .version')!.textContent = __APP_VERSION__;
+let selectedWorldId = window.localStorage.getItem(SELECTED_WORLD_KEY) ?? '';
+/** Difficulty picked per level on the week list; defaults to the highest unlocked. */
+const selectedDifficulty = new Map<string, number>();
 
 const CANVAS_HTML = '<canvas></canvas>';
 
@@ -92,7 +100,7 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
     list.append(li);
   }
   root.querySelector('#defend')!.addEventListener('click', () => void runLevel(profile, levelId, difficulty));
-  root.querySelector('#back')!.addEventListener('click', () => void showDifficultySelect(profile, levelId));
+  root.querySelector('#back')!.addEventListener('click', () => void showWeekSelect(profile, level.worldId));
 }
 
 interface RunSummary {
@@ -163,7 +171,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     }
     root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
     root.querySelector('#again')!.addEventListener('click', () => void startLevel(profile, levelId, settings.level));
-    root.querySelector('#back')!.addEventListener('click', () => void showDifficultySelect(profile, levelId));
+    root.querySelector('#back')!.addEventListener('click', () => void showWeekSelect(profile, level.worldId));
   };
 
   function onKey(e: KeyboardEvent): void {
@@ -303,19 +311,30 @@ async function showLevelComplete(profile: PlayerProfile, levelId: string, diffic
 }
 
 async function showIntro(profile: PlayerProfile): Promise<void> {
-  await useWorldTheme();
-  const list = await levels.list();
+  const worlds = await levels.listWorlds();
+  const allLevels = await levels.list();
+  const availableIds = availableWorldIds(profile, worlds, allLevels);
+  const availableWorlds = worlds.filter((w) => availableIds.includes(w.id));
+  if (!availableIds.includes(selectedWorldId)) selectedWorldId = availableIds[0] ?? '';
+  if (selectedWorldId) await useWorldTheme(selectedWorldId);
+  else await useWorldTheme();
+  window.localStorage.setItem(SELECTED_WORLD_KEY, selectedWorldId);
+  const list = allLevels.filter((l) => availableIds.includes(l.worldId));
   const continueId = findContinueLevelId(profile, list);
   root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="screen intro"><h1>Word Invasion</h1>
     <button id="continue">Continue</button>
-    <button id="select">Level select</button>
+    <div class="level-select-row">
+      <div class="world-picker">
+        <button id="world-toggle" class="world-select-toggle" type="button" aria-label="Select world" aria-expanded="false"></button>
+        <div id="world-options" class="world-options" role="group" aria-label="Select a world" hidden></div>
+      </div>
+      <button id="select">Level select</button>
+    </div>
     <button id="multiplayer">Multiplayer</button>
-    <button id="upgrade">Upgrade <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
-    <button id="stats">Statistics</button>
+    <button id="upgrade">Upgrade <span class="upgrade-percent">${upgradePercent(profile)}%</span> <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <p id="note"></p>
-  </div><span class="version"></span><span class="author">supermagnus@gmail.com</span><div class="account"></div></div>`;
-  root.querySelector('.version')!.textContent = __APP_VERSION__;
-  renderAccount(root.querySelector<HTMLElement>('.account')!, profile);
+  </div><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><span class="account-slot"></span></div></div>`;
+  renderAccount(root.querySelector<HTMLElement>('.account-slot')!, profile);
 
   const canvas = root.querySelector('canvas')!;
   root.querySelector<HTMLElement>('h1')!.style.animationDuration = `${INTRO_SHOT_CYCLE}s`;
@@ -336,13 +355,93 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   if (continueId) {
     const next = list.find((l) => l.id === continueId);
     const difficulty = unlockedDifficulty(profile.difficultyCleared[continueId] ?? 0);
-    if (next) cont.textContent = `Continue: ${next.name} (difficulty ${difficulty})`;
+    if (next) {
+      const [title, ...rest] = next.name.split(' – ');
+      const description = rest.join(' – ');
+      cont.textContent = '';
+      const top = document.createElement('span');
+      top.className = 'continue-title';
+      top.textContent = title ?? next.name;
+      cont.append(top);
+      const play = document.createElement('span');
+      play.className = 'continue-play';
+      play.setAttribute('aria-hidden', 'true');
+      play.textContent = '▶';
+      cont.append(play);
+      if (description) {
+        const sub = document.createElement('span');
+        sub.className = 'continue-description';
+        sub.textContent = description;
+        cont.append(sub);
+      }
+      cont.title = 'Continue';
+      cont.setAttribute('aria-label', `Continue: ${next.name}, difficulty ${difficulty}`);
+      const skull = document.createElement('span');
+      skull.className = 'continue-skull';
+      skull.title = `Difficulty ${difficulty}`;
+      skull.innerHTML = skullSvg(difficulty);
+      cont.append(skull);
+    }
     cont.addEventListener('click', () => void startLevel(profile, continueId, difficulty));
   } else {
     cont.disabled = true;
     root.querySelector('#note')!.textContent = list.length ? 'All levels completed!' : 'No levels available.';
   }
-  root.querySelector('#select')!.addEventListener('click', () => void showWorldSelect(profile));
+  const selectLevel = root.querySelector<HTMLButtonElement>('#select')!;
+  const worldToggle = root.querySelector<HTMLButtonElement>('#world-toggle')!;
+  const worldOptions = root.querySelector<HTMLElement>('#world-options')!;
+  const updateWorldToggle = () => {
+    const selected = availableWorlds.find((w) => w.id === selectedWorldId);
+    worldToggle.innerHTML = worldIconHtml(selectedWorldId);
+    worldToggle.title = selected ? `Selected world: ${selected.name}` : 'No worlds available';
+    worldToggle.setAttribute('aria-label', selected ? `Selected world: ${selected.name}. Change world` : 'No worlds available');
+    selectLevel.disabled = !selected;
+    for (const option of worldOptions.querySelectorAll<HTMLButtonElement>('.world-option[data-world-id]')) {
+      option.classList.toggle('selected', option.dataset.worldId === selectedWorldId);
+      option.setAttribute('aria-pressed', String(option.dataset.worldId === selectedWorldId));
+    }
+  };
+  for (const { id, name } of availableWorlds) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'world-option';
+    option.dataset.worldId = id;
+    option.setAttribute('aria-label', name);
+    option.setAttribute('aria-pressed', String(id === selectedWorldId));
+    const icon = document.createElement('span');
+    icon.className = 'world-option-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = worldIconHtml(id);
+    const label = document.createElement('span');
+    label.className = 'world-option-name';
+    label.textContent = name;
+    option.append(icon, label);
+    option.addEventListener('click', () => {
+      selectedWorldId = id;
+      window.localStorage.setItem(SELECTED_WORLD_KEY, id);
+      updateWorldToggle();
+      worldOptions.hidden = true;
+      worldToggle.setAttribute('aria-expanded', 'false');
+      void useWorldTheme(id);
+    });
+    worldOptions.append(option);
+  }
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'world-option world-add';
+  add.setAttribute('aria-label', 'Add worlds');
+  add.title = 'Choose which worlds to show';
+  add.innerHTML = '<span class="world-option-icon" aria-hidden="true">+</span><span class="world-option-name">Add</span>';
+  add.addEventListener('click', () => void showWorldManager(profile));
+  worldOptions.append(add);
+  updateWorldToggle();
+  worldToggle.addEventListener('click', () => {
+    worldOptions.hidden = !worldOptions.hidden;
+    worldToggle.setAttribute('aria-expanded', String(!worldOptions.hidden));
+  });
+  selectLevel.addEventListener('click', () => {
+    if (selectedWorldId) void showWeekSelect(profile, selectedWorldId);
+  });
   const multiplayerButton = root.querySelector<HTMLButtonElement>('#multiplayer')!;
   if (profile.id === PLAYER_ID) {
     multiplayerButton.disabled = true;
@@ -510,21 +609,45 @@ async function showStatistics(profile: PlayerProfile): Promise<void> {
   );
 }
 
-async function showWorldSelect(profile: PlayerProfile): Promise<void> {
-  await useWorldTheme();
+async function showWorldManager(profile: PlayerProfile): Promise<void> {
   const worlds = await levels.listWorlds();
-  root.innerHTML = `<div class="screen"><h1>Select world</h1><div id="items" class="items"></div><button id="back">Back</button></div>`;
-  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
-  const items = root.querySelector('#items')!;
+  const chosen = new Set(availableWorldIds(profile, worlds, await levels.list()));
+  root.innerHTML = `<div class="screen"><h1>Worlds</h1><p>Tick the worlds you want to see</p><div id="items" class="items world-checks"></div><div><button id="back">Back</button> <button id="done">Done</button></div></div>`;
+  const done = root.querySelector<HTMLButtonElement>('#done')!;
+  const update = () => {
+    done.disabled = chosen.size === 0;
+  };
   for (const { id, name } of worlds) {
-    const btn = document.createElement('button');
-    btn.textContent = name;
-    btn.addEventListener('click', () => void showWeekSelect(profile, id));
-    items.append(btn);
+    const label = document.createElement('label');
+    label.className = 'world-check';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = chosen.has(id);
+    box.addEventListener('change', () => {
+      if (box.checked) chosen.add(id);
+      else chosen.delete(id);
+      update();
+    });
+    const icon = document.createElement('span');
+    icon.className = 'world-check-icon';
+    icon.innerHTML = worldIconHtml(id);
+    const text = document.createElement('span');
+    text.textContent = name;
+    label.append(box, icon, text);
+    root.querySelector('#items')!.append(label);
   }
+  update();
+  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  done.addEventListener('click', async () => {
+    const next = { ...profile, enabledWorlds: worlds.filter((w) => chosen.has(w.id)).map((w) => w.id) };
+    await repo.save(next);
+    await showIntro(next);
+  });
 }
 
 async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<void> {
+  selectedWorldId = worldId;
+  window.localStorage.setItem(SELECTED_WORLD_KEY, worldId);
   await useWorldTheme(worldId);
   const worlds = await levels.listWorlds();
   const weeks = (await levels.list()).filter((l) => l.worldId === worldId);
@@ -533,38 +656,72 @@ async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<
 
   const title = worlds.find((w) => w.id === worldId)?.name ?? worldId;
   root.innerHTML = `<div class="screen"><h1></h1><div id="items" class="items"></div><button id="back">Back</button></div>`;
-  root.querySelector('h1')!.textContent = title;
-  root.querySelector('#back')!.addEventListener('click', () => void showWorldSelect(profile));
+  root.querySelector('h1')!.className = 'world-title';
+  root.querySelector('h1')!.innerHTML = `<span class="world-title-icon">${worldIconHtml(worldId)}</span>`;
+  root.querySelector('h1')!.append(title);
+  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
   const items = root.querySelector('#items')!;
   weeks.forEach(({ id, week }, i) => {
+    const row = document.createElement('div');
+    row.className = 'week-row';
     const btn = document.createElement('button');
     const completed = profile.progress[id]?.completed;
-    btn.textContent = `Week ${week}${completed ? ' ✓' : i === currentIndex ? ' (current)' : ''}`;
+    btn.textContent = `${i === currentIndex && !completed ? '→ ' : ''}Week ${week}${completed ? ' ✓' : ''}`;
     // Later weeks stay locked until the earlier ones are completed.
-    btn.disabled = i > currentIndex;
+    const locked = i > currentIndex;
+    btn.disabled = locked;
     if (i === currentIndex) btn.style.fontWeight = 'bold';
-    btn.addEventListener('click', () => void showDifficultySelect(profile, id));
-    items.append(btn);
-  });
-}
+    const cleared = profile.difficultyCleared[id] ?? 0;
+    const unlocked = unlockedDifficulty(cleared);
+    const chosenDifficulty = () => Math.min(selectedDifficulty.get(id) ?? unlocked, unlocked);
+    btn.addEventListener('click', () => void startLevel(profile, id, chosenDifficulty()));
+    row.append(btn);
 
-async function showDifficultySelect(profile: PlayerProfile, levelId: string): Promise<void> {
-  const level = await levels.get(levelId);
-  if (!level) return;
-  await useWorldTheme(level.worldId);
-  const cleared = profile.difficultyCleared[levelId] ?? 0;
-  const unlocked = unlockedDifficulty(cleared);
-  root.innerHTML = `<div class="screen"><h1></h1><p>Select difficulty</p><div id="items" class="items"></div><button id="back">Back</button></div>`;
-  root.querySelector('h1')!.textContent = level.name;
-  root.querySelector('#back')!.addEventListener('click', () => void showWeekSelect(profile, level.worldId));
-  const items = root.querySelector('#items')!;
-  for (let d = 1; d <= MAX_DIFFICULTY; d++) {
-    const btn = document.createElement('button');
-    btn.textContent = `Difficulty ${d} (×${difficultySettings(d).goldMultiplier.toFixed(1)} gold)${d <= cleared ? ' ✓' : ''}`;
-    btn.disabled = d > unlocked;
-    btn.addEventListener('click', () => void startLevel(profile, levelId, d));
-    items.append(btn);
-  }
+    const picker = document.createElement('div');
+    picker.className = 'difficulty-picker';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'difficulty-toggle';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.disabled = locked;
+    const options = document.createElement('div');
+    options.className = 'difficulty-options';
+    options.hidden = true;
+    const labelFor = (d: number) => `Difficulty ${d} (×${difficultySettings(d).goldMultiplier.toFixed(1)} gold)${d <= cleared ? ' ✓' : ''}`;
+    const update = () => {
+      const d = chosenDifficulty();
+      toggle.innerHTML = skullSvg(d);
+      toggle.title = `${labelFor(d)} – change difficulty`;
+      toggle.setAttribute('aria-label', `${labelFor(d)}. Change difficulty`);
+      for (const option of options.querySelectorAll<HTMLButtonElement>('.skull')) option.classList.toggle('selected', Number(option.dataset.difficulty) === d);
+    };
+    for (let d = 1; d <= MAX_DIFFICULTY; d++) {
+      const skull = document.createElement('button');
+      skull.type = 'button';
+      skull.className = 'skull';
+      skull.dataset.difficulty = String(d);
+      skull.innerHTML = skullSvg(d);
+      skull.disabled = d > unlocked;
+      skull.classList.toggle('cleared', d <= cleared);
+      skull.title = labelFor(d);
+      skull.setAttribute('aria-label', labelFor(d));
+      skull.addEventListener('click', () => {
+        selectedDifficulty.set(id, d);
+        options.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        update();
+      });
+      options.append(skull);
+    }
+    toggle.addEventListener('click', () => {
+      options.hidden = !options.hidden;
+      toggle.setAttribute('aria-expanded', String(!options.hidden));
+    });
+    update();
+    picker.append(toggle, options);
+    row.append(picker);
+    items.append(row);
+  });
 }
 
 async function loadPlayer(name: string | null): Promise<PlayerProfile> {

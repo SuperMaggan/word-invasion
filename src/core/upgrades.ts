@@ -232,3 +232,14 @@ export function buyUpgrade(profile: PlayerProfile, def: UpgradeDef): PlayerProfi
     upgrades: { ...profile.upgrades, [def.id]: level + 1 },
   };
 }
+
+/** Share (0-100) of the upgrade levels available to this player that they have bought. */
+export function upgradePercent(profile: PlayerProfile): number {
+  const available = UPGRADES.filter((def) => {
+    const owner = CLASSES.find((c) => c.upgradeId === def.id);
+    return !owner || profile.playerClass === owner.id;
+  });
+  const max = available.reduce((sum, def) => sum + def.maxLevel, 0);
+  const owned = available.reduce((sum, def) => sum + Math.min(upgradeLevel(profile, def.id), def.maxLevel), 0);
+  return max === 0 ? 0 : Math.round((owned / max) * 100);
+}
