@@ -96,6 +96,12 @@ export interface PlayerProfile {
   playerClass?: ClassId;
   /** World ids the player has chosen to see in the world picker; unset until they choose. */
   enabledWorlds?: string[];
+  /** Enemy types the player has encountered. */
+  seenEnemies?: string[];
+  /** Ids of the artifacts the player has acquired. */
+  artifacts?: string[];
+  /** Ids of the artifacts currently equipped (at most MAX_ACTIVE_ARTIFACTS). */
+  activeArtifacts?: string[];
   /** Icon chosen to represent the player. */
   avatar?: string;
   stats?: PlayerStats;

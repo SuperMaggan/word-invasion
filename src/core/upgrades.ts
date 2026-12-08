@@ -20,7 +20,59 @@ export interface UpgradeDef {
 export const UPGRADE_SECTIONS: UpgradeSection[] = [
   { id: 'base', name: 'Base upgrade' },
   { id: 'classes', name: 'Classes' },
+  { id: 'artifacts', name: 'Artifacts' },
 ];
+
+export const MAX_ACTIVE_ARTIFACTS = 3;
+
+export interface ArtifactDef {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+}
+
+export const ARTIFACTS: ArtifactDef[] = [
+  { id: 'lucky-coin', name: 'Lucky coin', icon: '🪙', description: '+1 gold for every enemy destroyed.' },
+  { id: 'heart-amulet', name: 'Heart amulet', icon: '❤️', description: '+2 lives in every level.' },
+  { id: 'sharp-lens', name: 'Sharp lens', icon: '🔍', description: '+1 laser damage.' },
+  { id: 'gear', name: 'Golden gear', icon: '⚙️', description: 'The factory produces 2 more gold each time.' },
+  { id: 'piggy-bank', name: 'Piggy bank', icon: '🐷', description: '+5% bank interest (needs a Bank).' },
+  { id: 'crown', name: 'Crown', icon: '👑', description: '+1 life and +1 gold per enemy.' },
+];
+
+/** Chance that a defeated boss drops an artifact. */
+export const ARTIFACT_DROP_CHANCE = 0.4;
+
+export function hasArtifact(profile: PlayerProfile, id: string): boolean {
+  return (profile.activeArtifacts ?? []).includes(id) && (profile.artifacts ?? []).includes(id);
+}
+
+/** Maybe awards a random artifact the player doesn't own yet; it is equipped when a slot is free. */
+export function dropArtifact(profile: PlayerProfile, rng: () => number): { profile: PlayerProfile; artifact: ArtifactDef } | null {
+  const owned = profile.artifacts ?? [];
+  const missing = ARTIFACTS.filter((a) => !owned.includes(a.id));
+  if (missing.length === 0 || rng() >= ARTIFACT_DROP_CHANCE) return null;
+  const artifact = missing[Math.floor(rng() * missing.length)]!;
+  const active = profile.activeArtifacts ?? [];
+  return {
+    artifact,
+    profile: {
+      ...profile,
+      artifacts: [...owned, artifact.id],
+      activeArtifacts: active.length < MAX_ACTIVE_ARTIFACTS ? [...active, artifact.id] : active,
+    },
+  };
+}
+
+/** Equips or unequips an owned artifact; returns null when all slots are taken. */
+export function toggleArtifact(profile: PlayerProfile, id: string): PlayerProfile | null {
+  if (!(profile.artifacts ?? []).includes(id)) return null;
+  const active = profile.activeArtifacts ?? [];
+  if (active.includes(id)) return { ...profile, activeArtifacts: active.filter((a) => a !== id) };
+  if (active.length >= MAX_ACTIVE_ARTIFACTS) return null;
+  return { ...profile, activeArtifacts: [...active, id] };
+}
 
 export interface ClassDef {
   id: ClassId;
@@ -148,12 +200,13 @@ export const UPGRADES: UpgradeDef[] = [
 
 /** Starting lives for a battle: 3 plus 1 per Lives level. */
 export function maxLives(profile: PlayerProfile): number {
-  return STARTING_HEALTH + upgradeLevel(profile, 'lives');
+  return STARTING_HEALTH + upgradeLevel(profile, 'lives') + (hasArtifact(profile, 'heart-amulet') ? 2 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0);
 }
 
 /** Gold awarded for a kill: base reward plus 1 per refinery level, scaled by difficulty. */
 export function goldForKill(profile: PlayerProfile, baseGold: number, goldMultiplier = 1): number {
-  return Math.round((baseGold + upgradeLevel(profile, 'refinery')) * goldMultiplier);
+  const bonus = (hasArtifact(profile, 'lucky-coin') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0);
+  return Math.round((baseGold + upgradeLevel(profile, 'refinery') + bonus) * goldMultiplier);
 }
 
 export function upgradeLevel(profile: PlayerProfile, upgradeId: string): number {
@@ -163,12 +216,13 @@ export function upgradeLevel(profile: PlayerProfile, upgradeId: string): number 
 /** Gold the factory produces every `FACTORY_SECONDS`. */
 export const FACTORY_SECONDS = 5;
 export function factoryGold(profile: PlayerProfile): number {
-  return upgradeLevel(profile, 'factory');
+  const level = upgradeLevel(profile, 'factory');
+  return level + (level > 0 && hasArtifact(profile, 'gear') ? 2 : 0);
 }
 
 /** Laser damage per hit: 1 plus 1 per laser level. */
 export function laserDamage(profile: PlayerProfile): number {
-  return 1 + upgradeLevel(profile, 'laser');
+  return 1 + upgradeLevel(profile, 'laser') + (hasArtifact(profile, 'sharp-lens') ? 1 : 0);
 }
 
 /** Interest rate paid on all gold at the end of a won round: 10% at bank level 1, +5% per further level. */
@@ -177,7 +231,9 @@ export function interestRate(bankLevel: number): number {
 }
 
 export function interestOn(profile: PlayerProfile): number {
-  return Math.floor(profile.gold * interestRate(upgradeLevel(profile, 'bank')));
+  const bankLevel = upgradeLevel(profile, 'bank');
+  const bonus = bankLevel > 0 && hasArtifact(profile, 'piggy-bank') ? 0.05 : 0;
+  return Math.floor(profile.gold * (interestRate(bankLevel) + bonus));
 }
 
 /** Health restored per heal word: 1 plus 1 per healing-power level. */

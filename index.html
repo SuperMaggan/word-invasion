@@ -64,6 +64,64 @@
       .account button {
         width: auto;
       }
+      .corner-btn {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 5;
+        width: auto;
+        font-size: 18px;
+        line-height: 1;
+      }
+      .bestiary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 120px);
+        gap: 8px;
+        justify-content: center;
+      }
+      .screen .bestiary-tile {
+        width: 120px;
+        height: 110px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 0.85rem;
+      }
+      .bestiary-tile.selected {
+        outline: 3px solid #3fae49;
+      }
+      .bestiary-tile.unseen {
+        filter: grayscale(1) brightness(0.5);
+        opacity: 0.6;
+      }
+      .bestiary-detail {
+        max-width: 420px;
+        margin-top: 12px;
+        text-align: center;
+      }
+      .bestiary-detail h2 {
+        margin: 0 0 4px;
+      }
+      .bestiary-stats {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .bestiary-stats div {
+        display: flex;
+        flex-direction: column;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.18);
+        font-size: 0.75rem;
+      }
+      .bestiary-stats b {
+        font-size: 1.2rem;
+      }
       #stats svg {
         display: block;
       }
@@ -136,6 +194,19 @@
         white-space: nowrap;
         pointer-events: none;
         overflow: hidden;
+      }
+      .kill-count {
+        position: absolute;
+        top: calc(min(100vw, 100vh) * 0.085);
+        right: 2%;
+        padding: 3px 10px;
+        border-radius: 8px;
+        background: rgba(20, 20, 20, 0.55);
+        color: #fff;
+        font-weight: bold;
+        font-size: calc(min(100vw, 100vh) * 0.03);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
       }
       .game-title-brand {
         flex: none;
@@ -824,6 +895,110 @@
       .upgrade h3 {
         margin: 4px 0;
       }
+      .upgrade-head {
+        position: sticky;
+        top: -16px;
+        z-index: 5;
+        align-self: stretch;
+        margin-top: -16px !important;
+        padding: 12px 0 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        background: var(--screen-inner, #c4ad88);
+        border-bottom: 2px solid rgba(43, 33, 22, 0.25);
+        box-shadow: 0 4px 8px rgba(43, 33, 22, 0.15);
+      }
+      .upgrade-head h1 {
+        margin: 0;
+        font-size: 1.8rem;
+      }
+      .upgrade-stats {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-weight: bold;
+      }
+      .upgrade-stats .gold,
+      .upgrade-stats .upgrade-percent {
+        padding: 3px 10px;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.3);
+        color: #fff;
+      }
+      .upgrade-stats .upgrade-percent {
+        color: #9be58a;
+      }
+      .upgrade-head .tabs {
+        margin-bottom: 0;
+      }
+      .sections {
+        width: 100%;
+        max-width: 580px;
+        padding: 0 12px 80px;
+        box-sizing: border-box;
+      }
+      .upgrade-section {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .upgrade-section > p {
+        grid-column: 1 / -1;
+      }
+      .upgrade-section .upgrade {
+        margin: 0;
+        gap: 8px;
+        padding: 8px;
+        align-items: flex-start;
+      }
+      .upgrade .icon {
+        width: 44px !important;
+        height: 44px !important;
+        flex: none;
+      }
+      .upgrade h3 {
+        font-size: 0.95rem;
+      }
+      .upgrade .desc {
+        font-size: 0.7em;
+        margin: 2px 0 4px;
+      }
+      .upgrade .buyrow {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .upgrade .buyrow .pills {
+        gap: 3px;
+      }
+      .upgrade .pill {
+        width: 11px;
+        height: 8px;
+      }
+      .upgrade .buy {
+        width: 96px;
+        padding: 5px 8px;
+        font-size: 0.95rem;
+      }
+      .upgrade {
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 2px solid transparent;
+      }
+      .upgrade.affordable {
+        border-color: rgba(63, 174, 73, 0.7);
+      }
+      .upgrade.maxed {
+        opacity: 0.75;
+      }
+      .upgrade .buy {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
       .tabs {
         display: flex;
         gap: 8px;
@@ -841,10 +1016,77 @@
         font-weight: bold;
         outline: 3px solid #3fae49;
       }
-      .upgrade.class .class-icon {
-        width: 64px;
+      .artifact-slots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+      .artifact-slots .slot {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        border-radius: 8px;
+        border: 2px dashed rgba(0, 0, 0, 0.3);
+      }
+      .artifact-slots .slot.filled {
+        border: 2px solid #3fae49;
+        background: rgba(63, 174, 73, 0.2);
+      }
+      .artifact-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 84px);
+        gap: 6px;
+        justify-content: center;
+      }
+      .screen .artifact-grid .artifact {
+        width: 84px;
+        height: 84px;
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-size: 0.7rem;
+        line-height: 1.1;
+        border-radius: 10px;
+      }
+      .artifact .a-icon {
+        font-size: 28px;
+        line-height: 1.1;
+      }
+      .artifact .a-cost {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .artifact:not(.owned) {
+        opacity: 0.7;
+      }
+      .artifact.active {
+        outline: 3px solid #3fae49;
+      }
+      .artifact-detail {
         text-align: center;
-        font-size: 40px;
+        min-height: 2.4em;
+      }
+      .upgrade.class .buy {
+        width: auto;
+        max-width: 100%;
+        white-space: nowrap;
+        font-size: 0.85rem;
+      }
+      .upgrade.class .class-icon {
+        width: 44px;
+        flex: none;
+        text-align: center;
+        font-size: 32px;
       }
       .upgrade.class.chosen {
         background: rgba(63, 174, 73, 0.2);

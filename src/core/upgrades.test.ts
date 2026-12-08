@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, nextUpgradeCost, upgradeLevel, upgradePercent, UPGRADES } from './upgrades';
+import { ARTIFACTS, dropArtifact, buyUpgrade, chooseClass, goldForKill, interestOn, interestRate, laserDamage, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
 describe('upgrades', () => {
+  it('limits equipped artifacts to 3, only drops unowned ones and only applies equipped ones', () => {
+    let p = createProfile('p', 'P');
+    for (let i = 0; i < 4; i++) p = dropArtifact(p, () => 0)!.profile;
+    expect(p.artifacts).toHaveLength(4);
+    expect(p.activeArtifacts).toHaveLength(MAX_ACTIVE_ARTIFACTS);
+    expect(dropArtifact(p, () => 0.99)).toBeNull();
+    expect(dropArtifact({ ...p, artifacts: ARTIFACTS.map((a) => a.id) }, () => 0)).toBeNull();
+    expect(toggleArtifact(p, p.artifacts![3]!)).toBeNull();
+    expect(goldForKill(p, 2)).toBe(3);
+    expect(goldForKill(toggleArtifact(p, 'lucky-coin')!, 2)).toBe(2);
+  });
+
   it('reports the share of available upgrade levels owned', () => {
     const p = createProfile('p', 'P');
     expect(upgradePercent(p)).toBe(0);

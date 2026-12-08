@@ -69,12 +69,16 @@ export interface Beam {
   /** Where the shot came from when it is not the origin (co-op, with several bases). */
   from?: Point;
   ttl: number;
+  /** A shot that hit nothing. */
+  miss?: boolean;
 }
 
 export interface GoldPopup {
   pos: Point;
   amount: number;
   ttl: number;
+  /** Shown instead of the gold amount, e.g. "miss". */
+  label?: string;
 }
 
 export const POPUP_SECONDS = 1;
@@ -280,6 +284,21 @@ export interface FireResult {
   hit: Enemy | null;
   /** True when the hit took the enemy's last life. */
   killed: boolean;
+}
+
+/** Fires the turret at nothing: the beam flies just past the nearest enemy and a "miss" floats up. */
+export function fireMiss(state: BattleState, rng: () => number = Math.random, origin: Point = ORIGIN): BattleState {
+  const nearest = [...state.enemies].sort((a, b) => Math.hypot(a.pos.x - origin.x, a.pos.y - origin.y) - Math.hypot(b.pos.x - origin.x, b.pos.y - origin.y))[0];
+  const side = rng() < 0.5 ? -1 : 1;
+  const angle = nearest ? Math.atan2(nearest.pos.y - origin.y, nearest.pos.x - origin.x) + side * (0.2 + rng() * 0.15) : rng() * Math.PI * 2;
+  const reach = nearest ? Math.hypot(nearest.pos.x - origin.x, nearest.pos.y - origin.y) : 250;
+  const target = { x: origin.x + Math.cos(angle) * reach, y: origin.y + Math.sin(angle) * reach };
+  return {
+    ...state,
+    beams: [...state.beams, { target, ttl: BEAM_SECONDS, miss: true, ...(origin === ORIGIN ? {} : { from: origin }) }],
+    popups: [...state.popups, { pos: target, amount: 0, label: 'miss', ttl: POPUP_SECONDS }],
+    turretAngle: angle,
+  };
 }
 
 /** Fires the turret at the enemy closest to the base whose word matches `typed`. */

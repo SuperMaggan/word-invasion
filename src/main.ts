@@ -1,12 +1,18 @@
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
 import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
 import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId } from './core/game';
-import { createBattle, ENEMY_GOLD, fire, isBoss, isDefeated, stepBattle } from './core/battle';
+import { createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, stepBattle, type EnemyType } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
+import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
 import { inDirection, languageName } from './core/levelDirection';
 import { createWorld } from './core/world';
 import {
+  ARTIFACTS,
+  dropArtifact,
+  type ArtifactDef,
+  MAX_ACTIVE_ARTIFACTS,
+  toggleArtifact,
   buyUpgrade,
   chooseClass,
   CLASS_COST,
@@ -27,7 +33,7 @@ import {
 } from './core/upgrades';
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { StaticLevelProvider } from './levels/staticLevelProvider';
-import { drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
+import { drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 import { worldIconHtml } from './ui/worldIcons';
 import { AVATARS, avatarOf } from './ui/avatars';
@@ -109,6 +115,7 @@ interface RunSummary {
   killGold: number;
   factoryGold: number;
   interest: number;
+  artifact?: ArtifactDef;
 }
 
 async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
@@ -125,6 +132,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   const run = emptyRun();
   let killGold = 0;
   let factoryEarned = 0;
+  let droppedArtifact: ArtifactDef | undefined;
   let factoryClock = 0;
   const pickupSpecs: PickupSpec[] = [];
   const kind = pickupKindFor(profile.playerClass);
@@ -134,7 +142,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   let last = performance.now();
   let frame = 0;
 
-  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><p id="hud" class="hint"></p><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
+  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><div class="kill-count"></div><p id="hud" class="hint"></p><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
   const worldName = (await levels.listWorlds()).find((w) => w.id === level.worldId)?.name ?? level.worldId;
   root.querySelector('.game-title-level')!.textContent = `${worldName} – ${level.name} –`;
   const titleSkull = root.querySelector<HTMLElement>('.game-title-skull')!;
@@ -142,6 +150,9 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   titleSkull.innerHTML = skullSvg(settings.level);
   const canvas = root.querySelector('canvas')!;
   const hud = root.querySelector('#hud')!;
+  const killCount = root.querySelector('.kill-count')!;
+  // The boss, when there is one, comes on top of the regular quota.
+  const totalEnemies = enemyQuota(settings.level, level.words.length) + (settings.boss ? 1 : 0);
   const pausedOverlay = root.querySelector<HTMLElement>('#paused')!;
   let paused = false;
 
@@ -172,7 +183,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     }
     await repo.save(profile);
     if (won) {
-      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, factoryGold: factoryEarned, interest });
+      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, factoryGold: factoryEarned, interest, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
       return;
     }
     root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
@@ -217,8 +228,15 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
         }
       }
       void repo.save(profile);
-      if (result.killed && isBoss(result.hit.type)) void finish('Boss defeated! Level complete!', true);
-      else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
+      if (result.killed && isBoss(result.hit.type)) {
+        const drop = dropArtifact(profile, Math.random);
+        if (drop) {
+          profile = drop.profile;
+          droppedArtifact = drop.artifact;
+        }
+        void repo.save(profile);
+        void finish('Boss defeated! Level complete!', true);
+      } else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
       return;
     }
     const taken = takePickup(battle, ME, typed);
@@ -226,7 +244,10 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       battle = activatePickup(taken.state, taken.pickup, freezeFor);
       return;
     }
-    if (typed) run.wrongEntries++;
+    if (typed) {
+      run.wrongEntries++;
+      battle = fireMiss(battle);
+    }
   }
 
   const tick = (now: number) => {
@@ -236,6 +257,11 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings);
     for (const e of battle.landed) if (e.type !== 'missile') recordMiss(run, e.word);
     battle = stepPickups(battle, dt, level, pickupSpecs);
+    const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
+    if (seen !== profile) {
+      profile = seen;
+      void repo.save(profile);
+    }
     factoryClock += dt;
     while (factoryClock >= FACTORY_SECONDS) {
       factoryClock -= FACTORY_SECONDS;
@@ -244,6 +270,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
       factoryEarned += gold;
     }
     hud.textContent = 'Esc to pause';
+    killCount.textContent = `${sessionMastered.length}/${totalEnemies}`;
     renderWorld(canvas, world, {
       battle,
       typed,
@@ -298,8 +325,14 @@ async function showLevelComplete(profile: PlayerProfile, levelId: string, diffic
 
   root.innerHTML = `<div class="screen"><h1>Level complete!</h1><p></p><table class="stats"></table>
     <p class="gold total"><span class="coin"></span>+${total} gold</p>
+    <p class="artifact-drop" hidden></p>
     <div><button id="menu">Menu</button> <button id="upgrades">Upgrades</button> <button id="next"${canContinue ? '' : ' disabled'}>Next</button></div></div>`;
   root.querySelector('p')!.textContent = `${level.name} · difficulty ${difficulty}`;
+  if (summary.artifact) {
+    const drop = root.querySelector<HTMLElement>('.artifact-drop')!;
+    drop.hidden = false;
+    drop.textContent = `The boss dropped an artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
+  }
   const table = root.querySelector('table')!;
   for (const [label, value] of rows) {
     const tr = document.createElement('tr');
@@ -339,7 +372,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     <button id="multiplayer">Multiplayer</button>
     <button id="upgrade">Upgrade <span class="upgrade-percent">${upgradePercent(profile)}%</span> <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <p id="note"></p>
-  </div><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><span class="account-slot"></span></div></div>`;
+  </div><button id="bestiary" class="corner-btn" type="button" title="Enemies" aria-label="Enemies">👾</button><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><span class="account-slot"></span></div></div>`;
   renderAccount(root.querySelector<HTMLElement>('.account-slot')!, profile);
 
   const canvas = root.querySelector('canvas')!;
@@ -473,6 +506,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
   root.querySelector('#stats')!.addEventListener('click', () => void showStatistics(profile));
+  root.querySelector('#bestiary')!.addEventListener('click', () => showBestiary(profile));
 }
 
 async function switchPlayer(name: string | null): Promise<void> {
@@ -542,7 +576,10 @@ function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
 }
 
 function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_SECTIONS[0]!.id): void {
-  root.innerHTML = `<div class="screen"><h1>Upgrade</h1><p>Gold: ${profile.gold}</p><div class="tabs"></div><div id="sections" class="sections"></div><button id="back">Back</button></div>`;
+  // Buying re-renders the screen; stay where the player was scrolled on the same tab.
+  const previous = root.querySelector<HTMLElement>('.screen[data-upgrade-tab]');
+  const keepScroll = previous?.dataset.upgradeTab === tab ? previous.scrollTop : 0;
+  root.innerHTML = `<div class="screen" data-upgrade-tab="${tab}"><div class="upgrade-head"><h1>Upgrade</h1><div class="upgrade-stats"><span class="gold"><span class="coin"></span>${profile.gold}</span><span class="upgrade-percent">${upgradePercent(profile)}% upgraded</span></div><div class="tabs"></div></div><div id="sections" class="sections"></div><button id="back">Back</button></div>`;
   root.querySelector('#back')!.addEventListener('click', () => (onBack ? onBack() : void showIntro(profile)));
   const tabs = root.querySelector('.tabs')!;
   for (const section of UPGRADE_SECTIONS) {
@@ -557,7 +594,11 @@ function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_
 
   const box = document.createElement('div');
   box.className = 'upgrade-section';
-  box.innerHTML = `<h2>${section.name}</h2>`;
+  if (section.id === 'artifacts') {
+    sections.append(artifactPanel(profile, onBack));
+    root.querySelector<HTMLElement>('.screen')!.scrollTop = keepScroll;
+    return;
+  }
   if (section.id === 'classes') box.append(...classCards(profile, onBack));
   for (const def of UPGRADES.filter((u) => u.sectionId === section.id)) {
     // A class upgrade is only offered to the class it belongs to.
@@ -566,13 +607,15 @@ function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_
     const level = upgradeLevel(profile, def.id);
     const cost = nextUpgradeCost(def, level);
     const row = document.createElement('div');
-    row.className = 'upgrade';
+    row.className = `upgrade${cost === null ? ' maxed' : profile.gold >= cost ? ' affordable' : ''}`;
     const pills = Array.from({ length: def.maxLevel }, (_, i) => `<span class="pill${i < level ? ' on' : ''}"></span>`).join('');
     row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small>(${level}/${def.maxLevel})</small></h3><p class="desc">${def.description}</p><div class="buyrow"><button class="buy"></button><div class="pills">${pills}</div></div></div>`;
     drawUpgradeIcon(row.querySelector('canvas')!, def.id, level);
     const buy = row.querySelector<HTMLButtonElement>('.buy')!;
-    buy.textContent = cost === null ? 'MAX' : `+ ${cost} gold`;
+    if (cost === null) buy.textContent = 'MAX';
+    else buy.innerHTML = `<span class="coin"></span>${cost}`;
     buy.disabled = cost === null || profile.gold < cost;
+    if (cost !== null && profile.gold < cost) buy.title = `${cost - profile.gold} more gold needed`;
     buy.addEventListener('click', () => {
       const next = buyUpgrade(profile, def);
       if (!next) return;
@@ -589,6 +632,42 @@ function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_
     if (note.textContent) box.append(note);
   }
   sections.append(box);
+  root.querySelector<HTMLElement>('.screen')!.scrollTop = keepScroll;
+}
+
+/** Dense artifact collection: tap an owned tile to equip/unequip it. Artifacts only come from boss drops. */
+function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTMLElement {
+  const panel = document.createElement('div');
+  panel.className = 'artifacts';
+  const owned = profile.artifacts ?? [];
+  const active = profile.activeArtifacts ?? [];
+  const slots = Array.from({ length: MAX_ACTIVE_ARTIFACTS }, (_, i) => {
+    const def = ARTIFACTS.find((a) => a.id === active[i]);
+    return `<span class="slot${def ? ' filled' : ''}">${def ? def.icon : ''}</span>`;
+  }).join('');
+  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}</div><div class="artifact-grid"></div><p class="desc artifact-detail">Bosses sometimes drop artifacts. Tap one to equip it.</p>`;
+  const grid = panel.querySelector('.artifact-grid')!;
+  const detail = panel.querySelector<HTMLElement>('.artifact-detail')!;
+  for (const def of ARTIFACTS) {
+    const isOwned = owned.includes(def.id);
+    const isActive = active.includes(def.id);
+    const tile = document.createElement('button');
+    tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}`;
+    tile.innerHTML = isOwned ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span>` : `<span class="a-icon">?</span><span class="a-name">Not found</span>`;
+    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : 'Not found yet. Defeat a boss for a chance to get it.';
+    tile.title = text;
+    tile.disabled = !isOwned || (!isActive && active.length >= MAX_ACTIVE_ARTIFACTS);
+    tile.addEventListener('mouseenter', () => (detail.textContent = text));
+    tile.addEventListener('focus', () => (detail.textContent = text));
+    tile.addEventListener('click', () => {
+      const next = toggleArtifact(profile, def.id);
+      if (!next) return;
+      void repo.save(next);
+      showUpgrade(next, onBack, 'artifacts');
+    });
+    grid.append(tile);
+  }
+  return panel;
 }
 
 /** One card per class; a class can be bought once and then stays for good. */
@@ -612,6 +691,42 @@ function classCards(profile: PlayerProfile, onBack?: () => void): HTMLElement[] 
     });
     return card;
   });
+}
+
+/** Every enemy type; ones the player hasn't met yet are greyed out and can't be opened. */
+function showBestiary(profile: PlayerProfile, selected?: EnemyType): void {
+  const seen = profile.seenEnemies ?? [];
+  root.innerHTML = `<div class="screen"><h1>Enemies</h1><div class="bestiary-grid"></div><div class="bestiary-detail"></div><button id="back">Back</button></div>`;
+  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  const grid = root.querySelector('.bestiary-grid')!;
+  for (const info of ENEMY_INFO) {
+    const known = seen.includes(info.type);
+    const tile = document.createElement('button');
+    tile.className = `bestiary-tile${known ? '' : ' unseen'}${info.type === selected ? ' selected' : ''}`;
+    tile.disabled = !known;
+    tile.title = known ? info.name : 'Not seen yet';
+    tile.innerHTML = `<canvas></canvas><span></span>`;
+    tile.querySelector('span')!.textContent = known ? info.name : '???';
+    drawEnemyIcon(tile.querySelector('canvas')!, info.type);
+    tile.addEventListener('click', () => showBestiary(profile, info.type));
+    grid.append(tile);
+  }
+  const detail = root.querySelector('.bestiary-detail')!;
+  const info = ENEMY_INFO.find((i) => i.type === selected);
+  if (!info) {
+    detail.innerHTML = '<p class="desc">Select an enemy you have met to see its stats.</p>';
+    return;
+  }
+  detail.innerHTML = `<h2></h2><p class="desc"></p><div class="bestiary-stats"></div>`;
+  detail.querySelector('h2')!.textContent = info.name;
+  detail.querySelector('.desc')!.textContent = info.description;
+  for (const s of enemyStats(info)) {
+    const row = document.createElement('div');
+    row.innerHTML = `<b></b><span></span>`;
+    row.querySelector('b')!.textContent = s.value;
+    row.querySelector('span')!.textContent = s.label;
+    detail.querySelector('.bestiary-stats')!.append(row);
+  }
 }
 
 async function showStatistics(profile: PlayerProfile): Promise<void> {

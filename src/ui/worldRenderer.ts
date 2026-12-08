@@ -1,4 +1,4 @@
-import { EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type Pickup } from '../core/battle';
+import { EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
@@ -251,6 +251,22 @@ function drawHouse(ctx: CanvasRenderingContext2D, x: number, y: number, level = 
     rect('#f2d98a', 12, -19, 5, 5);
     flag(0, -36);
   }
+}
+
+/** Draws an enemy facing up, centred in a small canvas. */
+export function drawEnemyIcon(canvas: HTMLCanvasElement, type: EnemyType): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const size = 72;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = `${size}px`;
+  canvas.style.height = `${size}px`;
+  const scale = isBoss(type) ? 0.4 : 1.1;
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, (size * dpr) / 2, (size * dpr) / 2);
+  const word = { id: '', prompt: '', answers: [] };
+  drawEnemy(ctx, { id: 0, type, word, pos: { x: 0, y: 0 }, lives: 1, maxLives: 1 }, false, undefined, { x: 0, y: -1 });
 }
 
 /** Draws the graphic for an upgrade at its current level (dimmed at level 0) into a small canvas. */
@@ -830,11 +846,11 @@ function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleState): voi
     const t = 1 - p.ttl / POPUP_SECONDS;
     const y = p.pos.y - 50 - t * 40;
     ctx.globalAlpha = Math.min(1, p.ttl / (POPUP_SECONDS * 0.5));
-    const text = `+${p.amount}`;
+    const text = p.label ?? `+${p.amount}`;
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#5a3d00';
+    ctx.strokeStyle = p.label ? '#3a1010' : '#5a3d00';
     ctx.strokeText(text, p.pos.x, y);
-    ctx.fillStyle = '#ffd34d';
+    ctx.fillStyle = p.label ? '#ff8a8a' : '#ffd34d';
     ctx.fillText(text, p.pos.x, y);
   }
   ctx.restore();
@@ -857,6 +873,7 @@ function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState, laserOf: 
     ctx.strokeStyle = look.core;
     ctx.lineWidth = 4 + laser * 0.5;
     ctx.stroke();
+    if (b.miss) continue;
     ctx.beginPath();
     ctx.arc(b.target.x, b.target.y, 30 * (1.5 - alpha), 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 240, 180, 0.8)';
@@ -1225,14 +1242,20 @@ function drawTyped(ctx: CanvasRenderingContext2D, world: World, typed: string, y
   ctx.font = 'bold 28px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const text = typed + '▏';
-  const w = Math.max(120, ctx.measureText(text).width + 24);
+  const cursorGap = 3;
+  const textWidth = typed ? ctx.measureText(typed).width : 0;
+  // Text plus a drawn caret form one group that is centred in the box.
+  const groupWidth = textWidth + (typed ? cursorGap : 0) + 2;
+  const w = Math.max(120, groupWidth + 24);
   ctx.fillStyle = 'rgba(20, 20, 20, 0.75)';
   ctx.beginPath();
   ctx.roundRect(-w / 2, y - 22, w, 44, 8);
   ctx.fill();
   ctx.fillStyle = '#fff';
-  ctx.fillText(text, 0, y);
+  const left = -groupWidth / 2;
+  ctx.textAlign = 'left';
+  if (typed) ctx.fillText(typed, left, y);
+  ctx.fillRect(left + textWidth + (typed ? cursorGap : 0), y - 15, 2, 30);
 }
 
 function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngle: number, wallLevel: number, damage = 0, laser = 0): void {
