@@ -40,7 +40,7 @@ import {
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
 import { WorldCatalog } from './levels/worldCatalog';
 import { httpServerUrl } from './net/client';
-import { AccountSyncRepository, fetchUsers, forgetCredentials, loginAccount, readCredentials, rememberCredentials, resetUserPassword, giveUserGold, type AdminUser } from './storage/accountSync';
+import { AccountSyncRepository, fetchHighscores, fetchUsers, forgetCredentials, loginAccount, readCredentials, rememberCredentials, resetUserPassword, giveUserGold, type AdminUser } from './storage/accountSync';
 import { canvasToWorld, drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
 import { iconHtml, worldIconHtml } from './ui/worldIcons';
@@ -420,7 +420,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     <button id="multiplayer">Multiplayer</button>
     <button id="upgrade">Upgrade <span class="upgrade-percent">${upgradePercent(profile)}%</span> <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <p id="note"></p>
-  </div><button id="bestiary" class="corner-btn" type="button" title="Enemies" aria-label="Enemies">👾</button><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><span class="account-slot"></span></div></div>`;
+  </div><button id="bestiary" class="corner-btn" type="button" title="Enemies" aria-label="Enemies">👾</button><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><button id="highscores" type="button" title="Highscores" aria-label="Highscores">🏆</button><span class="account-slot"></span></div></div>`;
   renderAccount(root.querySelector<HTMLElement>('.account-slot')!, profile);
 
   const canvas = root.querySelector('canvas')!;
@@ -557,6 +557,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
   root.querySelector('#stats')!.addEventListener('click', () => void showStatistics(profile));
+  root.querySelector('#highscores')!.addEventListener('click', () => void showHighscores(profile));
   if (profile.id === `user:${ADMIN_NAME.toLowerCase()}`) {
     const admin = document.createElement('button');
     admin.id = 'admin';
@@ -565,7 +566,7 @@ async function showIntro(profile: PlayerProfile): Promise<void> {
     admin.setAttribute('aria-label', 'Admin');
     admin.textContent = '🛡';
     admin.addEventListener('click', () => void showAdmin(profile));
-    root.querySelector('#stats')!.after(admin);
+    root.querySelector('#highscores')!.after(admin);
   }
   root.querySelector('#bestiary')!.addEventListener('click', () => showBestiary(profile));
 }
@@ -827,6 +828,32 @@ function showBestiary(profile: PlayerProfile, selected?: EnemyType): void {
     row.querySelector('b')!.textContent = s.value;
     row.querySelector('span')!.textContent = s.label;
     detail.querySelector('.bestiary-stats')!.append(row);
+  }
+}
+
+/** Top 10 players: highest difficulty beaten, then upgrade percentage. */
+async function showHighscores(profile: PlayerProfile): Promise<void> {
+  root.innerHTML = '<div class="screen"><h1>Highscores</h1><p id="hs-status">Loading…</p><table id="hs-table" class="highscores" hidden><thead><tr><th>#</th><th>Player</th><th>Difficulty beaten</th><th>Upgraded</th></tr></thead><tbody></tbody></table><button id="back">Back</button></div>';
+  root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
+  const status = root.querySelector('#hs-status')!;
+  try {
+    const scores = await fetchHighscores(httpServerUrl());
+    if (scores.length === 0) {
+      status.textContent = 'No scores yet. Log in to get on the list!';
+      return;
+    }
+    status.remove();
+    const table = root.querySelector<HTMLTableElement>('#hs-table')!;
+    table.hidden = false;
+    scores.forEach((s, i) => {
+      const row = table.tBodies[0]!.insertRow();
+      row.insertCell().textContent = String(i + 1);
+      row.insertCell().textContent = s.name;
+      row.insertCell().textContent = s.difficulty > 0 ? String(s.difficulty) : '-';
+      row.insertCell().textContent = `${s.upgradePercent}%`;
+    });
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : 'Could not load the highscores.';
   }
 }
 

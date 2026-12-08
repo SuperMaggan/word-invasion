@@ -41,6 +41,18 @@ describe('AccountStore', () => {
     expect(JSON.stringify(users)).not.toMatch(/hash|salt/);
   });
 
+  it('ranks highscores by difficulty beaten, then upgrades', () => {
+    const accounts = store();
+    for (const [name, difficulty] of [['Anna', 3], ['Bo', 5], ['Cy', 5]] as const) {
+      accounts.login(name, '1');
+      accounts.saveProfile(name, '1', { id: `user:${name.toLowerCase()}`, gold: 0, upgrades: name === 'Cy' ? { lives: 1 } : {}, difficultyCleared: { w1: difficulty } });
+    }
+    accounts.login('Dee', '1');
+    const scores = accounts.highscores();
+    expect(scores.map((s) => s.name)).toEqual(['Cy', 'Bo', 'Anna']);
+    expect(scores[0]).toMatchObject({ difficulty: 5 });
+  });
+
   it('lets the admin reset a password', () => {
     const accounts = store();
     accounts.login('Anna', '1');

@@ -72,6 +72,24 @@ export interface AdminUser {
 }
 
 /** Lists every registered account; only the admin account is allowed to. Throws with a message to show. */
+export interface Highscore {
+  name: string;
+  upgradePercent: number;
+  difficulty: number;
+}
+
+export async function fetchHighscores(baseUrl: string): Promise<Highscore[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/highscores`);
+  } catch {
+    throw new Error('Could not reach the server.');
+  }
+  const body = (await response.json().catch(() => null)) as Highscore[] | null;
+  if (!response.ok || !Array.isArray(body)) throw new Error('Could not load the highscores.');
+  return body;
+}
+
 export async function fetchUsers(baseUrl: string, credentials: Credentials): Promise<AdminUser[]> {
   let response: Response;
   try {

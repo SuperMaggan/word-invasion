@@ -1,5 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { upgradePercent } from '../src/core/upgrades';
+import type { PlayerProfile } from '../src/core/types';
 
 export const MAX_NAME = 20;
 export const MAX_PASSWORD = 100;
@@ -109,6 +111,18 @@ export class AccountStore {
       }
     }
     return users.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** The best players: highest difficulty beaten first, then the share of upgrades bought. */
+  highscores(limit = 10): { name: string; upgradePercent: number; difficulty: number }[] {
+    return this.listUsers()
+      .filter((u) => u.profile)
+      .map((u) => {
+        const p = u.profile as PlayerProfile;
+        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})) };
+      })
+      .sort((a, b) => b.difficulty - a.difficulty || b.upgradePercent - a.upgradePercent || a.name.localeCompare(b.name))
+      .slice(0, limit);
   }
 
   private validate(rawName: unknown, rawPassword: unknown): { name: string; password: string } | { error: string } {

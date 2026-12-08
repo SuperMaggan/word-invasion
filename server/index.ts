@@ -133,6 +133,10 @@ const http = createServer((req, res) => {
       if (typeof result === 'object') return send(res, 400, result);
       return result ? send(res, 204, null) : send(res, 404, { error: 'No such user.' });
     }
+    if (path === '/api/highscores') {
+      if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
+      return send(res, 200, accounts.highscores());
+    }
     if (path === '/api/admin/users') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
       if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
