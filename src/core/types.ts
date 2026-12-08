@@ -43,6 +43,10 @@ export interface WorldInfo {
   id: string;
   name: string;
   theme?: WorldTheme;
+  /** Emoji shown for worlds made by players. */
+  icon?: string;
+  /** Made by a player and stored on the server. */
+  custom?: boolean;
 }
 
 export interface LevelProgress {

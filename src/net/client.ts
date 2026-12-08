@@ -9,6 +9,11 @@ export function defaultServerUrl(): string {
   return `ws://${host}:${DEFAULT_PORT}`;
 }
 
+/** HTTP base of the same server, used for the shared-worlds API. */
+export function httpServerUrl(): string {
+  return defaultServerUrl().replace(/^ws/, 'http');
+}
+
 /** Thin wrapper over the WebSocket speaking the JSON protocol in `protocol.ts`. */
 export class GameClient {
   private socket: WebSocket | null = null;

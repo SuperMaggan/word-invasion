@@ -5,13 +5,15 @@ import worldsData from './worlds.json';
 
 // Every JSON file in ./data is a level; drop in new files to add levels.
 const modules = import.meta.glob<Level>('./data/*.json', { eager: true, import: 'default' });
+export const BUILT_IN_LEVELS: Level[] = Object.values(modules);
+export const BUILT_IN_WORLDS: WorldInfo[] = worldsData;
 
 export class StaticLevelProvider implements LevelProvider {
   private readonly levels: Level[];
 
   constructor(
-    levels: Level[] = Object.values(modules),
-    private readonly worlds: WorldInfo[] = worldsData,
+    levels: Level[] = BUILT_IN_LEVELS,
+    private readonly worlds: WorldInfo[] = BUILT_IN_WORLDS,
   ) {
     const order = (l: Level) => this.worlds.findIndex((w) => w.id === l.worldId);
     this.levels = levels.map(prepareLevel).sort((a, b) => order(a) - order(b) || a.week - b.week);

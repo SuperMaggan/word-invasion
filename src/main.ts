@@ -5,7 +5,8 @@ import { createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, stepBattl
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
-import { inDirection, languageName } from './core/levelDirection';
+import { cleanText, MAX_TEXT, MAX_WORLD_NAME, parseWordLines, THEME_PRESETS, WORLD_ICONS, worldDraftError, type WorldDraft } from './core/customWorlds';
+import { inDirection } from './core/levelDirection';
 import { createWorld } from './core/world';
 import {
   ARTIFACTS,
@@ -32,10 +33,11 @@ import {
   upgradePercent,
 } from './core/upgrades';
 import { LocalStoragePlayerRepository } from './storage/localStoragePlayerRepository';
-import { StaticLevelProvider } from './levels/staticLevelProvider';
+import { WorldCatalog } from './levels/worldCatalog';
+import { httpServerUrl } from './net/client';
 import { drawEnemyIcon, drawUpgradeIcon, INTRO_SHOT_CYCLE, renderIntro, renderWorld, setGroundTheme } from './ui/worldRenderer';
 import { showMultiplayer } from './ui/multiplayerScreens';
-import { worldIconHtml } from './ui/worldIcons';
+import { iconHtml, worldIconHtml } from './ui/worldIcons';
 import { AVATARS, avatarOf } from './ui/avatars';
 import { skullSvg } from './ui/skullIcons';
 
@@ -45,7 +47,7 @@ const ME = 'me';
 const LAST_USER_KEY = 'word-invasion:last-user';
 const SELECTED_WORLD_KEY = 'word-invasion:selected-world';
 const repo = new LocalStoragePlayerRepository(window.localStorage);
-const levels = new StaticLevelProvider();
+const levels = new WorldCatalog(httpServerUrl());
 const world = createWorld();
 const root = document.getElementById('app')!;
 document.querySelector('#footer .version')!.textContent = __APP_VERSION__;
@@ -93,7 +95,8 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
   root.innerHTML = `<div class="screen"><h1></h1><p></p><button id="direction" title="Switch translation direction"></button><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
   const direction = root.querySelector<HTMLButtonElement>('#direction')!;
   if (level.quiz) direction.remove();
-  direction.textContent = `${languageName(level.promptLanguage)} → ${languageName(level.answerLanguage)}  ⇄`;
+  direction.textContent = '⇄';
+  direction.setAttribute('aria-label', 'Switch translation direction');
   direction.addEventListener('click', () => {
     window.localStorage.setItem(DIRECTION_KEY, isReversed() ? '0' : '1');
     void startLevel(profile, levelId, difficulty);
@@ -767,9 +770,11 @@ async function showStatistics(profile: PlayerProfile): Promise<void> {
 }
 
 async function showWorldManager(profile: PlayerProfile): Promise<void> {
+  await levels.refresh();
   const worlds = await levels.listWorlds();
   const chosen = new Set(availableWorldIds(profile, worlds, await levels.list()));
-  root.innerHTML = `<div class="screen"><h1>Worlds</h1><p>Tick the worlds you want to see</p><div id="items" class="items world-checks"></div><div><button id="back">Back</button> <button id="done">Done</button></div></div>`;
+  root.innerHTML = `<div class="screen"><h1>Worlds</h1><p>Tick the worlds you want to see</p><div id="items" class="items world-checks"></div><div><button id="back">Back</button> <button id="create">＋ Create world</button> <button id="done">Done</button></div></div>`;
+  root.querySelector('#create')!.addEventListener('click', () => showWorldEditor(profile));
   const done = root.querySelector<HTMLButtonElement>('#done')!;
   const update = () => {
     done.disabled = chosen.size === 0;
@@ -799,6 +804,112 @@ async function showWorldManager(profile: PlayerProfile): Promise<void> {
     const next = { ...profile, enabledWorlds: worlds.filter((w) => chosen.has(w.id)).map((w) => w.id) };
     await repo.save(next);
     await showIntro(next);
+  });
+}
+
+function showWorldEditor(profile: PlayerProfile): void {
+  let icon: string = WORLD_ICONS[0]!;
+  let preset = 'desert';
+  root.innerHTML = `<div class="screen editor"><h1>Create world</h1>
+    <div class="editor-head">
+      <div class="difficulty-picker"><button type="button" id="iconbtn" class="editor-pick" title="Choose icon"></button><div id="iconopts" class="editor-options" hidden></div></div>
+      <input id="wname" maxlength="${MAX_WORLD_NAME}" placeholder="World name" />
+      <div class="difficulty-picker"><button type="button" id="themebtn" class="editor-pick" title="Choose theme"></button><div id="themeopts" class="editor-options right" hidden></div></div>
+    </div>
+    <div class="editor-label">Levels</div><div id="levels"></div>
+    <button id="addlevel">＋ Add level</button>
+    <div id="error" class="editor-error"></div>
+    <div><button id="back">Back</button> <button id="publish">Publish for everyone</button></div></div>`;
+  const iconBtn = root.querySelector<HTMLButtonElement>('#iconbtn')!;
+  const themeBtn = root.querySelector<HTMLButtonElement>('#themebtn')!;
+  const iconOpts = root.querySelector<HTMLElement>('#iconopts')!;
+  const themeOpts = root.querySelector<HTMLElement>('#themeopts')!;
+  const refreshButtons = () => {
+    iconBtn.innerHTML = iconHtml(icon);
+    themeBtn.style.background = THEME_PRESETS.find((p) => p.id === preset)?.color ?? '';
+  };
+  const floating = (btn: HTMLElement, box: HTMLElement, other: HTMLElement, items: { key: string; label: string; title: string; color?: string }[], current: () => string, set: (k: string) => void) => {
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'editor-pick';
+      b.innerHTML = it.label;
+      b.title = it.title;
+      if (it.color) b.style.background = it.color;
+      b.addEventListener('click', () => {
+        set(it.key);
+        box.hidden = true;
+        refreshButtons();
+      });
+      box.append(b);
+    }
+    btn.addEventListener('click', () => {
+      other.hidden = true;
+      box.hidden = !box.hidden;
+      box.querySelectorAll<HTMLElement>('.editor-pick').forEach((b, i) => b.classList.toggle('selected', items[i]!.key === current()));
+    });
+  };
+  floating(iconBtn, iconOpts, themeOpts, WORLD_ICONS.map((e) => ({ key: e, label: iconHtml(e), title: 'Icon' })), () => icon, (k) => (icon = k));
+  floating(themeBtn, themeOpts, iconOpts, THEME_PRESETS.map((p) => ({ key: p.id, label: '', title: p.name, color: p.color })), () => preset, (k) => (preset = k));
+  refreshButtons();
+
+  const levelsBox = root.querySelector('#levels')!;
+  const addLevel = () => {
+    const card = document.createElement('div');
+    card.className = 'editor-level';
+    card.innerHTML = `<button type="button" class="lremove" title="Remove level" aria-label="Remove level">✕</button>
+      <input class="lname" maxlength="${MAX_TEXT}" placeholder="Level name" />
+      <label class="editor-row"><input type="checkbox" class="lquiz" /> <span>Quiz <small>– small spelling mistakes are accepted (not on short words)</small></span></label>
+      <textarea class="lwords" rows="6"></textarea>`;
+    const words = card.querySelector<HTMLTextAreaElement>('.lwords')!;
+    const quiz = card.querySelector<HTMLInputElement>('.lquiz')!;
+    const updateHint = () => {
+      words.placeholder = quiz.checked
+        ? 'One question per line: question = answer (use | for other accepted answers):\nWhat is the capital of France? = Paris\nWhich planet is the largest? = Jupiter\nWho painted the Mona Lisa? = Leonardo da Vinci | da Vinci'
+        : 'One word per line: word = translation (use | for other accepted answers):\nhund = dog\nkatt = cat | kitten';
+    };
+    quiz.addEventListener('change', updateHint);
+    updateHint();
+    card.querySelector('.lremove')!.addEventListener('click', () => card.remove());
+    levelsBox.append(card);
+  };
+  addLevel();
+  root.querySelector('#addlevel')!.addEventListener('click', addLevel);
+  root.querySelector('#back')!.addEventListener('click', () => void showWorldManager(profile));
+
+  const publish = root.querySelector<HTMLButtonElement>('#publish')!;
+  const error = root.querySelector<HTMLElement>('#error')!;
+  publish.addEventListener('click', async () => {
+    const draft: WorldDraft = {
+      name: root.querySelector<HTMLInputElement>('#wname')!.value,
+      icon,
+      preset,
+      levels: [...levelsBox.querySelectorAll<HTMLElement>('.editor-level')].map((card) => ({
+        name: card.querySelector<HTMLInputElement>('.lname')!.value,
+        promptLanguage: 'en',
+        answerLanguage: 'en',
+        quiz: card.querySelector<HTMLInputElement>('.lquiz')!.checked,
+        words: parseWordLines(card.querySelector<HTMLTextAreaElement>('.lwords')!.value),
+      })),
+    };
+    const problem = worldDraftError({ ...draft, name: cleanText(draft.name, MAX_WORLD_NAME), levels: draft.levels.map((l) => ({ ...l, name: cleanText(l.name) })) });
+    if (problem) {
+      error.textContent = problem;
+      return;
+    }
+    publish.disabled = true;
+    error.textContent = 'Publishing…';
+    try {
+      const worldId = await levels.publish(draft);
+      const next = { ...profile, ...(profile.enabledWorlds ? { enabledWorlds: [...profile.enabledWorlds, worldId] } : {}) };
+      await repo.save(next);
+      selectedWorldId = worldId;
+      window.localStorage.setItem(SELECTED_WORLD_KEY, worldId);
+      await showIntro(next);
+    } catch (e) {
+      error.textContent = e instanceof Error ? e.message : 'Could not publish.';
+      publish.disabled = false;
+    }
   });
 }
 

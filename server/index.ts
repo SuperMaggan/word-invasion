@@ -1,21 +1,90 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { readdirSync, readFileSync } from 'node:fs';
 import { prepareLevel } from '../src/core/game';
 import type { Level } from '../src/core/types';
 import { DEFAULT_PORT, type ClientMessage } from '../src/net/protocol';
 import { RoomManager } from './rooms';
+import { WorldStore } from './worldStore';
 
 const TICK_HZ = 30;
+const MAX_BODY = 300_000;
+/** Worlds one address may publish per hour. */
+const PUBLISH_LIMIT = 10;
 const dataDir = fileURLToPath(new URL('../src/levels/data/', import.meta.url));
+const worldsDir = fileURLToPath(new URL('./data/worlds', import.meta.url));
 const levels: Level[] = readdirSync(dataDir)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(dataDir + f, 'utf8')) as Level)
   .map(prepareLevel);
 
+const store = new WorldStore(worldsDir);
+// Rooms read this same array, so worlds published later can be played in multiplayer at once.
+for (const custom of store.list()) levels.push(...custom.levels.map(prepareLevel));
+
 const rooms = new RoomManager(levels);
 const port = Number(process.env.PORT) || DEFAULT_PORT;
-const wss = new WebSocketServer({ port });
+
+const publishes = new Map<string, number[]>();
+function rateLimited(address: string): boolean {
+  const now = Date.now();
+  const recent = (publishes.get(address) ?? []).filter((t) => now - t < 3_600_000);
+  publishes.set(address, recent);
+  if (recent.length >= PUBLISH_LIMIT) return true;
+  recent.push(now);
+  return false;
+}
+
+function send(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  });
+  res.end(body === null ? undefined : JSON.stringify(body));
+}
+
+function readBody(req: IncomingMessage): Promise<string | null> {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (chunk: Buffer) => {
+      body += chunk;
+      if (body.length > MAX_BODY) {
+        resolve(null);
+        req.destroy();
+      }
+    });
+    req.on('end', () => resolve(body));
+    req.on('error', () => resolve(null));
+  });
+}
+
+const http = createServer((req, res) => {
+  void (async () => {
+    const path = (req.url ?? '').split('?')[0];
+    if (req.method === 'OPTIONS') return send(res, 204, null);
+    if (path !== '/api/worlds') return send(res, 404, { error: 'Not found.' });
+    if (req.method === 'GET') return send(res, 200, store.list());
+    if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
+    if (rateLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many worlds published, try again later.' });
+    const body = await readBody(req);
+    if (body === null) return send(res, 413, { error: 'The world is too large.' });
+    let input: unknown;
+    try {
+      input = JSON.parse(body);
+    } catch {
+      return send(res, 400, { error: 'Invalid world.' });
+    }
+    const result = store.add(input);
+    if ('error' in result) return send(res, 400, result);
+    levels.push(...result.world.levels.map(prepareLevel));
+    return send(res, 201, result.world);
+  })();
+});
+
+const wss = new WebSocketServer({ server: http });
 
 wss.on('connection', (socket: WebSocket) => {
   const conn = { send: (message: unknown) => socket.send(JSON.stringify(message)) };
@@ -30,4 +99,4 @@ wss.on('connection', (socket: WebSocket) => {
 });
 
 setInterval(() => rooms.tick(1 / TICK_HZ), 1000 / TICK_HZ);
-console.log(`Word Invasion server listening on ws://localhost:${port}`);
+http.listen(port, () => console.log(`Word Invasion server listening on http://localhost:${port} (ws and /api/worlds)`));
