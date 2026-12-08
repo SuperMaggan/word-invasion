@@ -1,7 +1,7 @@
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
 import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
 import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId } from './core/game';
-import { clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
+import { clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
@@ -119,7 +119,34 @@ async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 
   skull.className = 'level-skull';
   skull.title = `Difficulty ${difficulty}`;
   skull.innerHTML = skullSvg(difficulty);
-  root.querySelector('h1')!.after(skull);
+  const badges = document.createElement('div');
+  badges.className = 'level-badges';
+  badges.append(skull);
+  for (const type of enemyTypesAt(difficulty)) {
+    const icon = document.createElement('canvas');
+    icon.className = 'level-enemy';
+    icon.title = ENEMY_INFO.find((i) => i.type === type)?.name ?? type;
+    drawEnemyIcon(icon, type);
+    icon.style.width = icon.style.height = '40px';
+    badges.append(icon);
+  }
+  root.querySelector('h1')!.after(badges);
+  const s = difficultySettings(difficulty);
+  const modifiers = document.createElement('div');
+  modifiers.className = 'level-modifiers';
+  for (const [label, value] of [
+    ['Speed', `×${s.speedMultiplier.toFixed(1)}`],
+    ['Spawn every', `${s.spawnInterval.toFixed(1)}s`],
+    ['Max enemies', String(s.maxEnemies)],
+    ['Gold', `×${s.goldMultiplier.toFixed(1)}`],
+    ...(s.boss ? [['Boss lives', String(s.bossLives)]] : []),
+  ] as [string, string][]) {
+    const chip = document.createElement('span');
+    chip.className = 'level-modifier';
+    chip.innerHTML = `${label} <b>${value}</b>`;
+    modifiers.append(chip);
+  }
+  badges.after(modifiers);
   showBaseBehind(profile);
   const list = root.querySelector('#words')!;
   for (const w of level.words) {

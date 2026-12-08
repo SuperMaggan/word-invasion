@@ -29,6 +29,13 @@ const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
   { type: 'carrier', from: 7 },
 ];
 
+/** Enemy types that can appear on a difficulty: the boss alone on boss levels, otherwise every regular type unlocked by then. */
+export function enemyTypesAt(difficulty: number): EnemyType[] {
+  const settings = difficultySettings(difficulty);
+  if (settings.boss) return [settings.bossType];
+  return ENEMY_TYPES.filter((t) => t.from <= settings.level).map((t) => t.type);
+}
+
 /** Seconds between the hatchlings a carrier releases, and how far past the usual enemy cap they may push. */
 export const CARRIER_INTERVAL = 4;
 const CARRIER_EXTRA_SLOTS = 4;
