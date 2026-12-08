@@ -33,9 +33,14 @@ export interface ArtifactDef {
   description: string;
   /** Epic artifacts only drop from the raid boss and are shown in purple. */
   epic?: boolean;
+  /** Common artifacts are weak, drop very rarely from any enemy and are shown in grey. */
+  common?: boolean;
 }
 
 export const ARTIFACTS: ArtifactDef[] = [
+  { id: 'clover', name: 'Four-leaf clover', icon: '🍀', description: '+1 life in every level.', common: true },
+  { id: 'shiny-button', name: 'Shiny button', icon: '🔘', description: 'The factory produces 1 more gold each time.', common: true },
+  { id: 'old-compass', name: 'Old compass', icon: '🧭', description: '+2% bank interest (needs a Bank).', common: true },
   { id: 'lucky-coin', name: 'Lucky coin', icon: '🪙', description: '+1 gold for every enemy destroyed.' },
   { id: 'heart-amulet', name: 'Heart amulet', icon: '❤️', description: '+2 lives in every level.' },
   { id: 'sharp-lens', name: 'Sharp lens', icon: '🔍', description: '+1 laser damage.' },
@@ -52,16 +57,23 @@ export const ARTIFACTS: ArtifactDef[] = [
 export const ARTIFACT_DROP_CHANCE = 0.4;
 /** Chance that a defeated raid boss drops an epic artifact. */
 export const EPIC_DROP_CHANCE = 0.85;
+/** Chance that any defeated enemy drops a common artifact. */
+export const COMMON_DROP_CHANCE = 0.001;
+
+export type ArtifactTier = 'common' | 'boss' | 'epic';
 
 export function hasArtifact(profile: PlayerProfile, id: string): boolean {
   return (profile.activeArtifacts ?? []).includes(id) && (profile.artifacts ?? []).includes(id);
 }
 
-/** Maybe awards a random artifact the player doesn't own yet (an epic one for a raid boss); it is equipped when a slot is free. */
-export function dropArtifact(profile: PlayerProfile, rng: () => number, epic = false): { profile: PlayerProfile; artifact: ArtifactDef } | null {
+const tierOf = (a: ArtifactDef): ArtifactTier => (a.epic ? 'epic' : a.common ? 'common' : 'boss');
+const DROP_CHANCE: Record<ArtifactTier, number> = { common: COMMON_DROP_CHANCE, boss: ARTIFACT_DROP_CHANCE, epic: EPIC_DROP_CHANCE };
+
+/** Maybe awards a random artifact of the tier the player doesn't own yet; it is equipped when a slot is free. */
+export function dropArtifact(profile: PlayerProfile, rng: () => number, tier: ArtifactTier = 'boss'): { profile: PlayerProfile; artifact: ArtifactDef } | null {
   const owned = profile.artifacts ?? [];
-  const missing = ARTIFACTS.filter((a) => !!a.epic === epic && !owned.includes(a.id));
-  if (missing.length === 0 || rng() >= (epic ? EPIC_DROP_CHANCE : ARTIFACT_DROP_CHANCE)) return null;
+  const missing = ARTIFACTS.filter((a) => tierOf(a) === tier && !owned.includes(a.id));
+  if (missing.length === 0 || rng() >= DROP_CHANCE[tier]) return null;
   const artifact = missing[Math.floor(rng() * missing.length)]!;
   const active = profile.activeArtifacts ?? [];
   return {
@@ -234,7 +246,7 @@ export const UPGRADES: UpgradeDef[] = [
 
 /** Starting lives for a battle: 3 plus 1 per Lives level. */
 export function maxLives(profile: PlayerProfile): number {
-  return STARTING_HEALTH + upgradeLevel(profile, 'lives') + (hasArtifact(profile, 'heart-amulet') ? 2 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'phoenix-feather') ? 5 : 0);
+  return STARTING_HEALTH + upgradeLevel(profile, 'lives') + (hasArtifact(profile, 'heart-amulet') ? 2 : 0) + (hasArtifact(profile, 'clover') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'phoenix-feather') ? 5 : 0);
 }
 
 /** Gold awarded for a kill: base reward plus 1 per refinery level, scaled by difficulty. */
@@ -251,7 +263,7 @@ export function upgradeLevel(profile: PlayerProfile, upgradeId: string): number 
 export const FACTORY_SECONDS = 5;
 export function factoryGold(profile: PlayerProfile): number {
   const level = upgradeLevel(profile, 'factory');
-  return level + (level > 0 && hasArtifact(profile, 'gear') ? 2 : 0);
+  return level + (level > 0 ? (hasArtifact(profile, 'gear') ? 2 : 0) + (hasArtifact(profile, 'shiny-button') ? 1 : 0) : 0);
 }
 
 /** Laser damage per hit: 1 plus 1 per laser level. */
@@ -266,7 +278,7 @@ export function interestRate(bankLevel: number): number {
 
 export function interestOn(profile: PlayerProfile): number {
   const bankLevel = upgradeLevel(profile, 'bank');
-  const bonus = bankLevel > 0 ? (hasArtifact(profile, 'piggy-bank') ? 0.05 : 0) + (hasArtifact(profile, 'dragon-vault') ? 0.15 : 0) : 0;
+  const bonus = bankLevel > 0 ? (hasArtifact(profile, 'piggy-bank') ? 0.05 : 0) + (hasArtifact(profile, 'old-compass') ? 0.02 : 0) + (hasArtifact(profile, 'dragon-vault') ? 0.15 : 0) : 0;
   return Math.floor(profile.gold * (interestRate(bankLevel) + bonus));
 }
 

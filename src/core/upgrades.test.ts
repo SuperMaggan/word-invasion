@@ -20,10 +20,17 @@ describe('upgrades', () => {
   it('drops epic artifacts only from the raid boss', () => {
     const p = createProfile('p', 'P');
     expect(dropArtifact(p, () => 0)!.artifact.epic).toBeUndefined();
-    const epic = dropArtifact(p, () => 0, true)!;
+    const epic = dropArtifact(p, () => 0, 'epic')!;
     expect(epic.artifact.epic).toBe(true);
-    expect(dropArtifact(p, () => 0.9, true)).toBeNull();
+    expect(dropArtifact(p, () => 0.9, 'epic')).toBeNull();
     expect(laserDamage(epic.profile)).toBe(laserDamage(p) + (epic.artifact.id === 'void-core' ? 3 : 0));
+  });
+
+  it('drops common artifacts very rarely, and never from the boss tier', () => {
+    const p = createProfile('p', 'P');
+    expect(dropArtifact(p, () => 0.0005, 'common')!.artifact.common).toBe(true);
+    expect(dropArtifact(p, () => 0.002, 'common')).toBeNull();
+    expect(dropArtifact(p, () => 0)!.artifact.common).toBeUndefined();
   });
 
   it('reports the share of available upgrade levels owned', () => {

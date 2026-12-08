@@ -231,11 +231,18 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
           sessionMastered.push(enemy.word.id);
           recordKill(run, enemy.word);
         }
+        if (enemy.type !== 'missile' && !isBoss(enemy.type) && !droppedArtifact) {
+          const common = dropArtifact(profile, Math.random, 'common');
+          if (common) {
+            profile = common.profile;
+            droppedArtifact = common.artifact;
+          }
+        }
       }
       void repo.save(profile);
       const bossKill = result.hits?.find(({ enemy, killed }) => killed && isBoss(enemy.type));
       if (bossKill) {
-        const drop = dropArtifact(profile, Math.random, bossKill.enemy.type === 'raid');
+        const drop = dropArtifact(profile, Math.random, bossKill.enemy.type === 'raid' ? 'epic' : 'boss');
         if (drop) {
           profile = drop.profile;
           droppedArtifact = drop.artifact;
@@ -338,7 +345,9 @@ async function showLevelComplete(profile: PlayerProfile, levelId: string, diffic
     const drop = root.querySelector<HTMLElement>('.artifact-drop')!;
     drop.hidden = false;
     drop.classList.toggle('epic', !!summary.artifact.epic);
-    drop.textContent = `The ${summary.artifact.epic ? 'raid boss dropped an EPIC' : 'boss dropped an'} artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
+    drop.classList.toggle('common', !!summary.artifact.common);
+    const source = summary.artifact.epic ? 'The raid boss dropped an EPIC' : summary.artifact.common ? 'An enemy dropped a common' : 'The boss dropped an';
+    drop.textContent = `${source} artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
   }
   const table = root.querySelector('table')!;
   for (const [label, value] of rows) {
@@ -652,18 +661,18 @@ function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTMLElement
   const active = profile.activeArtifacts ?? [];
   const slots = Array.from({ length: MAX_ACTIVE_ARTIFACTS }, (_, i) => {
     const def = ARTIFACTS.find((a) => a.id === active[i]);
-    return `<span class="slot${def ? ' filled' : ''}${def?.epic ? ' epic' : ''}">${def ? def.icon : ''}</span>`;
+    return `<span class="slot${def ? ' filled' : ''}    ${def?.epic ? ' epic' : ''}${def?.common ? ' common' : ''}">${def ? def.icon : ''}</span>`;
   }).join('');
-  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}</div><div class="artifact-grid"></div><p class="desc artifact-detail">Bosses sometimes drop artifacts. Tap one to equip it.</p>`;
+      panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}</div><div class="artifact-grid"></div><p class="desc artifact-detail">Bosses sometimes drop artifacts, and any enemy can very rarely drop a common one. Tap one to equip it.</p>`;
   const grid = panel.querySelector('.artifact-grid')!;
   const detail = panel.querySelector<HTMLElement>('.artifact-detail')!;
   for (const def of ARTIFACTS) {
     const isOwned = owned.includes(def.id);
     const isActive = active.includes(def.id);
     const tile = document.createElement('button');
-    tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}${def.epic ? ' epic' : ''}`;
+    tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}${def.epic ? ' epic' : ''}${def.common ? ' common' : ''}`;
     tile.innerHTML = isOwned ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span>` : `<span class="a-icon">?</span><span class="a-name">Not found</span>`;
-    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : def.epic ? 'Epic artifact. Only the raid boss (difficulty 10) can drop it.' : 'Not found yet. Defeat a boss for a chance to get it.';
+    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : def.epic ? 'Epic artifact. Only the raid boss (difficulty 10) can drop it.' : def.common ? 'Common artifact. Any enemy has a tiny chance to drop it.' : 'Not found yet. Defeat a boss for a chance to get it.';
     tile.title = text;
     tile.disabled = !isOwned || (!isActive && active.length >= MAX_ACTIVE_ARTIFACTS);
     tile.addEventListener('mouseenter', () => (detail.textContent = text));
