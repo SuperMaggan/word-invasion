@@ -91,6 +91,13 @@ export function applyAnswer(
   return { ...profile, progress: { ...profile.progress, [level.id]: next } };
 }
 
+/** Marks every word of the level as mastered, e.g. after winning it in multiplayer. */
+export function completeLevel(profile: PlayerProfile, level: Level): PlayerProfile {
+  const current = profile.progress[level.id] ?? emptyProgress(level.id);
+  const mastered = [...new Set([...current.masteredWordIds, ...level.words.map((w) => w.id)])];
+  return { ...profile, progress: { ...profile.progress, [level.id]: { ...current, masteredWordIds: mastered, completed: true } } };
+}
+
 export function nextUnmasteredWord(profile: PlayerProfile, level: Level): Word | undefined {
   const mastered = profile.progress[level.id]?.masteredWordIds ?? [];
   return level.words.find((w) => !mastered.includes(w.id));

@@ -12,7 +12,7 @@ import { attachTouchInput } from './touchInput';
 import { skullSvg } from './skullIcons';
 import { avatarOf } from './avatars';
 import { worldIconHtml } from './worldIcons';
-import { availableWorldIds } from '../core/game';
+import { availableWorldIds, completeLevel } from '../core/game';
 
 export interface MultiplayerDeps {
   root: HTMLElement;
@@ -505,6 +505,12 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       const cleared = Math.max(profile.difficultyCleared[lobby.levelId] ?? 0, lobby.difficulty);
       profile = { ...profile, difficultyCleared: { ...profile.difficultyCleared, [lobby.levelId]: cleared } };
       deps.saveProfile(profile);
+      const levelId = lobby.levelId;
+      void levels.get(levelId).then((played) => {
+        if (!played) return;
+        profile = completeLevel(profile, played);
+        deps.saveProfile(profile);
+      });
     }
     const message =
       s.mode === 'coop'
