@@ -1,4 +1,4 @@
-import { createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
+import { createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
 import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
@@ -351,7 +351,7 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
   const result = fire(match.battles[key]!, typed, undefined, shot, origin, match.level.words, rand, splashRadius);
   if (result.hit) {
     let next: Match = { ...match, battles: { ...match.battles, [key]: result.state } };
-    const killed = (result.hits ?? []).filter(({ enemy, killed }) => killed && enemy.type !== 'missile');
+    const killed = (result.hits ?? []).filter(({ enemy, killed }) => killed && !isSummoned(enemy.type));
     const gold = killed.reduce((sum, { enemy }) => sum + ENEMY_GOLD[enemy.type], 0);
     if (killed.length > 0) {
       next = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
+import { createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_GOLD, ENEMY_LIVES, fire, isSummoned, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -165,6 +165,31 @@ describe('battle', () => {
     const boss = { id: 1, type: 'boss' as const, word: level.words[0]!, pos: { x: 400, y: 0 }, lives: 5, maxLives: 5 };
     const s = stepBattle({ ...createBattle(), enemies: [boss], bossSpawned: true, spawnTimer: 0 }, 0.1, level, [], world, () => 0, 0, d);
     expect(s.enemies.filter((e) => e.type !== 'boss' && e.type !== 'missile')).toHaveLength(1);
+  });
+
+  it('carriers release hatchlings that never count towards the quota', () => {
+    const d = difficultySettings(7);
+    const carrier = { id: 1, type: 'carrier' as const, word: level.words[0]!, pos: { x: 400, y: 0 }, lives: 4, maxLives: 4, spawnTimer: 0.05 };
+    const s = stepBattle({ ...createBattle(), enemies: [carrier], spawnTimer: 99 }, 0.1, level, [], world, () => 0, 0, d);
+    expect(s.enemies.map((e) => e.type)).toEqual(['carrier', 'hatchling']);
+    expect(s.enemies[1]!.word.id).toBe('b');
+    expect(isSummoned('hatchling')).toBe(true);
+    expect(ENEMY_GOLD.hatchling).toBe(0);
+  });
+
+  it('runners and carriers only appear from difficulties 6 and 7', () => {
+    const types = (d: number) => {
+      const seen = new Set<string>();
+      for (let i = 0; i < 200; i++) {
+        const s = stepBattle(createBattle(), 0.1, level, [], world, () => i / 200, 0, difficultySettings(d));
+        for (const e of s.enemies) seen.add(e.type);
+      }
+      return seen;
+    };
+    expect(types(5).has('runner')).toBe(false);
+    expect(types(6).has('runner')).toBe(true);
+    expect(types(6).has('carrier')).toBe(false);
+    expect(types(7).has('carrier')).toBe(true);
   });
 
   it('the raid boss also deploys regular enemies', () => {

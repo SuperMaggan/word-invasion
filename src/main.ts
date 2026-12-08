@@ -1,7 +1,7 @@
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './core/abilities';
 import { accuracy, commitRun, emptyRun, hardestWords, recordKill, recordMiss, type RunStats } from './core/stats';
 import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId } from './core/game';
-import { createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, stepBattle, type EnemyType } from './core/battle';
+import { createBattle, ENEMY_GOLD, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, type EnemyType } from './core/battle';
 import { difficultySettings, enemyQuota, MAX_DIFFICULTY, unlockedDifficulty } from './core/difficulty';
 import { ENEMY_INFO, enemyStats, markEnemiesSeen } from './core/enemies';
 import type { PlayerProfile } from './core/types';
@@ -235,11 +235,11 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
         const gold = goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier);
         profile = addGold(profile, gold);
         killGold += gold;
-        if (enemy.type !== 'missile') {
+        if (!isSummoned(enemy.type)) {
           sessionMastered.push(enemy.word.id);
           recordKill(run, enemy.word);
         }
-        if (enemy.type !== 'missile' && !isBoss(enemy.type) && !droppedArtifact) {
+        if (!isSummoned(enemy.type) && !isBoss(enemy.type) && !droppedArtifact) {
           const common = dropArtifact(profile, Math.random, 'common');
           if (common) {
             profile = common.profile;
@@ -279,7 +279,7 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings, {
       spawnStretch: { x: spread(canvas.clientWidth, canvas.clientHeight), y: spread(canvas.clientHeight, canvas.clientWidth) },
     });
-    for (const e of battle.landed) if (e.type !== 'missile') recordMiss(run, e.word);
+    for (const e of battle.landed) if (!isSummoned(e.type)) recordMiss(run, e.word);
     battle = stepPickups(battle, dt, level, pickupSpecs);
     const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
     if (seen !== profile) {

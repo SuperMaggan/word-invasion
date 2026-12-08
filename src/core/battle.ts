@@ -3,15 +3,20 @@ import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
 
-export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'boss' | 'overlord' | 'raid' | 'missile';
+export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'runner' | 'carrier' | 'hatchling' | 'boss' | 'overlord' | 'raid' | 'missile';
 
 /** The bosses: the Hive Queen ('boss') guards difficulties 4, 8 and 13, the 'overlord' 9, 15 and 17, and the 'raid' boss 10 and 20. */
 export function isBoss(type: EnemyType): boolean {
   return type === 'boss' || type === 'overlord' || type === 'raid';
 }
 
+/** Enemies launched by others (boss missiles, carrier hatchlings): they pay no gold and never count towards a level's quota. */
+export function isSummoned(type: EnemyType): boolean {
+  return type === 'missile' || type === 'hatchling';
+}
+
 /** Units per second towards the base. */
-export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, boss: 4, overlord: 3, raid: 3, missile: 11 };
+export const ENEMY_SPEED: Record<EnemyType, number> = { scarab: 10, crawler: 7, drone: 14, wasp: 20, wraith: 11, golem: 5, runner: 32, carrier: 5, hatchling: 13, boss: 4, overlord: 3, raid: 3, missile: 11 };
 /** Types that spawn as regular enemies, with the first difficulty they appear on; bosses are spawned separately. */
 const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
   { type: 'scarab', from: 1 },
@@ -20,20 +25,26 @@ const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
   { type: 'wasp', from: 3 },
   { type: 'wraith', from: 4 },
   { type: 'golem', from: 5 },
+  { type: 'runner', from: 6 },
+  { type: 'carrier', from: 7 },
 ];
 
+/** Seconds between the hatchlings a carrier releases, and how far past the usual enemy cap they may push. */
+export const CARRIER_INTERVAL = 4;
+const CARRIER_EXTRA_SLOTS = 4;
+
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, boss: 50, overlord: 100, raid: 400, missile: 0 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, runner: 6, carrier: 6, hatchling: 0, boss: 50, overlord: 100, raid: 400, missile: 0 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
-export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, boss: 5, overlord: 10, raid: 250, missile: 1 };
+export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, runner: 1, carrier: 4, hatchling: 1, boss: 5, overlord: 10, raid: 250, missile: 1 };
 
 const SPAWN_RADIUS = 470;
 const BEAM_SECONDS = 0.2;
 export const STARTING_HEALTH = 3;
 
 /** Base damage when reaching the wall; bigger, slower enemies hit harder. */
-export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, boss: 3, overlord: 3, raid: 12, missile: 2 };
+export const ENEMY_DAMAGE: Record<EnemyType, number> = { crawler: 2, scarab: 1, drone: 1, wasp: 1, wraith: 2, golem: 3, runner: 1, carrier: 2, hatchling: 1, boss: 3, overlord: 3, raid: 12, missile: 2 };
 
 /** A boss that reaches the base defeats the player outright, whatever the walls or taunts. */
 export const LETHAL_DAMAGE = 999;
@@ -55,6 +66,8 @@ export interface Enemy {
   target?: string;
   /** Overrides the type's usual damage, e.g. for a missile fired by another player. */
   damage?: number;
+  /** Carriers: seconds until the next hatchling. */
+  spawnTimer?: number;
 }
 
 export type PickupKind = 'clock' | 'shield';
@@ -266,6 +279,25 @@ export function stepBattle(
     bossSpawned = true;
   }
 
+  // Carriers release small hatchlings while they march.
+  for (let i = 0; i < enemies.length; i++) {
+    const carrier = enemies[i]!;
+    if (carrier.type !== 'carrier' || frozen) continue;
+    const timer = (carrier.spawnTimer ?? CARRIER_INTERVAL) - dt;
+    if (timer > 0) {
+      enemies[i] = { ...carrier, spawnTimer: timer };
+      continue;
+    }
+    enemies[i] = { ...carrier, spawnTimer: CARRIER_INTERVAL };
+    if (enemies.length >= difficulty.maxEnemies + CARRIER_EXTRA_SLOTS) continue;
+    const taken = new Set(enemies.map((e) => e.word.id));
+    const free = level.words.filter((w) => !taken.has(w.id));
+    const word = free[Math.floor(rand() * free.length)];
+    if (!word) continue;
+    const pos = { x: carrier.pos.x + (rand() - 0.5) * 40, y: carrier.pos.y + (rand() - 0.5) * 40 };
+    enemies.push({ id: nextId++, type: 'hatchling', word, pos, lives: 1, maxLives: 1, ...(carrier.target ? { target: carrier.target } : {}) });
+  }
+
   // Bosses fire projectiles at the base; each carries a word that destroys it when typed.
   const boss = enemies.find((e) => isBoss(e.type));
   if (!boss) bossShotTimer = BOSS_SHOT_INTERVAL;
@@ -276,7 +308,7 @@ export function stepBattle(
       const free = level.words.filter((w) => !taken.has(w.id));
       const word = free[Math.floor(rand() * free.length)];
       if (word) {
-        const minions = enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
+        const minions = enemies.filter((e) => !isBoss(e.type) && !isSummoned(e.type)).length;
         if (boss.type === 'raid' && minions < RAID_MAX_MINIONS && rand() < RAID_MINION_CHANCE) {
           // The raid boss also deploys regular enemies from its position.
           const available = ENEMY_TYPES.filter((t) => t.from <= difficulty.level);
@@ -293,7 +325,7 @@ export function stepBattle(
 
   // While a boss is alive, regular enemies keep coming; otherwise only the level's quota is sent.
   const bossAlive = enemies.some((e) => isBoss(e.type));
-  const stillToSpawn = bossAlive ? Infinity : quota - killed - enemies.filter((e) => !isBoss(e.type) && e.type !== 'missile').length;
+  const stillToSpawn = bossAlive ? Infinity : quota - killed - enemies.filter((e) => !isBoss(e.type) && !isSummoned(e.type)).length;
   if (!frozen && spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
     const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;

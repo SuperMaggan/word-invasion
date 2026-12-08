@@ -1070,6 +1070,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, tar
   else if (e.type === 'wasp') drawWasp(ctx);
   else if (e.type === 'wraith') drawWraith(ctx);
   else if (e.type === 'golem') drawGolem(ctx);
+  else if (e.type === 'runner') drawRunner(ctx, e.id);
+  else if (e.type === 'carrier') drawCarrier(ctx, e.id);
+  else if (e.type === 'hatchling') drawHatchling(ctx, e.id);
   else drawDrone(ctx);
   ctx.restore();
   if (!decorate) {
@@ -1311,6 +1314,124 @@ function drawOverlord(ctx: CanvasRenderingContext2D): void {
 }
 
 /** A fast, slender flier with blurred wings. */
+const RUNNER_COLORS = [
+  { body: '#e8c32b', stripe: '#6b4e00' },
+  { body: '#3fb6e8', stripe: '#0b3a52' },
+  { body: '#d94cc2', stripe: '#4d0d44' },
+];
+
+/** A lean, long-legged sprinter with speed streaks behind it; the colour varies per enemy. */
+function drawRunner(ctx: CanvasRenderingContext2D, id: number): void {
+  const c = RUNNER_COLORS[id % RUNNER_COLORS.length]!;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 2;
+  for (const x of [-7, 0, 7]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 14);
+    ctx.lineTo(x, 28 + Math.abs(x));
+    ctx.stroke();
+  }
+  ctx.strokeStyle = c.stripe;
+  ctx.lineWidth = 2.5;
+  for (const y of [-6, 2, 10]) {
+    ctx.beginPath();
+    ctx.moveTo(-13, y + 5);
+    ctx.lineTo(-5, y);
+    ctx.moveTo(13, y + 5);
+    ctx.lineTo(5, y);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, -22);
+  ctx.quadraticCurveTo(10, -4, 6, 16);
+  ctx.lineTo(-6, 16);
+  ctx.quadraticCurveTo(-10, -4, 0, -22);
+  ctx.fillStyle = c.body;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-4, 0);
+  ctx.lineTo(4, 0);
+  ctx.moveTo(-4, 7);
+  ctx.lineTo(4, 7);
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(-3, -13, 2, 0, Math.PI * 2);
+  ctx.arc(3, -13, 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+const CARRIER_COLORS = [
+  { shell: '#5c6b3c', belly: '#9fb36a' },
+  { shell: '#6b4a7a', belly: '#b894cc' },
+  { shell: '#7a5a3a', belly: '#d2a971' },
+];
+
+/** A fat armoured hauler with egg sacs on its back; the colour varies per enemy. */
+function drawCarrier(ctx: CanvasRenderingContext2D, id: number): void {
+  const c = CARRIER_COLORS[id % CARRIER_COLORS.length]!;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#1b1b1b';
+  ctx.lineWidth = 3;
+  for (const y of [-10, 0, 10]) {
+    ctx.beginPath();
+    ctx.moveTo(-22, y + 4);
+    ctx.lineTo(22, y + 4);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 19, 24, 0, 0, Math.PI * 2);
+  ctx.fillStyle = c.shell;
+  ctx.fill();
+  ctx.strokeStyle = '#1b1b1b';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = c.belly;
+  for (const [x, y] of [[-8, 0], [8, 0], [0, 8], [-8, 14], [8, 14]] as const) {
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, -22, 8, 0, Math.PI * 2);
+  ctx.fillStyle = c.shell;
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffd34d';
+  ctx.beginPath();
+  ctx.arc(-3, -24, 2, 0, Math.PI * 2);
+  ctx.arc(3, -24, 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+const HATCHLING_COLORS = ['#c6e04a', '#7ad0e0', '#f08aa8'];
+
+/** A tiny larva released by a carrier. */
+function drawHatchling(ctx: CanvasRenderingContext2D, id: number): void {
+  ctx.fillStyle = HATCHLING_COLORS[id % HATCHLING_COLORS.length]!;
+  ctx.strokeStyle = '#2b2116';
+  ctx.lineWidth = 1.5;
+  for (const y of [8, 1]) {
+    ctx.beginPath();
+    ctx.arc(0, y, 5 - (y === 8 ? 1 : 0), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, -6, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#2b2116';
+  ctx.beginPath();
+  ctx.arc(-2.2, -7, 1.3, 0, Math.PI * 2);
+  ctx.arc(2.2, -7, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawWasp(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = 'rgba(220, 240, 255, 0.55)';
   for (const s of [-1, 1]) {
