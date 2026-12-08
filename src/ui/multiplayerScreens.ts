@@ -30,7 +30,7 @@ export interface MultiplayerDeps {
 const SERVER_KEY = 'word-invasion:server-url';
 type Lobby = Extract<ServerMessage, { t: 'lobby' }>;
 
-const CLASS_ICONS: Record<string, string> = { healer: '✚', chronomancer: '⏱', tank: '🛡', mage: '🧙' };
+const CLASS_ICONS: Record<string, string> = { healer: '✚', chronomancer: '⏱', tank: '🛡', mage: '🧙', berserker: '🪓' };
 
 const FEEDBACK: Record<string, string> = {
   hit: 'Hit!',

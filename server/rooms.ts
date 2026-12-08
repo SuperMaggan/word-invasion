@@ -29,7 +29,7 @@ interface Room {
 
 const world = createWorld();
 
-const CLASSES = ['healer', 'chronomancer', 'tank', 'mage'];
+const CLASSES = ['healer', 'chronomancer', 'tank', 'mage', 'berserker'];
 
 const level10 = (n: unknown): number => Math.max(0, Math.min(10, Math.round(Number(n)) || 0));
 
@@ -38,7 +38,7 @@ export function sanitizeLoadout(raw: Partial<Loadout> | undefined): Loadout {
   if (!raw) return NO_LOADOUT;
   const cls = CLASSES.includes(raw.playerClass as string) ? (raw.playerClass as Loadout['playerClass']) : null;
   const artifacts = (Array.isArray(raw.artifacts) ? raw.artifacts : []).filter((id, i, all) => ARTIFACTS.some((a) => a.id === id) && all.indexOf(id) === i).slice(0, MAX_ACTIVE_ARTIFACTS);
-  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), artifacts, playerClass: cls, classPower: cls ? level10(raw.classPower) : 0 };
+  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), artifacts, playerClass: cls, classPower: cls ? level10(raw.classPower) : 0, ...(cls === 'berserker' ? { critDamage: level10(raw.critDamage) } : {}) };
 }
 
 /** Transport-agnostic room logic: the WebSocket layer only forwards messages and ticks. */

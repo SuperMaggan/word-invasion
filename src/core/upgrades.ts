@@ -102,6 +102,13 @@ export interface ClassDef {
   description: string;
   /** Id of the upgrade that only this class can buy. */
   upgradeId?: string;
+  /** Further upgrades only this class can buy. */
+  extraUpgradeIds?: string[];
+}
+
+/** The class that owns a class-only upgrade, if any. */
+export function classOwning(upgradeId: string): ClassDef | undefined {
+  return CLASSES.find((c) => c.upgradeId === upgradeId || c.extraUpgradeIds?.includes(upgradeId));
 }
 
 export const CLASS_COST = 100;
@@ -133,6 +140,14 @@ export const CLASSES: ClassDef[] = [
     icon: '🧙',
     description: 'Your shots damage nearby enemies too. Upgrade Mage power to increase the blast radius.',
     upgradeId: 'mage-power',
+  },
+  {
+    id: 'berserker',
+    name: 'Berserker',
+    icon: '🪓',
+    description: 'Your shots sometimes crit for extra damage. Upgrade Crit chance and Crit damage.',
+    upgradeId: 'crit-chance',
+    extraUpgradeIds: ['crit-damage'],
   },
 ];
 
@@ -208,6 +223,24 @@ export const UPGRADES: UpgradeDef[] = [
     sectionId: 'classes',
     name: 'Mage power',
     description: 'Increases the radius of your area damage by 20.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'crit-chance',
+    sectionId: 'classes',
+    name: 'Crit chance',
+    description: 'Each level adds 5% chance for a critical hit.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'crit-damage',
+    sectionId: 'classes',
+    name: 'Crit damage',
+    description: 'Each level adds 10% to critical hit damage (200% to start).',
     maxLevel: 10,
     baseCost: 100,
     growth: 1.5,
@@ -303,6 +336,12 @@ export function mageAreaRadius(level: number): number {
   return 50 + Math.max(0, level) * 20;
 }
 
+/** Berserker crits: 5% chance per Crit chance level; a crit deals 200% damage plus 10% per Crit damage level (at least 1 extra). */
+export function rollCrit(damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random): { damage: number; crit: boolean } {
+  if (chanceLevel <= 0 || rng() >= chanceLevel * 0.05) return { damage, crit: false };
+  return { damage: Math.max(damage + 1, Math.round(damage * (2 + 0.1 * damageLevel))), crit: true };
+}
+
 /** The loadout the server needs for a multiplayer match. */
 export interface Loadout {
   wall: number;
@@ -316,6 +355,8 @@ export interface Loadout {
   playerClass: ClassId | null;
   /** Level of the class's own upgrade. */
   classPower: number;
+  /** Berserker only: level of Crit damage (classPower is Crit chance). */
+  critDamage?: number;
 }
 
 /** Ids of the artifacts that are both owned and equipped. */
@@ -340,7 +381,10 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
           ? upgradeLevel(profile, 'chrono-power')
           : cls === 'mage'
             ? upgradeLevel(profile, 'mage-power')
-            : 0,
+            : cls === 'berserker'
+              ? upgradeLevel(profile, 'crit-chance')
+              : 0,
+    ...(cls === 'berserker' ? { critDamage: upgradeLevel(profile, 'crit-damage') } : {}),
   };
 }
 
@@ -352,7 +396,7 @@ export function nextUpgradeCost(def: UpgradeDef, currentLevel: number): number |
 
 /** Returns the profile with the next level bought, or null if maxed or unaffordable. */
 export function buyUpgrade(profile: PlayerProfile, def: UpgradeDef): PlayerProfile | null {
-  const owner = CLASSES.find((c) => c.upgradeId === def.id);
+  const owner = classOwning(def.id);
   if (owner && profile.playerClass !== owner.id) return null;
   const level = upgradeLevel(profile, def.id);
   const cost = nextUpgradeCost(def, level);
@@ -367,7 +411,7 @@ export function buyUpgrade(profile: PlayerProfile, def: UpgradeDef): PlayerProfi
 /** Share (0-100) of the upgrade levels available to this player that they have bought. */
 export function upgradePercent(profile: PlayerProfile): number {
   const available = UPGRADES.filter((def) => {
-    const owner = CLASSES.find((c) => c.upgradeId === def.id);
+    const owner = classOwning(def.id);
     return !owner || profile.playerClass === owner.id;
   });
   const max = available.reduce((sum, def) => sum + def.maxLevel, 0);

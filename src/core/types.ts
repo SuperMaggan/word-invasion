@@ -58,7 +58,7 @@ export interface LevelProgress {
   wrongCount: number;
 }
 
-export type ClassId = 'healer' | 'chronomancer' | 'tank' | 'mage';
+export type ClassId = 'healer' | 'chronomancer' | 'tank' | 'mage' | 'berserker';
 
 export interface WordStat {
   levelId: string;

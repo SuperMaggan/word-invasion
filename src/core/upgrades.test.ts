@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { ARTIFACTS, dropArtifact, buyUpgrade, chooseClass, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
+import { ARTIFACTS, dropArtifact, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -99,6 +99,18 @@ describe('upgrades', () => {
     const again = chooseClass(none, 'mage')!;
     expect(again.gold).toBe(none.gold - 100);
     expect(loadoutOf(again).classPower).toBe(2);
+  });
+
+  it('Berserker crits scale with Crit chance and Crit damage', () => {
+    expect(rollCrit(1, 0, 5, () => 0)).toEqual({ damage: 1, crit: false });
+    expect(rollCrit(1, 2, 0, () => 0.09)).toEqual({ damage: 2, crit: true });
+    expect(rollCrit(1, 2, 0, () => 0.1)).toEqual({ damage: 1, crit: false });
+    expect(rollCrit(4, 10, 10, () => 0).damage).toBe(12);
+    const p = chooseClass({ ...createProfile('p', 'P'), gold: 500 }, 'berserker')!;
+    const lo = loadoutOf({ ...p, upgrades: { 'crit-chance': 3, 'crit-damage': 4 } });
+    expect(lo).toMatchObject({ playerClass: 'berserker', classPower: 3, critDamage: 4 });
+    expect(buyUpgrade(p, UPGRADES.find((u) => u.id === 'crit-damage')!)).not.toBeNull();
+    expect(buyUpgrade({ ...p, playerClass: 'mage' }, UPGRADES.find((u) => u.id === 'crit-damage')!)).toBeNull();
   });
 
   it('Mage power increases area radius and is included in the multiplayer loadout', () => {

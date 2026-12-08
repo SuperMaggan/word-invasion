@@ -28,6 +28,8 @@ import {
   interestRate,
   laserDamage,
   mageAreaRadius,
+  classOwning,
+  rollCrit,
   maxLives,
   nextUpgradeCost,
   UPGRADE_SECTIONS,
@@ -223,7 +225,8 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
 
   function submit(): void {
     const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
-    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), damage, undefined, level!.words, Math.random, splashRadius);
+    const shot = profile.playerClass === 'berserker' ? rollCrit(damage, upgradeLevel(profile, 'crit-chance'), upgradeLevel(profile, 'crit-damage')).damage : damage;
+    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), shot, undefined, level!.words, Math.random, splashRadius);
     battle = result.state;
     if (result.hit) {
       profile = applyAnswer(profile, level!, result.hit.word, typed);
@@ -639,7 +642,7 @@ function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_
   if (section.id === 'classes') box.append(...classCards(profile, onBack));
   for (const def of UPGRADES.filter((u) => u.sectionId === section.id)) {
     // A class upgrade is only offered to the class it belongs to.
-    const owner = CLASSES.find((c) => c.upgradeId === def.id);
+    const owner = classOwning(def.id);
     if (owner && profile.playerClass !== owner.id) continue;
     const level = upgradeLevel(profile, def.id);
     const cost = nextUpgradeCost(def, level);

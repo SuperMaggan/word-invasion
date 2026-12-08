@@ -3,7 +3,7 @@ import { difficultySettings, enemyQuota, type DifficultySettings } from './diffi
 import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import { freezeSeconds, healAmount, mageAreaRadius, type Loadout } from './upgrades';
+import { freezeSeconds, healAmount, mageAreaRadius, rollCrit, type Loadout } from './upgrades';
 import type { Point, World } from './world';
 
 export type MatchMode = 'coop' | 'versus';
@@ -346,7 +346,9 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
   const key = battleKey(match, playerId);
   const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
   const splashRadius = me.loadout.playerClass === 'mage' ? mageAreaRadius(me.loadout.classPower) : 0;
-  const result = fire(match.battles[key]!, typed, undefined, 1 + me.loadout.laser, origin, match.level.words, rand, splashRadius);
+  const baseDamage = 1 + me.loadout.laser;
+  const shot = me.loadout.playerClass === 'berserker' ? rollCrit(baseDamage, me.loadout.classPower, me.loadout.critDamage ?? 0, rand).damage : baseDamage;
+  const result = fire(match.battles[key]!, typed, undefined, shot, origin, match.level.words, rand, splashRadius);
   if (result.hit) {
     let next: Match = { ...match, battles: { ...match.battles, [key]: result.state } };
     const killed = (result.hits ?? []).filter(({ enemy, killed }) => killed && enemy.type !== 'missile');
