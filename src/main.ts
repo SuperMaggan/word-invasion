@@ -1023,8 +1023,8 @@ async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<
     const btn = document.createElement('button');
     const completed = profile.progress[id]?.completed;
     btn.textContent = `${i === currentIndex && !completed ? '→ ' : ''}Week ${week}${completed ? ' ✓' : ''}`;
-    // Later weeks stay locked until the earlier ones are completed.
-    const locked = i > currentIndex;
+    // Every week can be picked, whether or not the earlier ones are completed.
+    const locked = false;
     btn.disabled = locked;
     if (i === currentIndex) btn.style.fontWeight = 'bold';
     const cleared = profile.difficultyCleared[id] ?? 0;

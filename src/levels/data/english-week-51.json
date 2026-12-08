@@ -1,0 +1,20 @@
+{
+  "id": "english-week-51",
+  "name": "Week 51",
+  "worldId": "english",
+  "week": 51,
+  "promptLanguage": "en",
+  "answerLanguage": "sv",
+  "words": [
+    { "id": "w1", "prompt": "visitor", "answers": ["besökare"] },
+    { "id": "w2", "prompt": "hospital", "answers": ["sjukhus"] },
+    { "id": "w3", "prompt": "dangerous", "answers": ["farlig"] },
+    { "id": "w4", "prompt": "boring", "answers": ["tråkig"] },
+    { "id": "w5", "prompt": "comics", "answers": ["serier"] },
+    { "id": "w6", "prompt": "infected", "answers": ["infekterad"] },
+    { "id": "w7", "prompt": "burst", "answers": ["brast"] },
+    { "id": "w8", "prompt": "fight crime", "answers": ["bekämpa brott"] },
+    { "id": "w9", "prompt": "hold on", "answers": ["häng kvar"] },
+    { "id": "w10", "prompt": "coincidence", "answers": ["slump", "sammanträffande"] }
+  ]
+}
