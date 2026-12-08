@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { damageTaken } from './battle';
-import { baseSlots, createMatch, stepMatch, submitAnswer, TEAM, type Match } from './multiplayer';
+import { baseSlots, coopGoldShare, createMatch, stepMatch, submitAnswer, TEAM, type Match } from './multiplayer';
 import type { Loadout } from './upgrades';
 import type { Level } from './types';
 import { createWorld } from './world';
@@ -31,6 +31,14 @@ function run(match: ReturnType<typeof createMatch>, seconds: number) {
   for (let i = 0; i < seconds * 10; i++) m = stepMatch(m, 0.1, world, () => 0.5);
   return m;
 }
+
+describe('coopGoldShare', () => {
+  it('pools gold with a 10% bonus per player and splits it evenly', () => {
+    expect(coopGoldShare(10, 1)).toBe(10);
+    expect(coopGoldShare(10, 2)).toBeCloseTo(6);
+    expect(coopGoldShare(10, 4) * 4).toBeCloseTo(14);
+  });
+});
 
 describe('versus', () => {
   it('offers an attack word on each base and launches a missile when an opponent answers it', () => {

@@ -317,7 +317,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
   return next;
 }
 
-export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal';
+export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'share';
 
 export interface SubmitResult {
   match: Match;
@@ -325,6 +325,12 @@ export interface SubmitResult {
   outcome: Outcome;
   /** Base gold of an enemy this answer destroyed; the client applies its own multipliers. */
   gold: number;
+}
+
+/** Co-op gold is pooled, boosted by 10% per player (1.2 for two, 1.3 for three...), and split evenly. */
+export function coopGoldShare(gold: number, players: number): number {
+  if (players <= 1) return gold;
+  return (gold * (1 + players / 10)) / players;
 }
 
 /**

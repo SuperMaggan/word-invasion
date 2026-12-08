@@ -23,7 +23,7 @@ const ENEMY_TYPES: { type: EnemyType; from: number }[] = [
 ];
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
-export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, boss: 25, overlord: 50, raid: 200, missile: 0 };
+export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, boss: 50, overlord: 100, raid: 400, missile: 0 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
 export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, boss: 5, overlord: 10, raid: 250, missile: 1 };

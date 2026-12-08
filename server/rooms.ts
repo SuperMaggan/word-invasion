@@ -1,4 +1,4 @@
-import { createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, type Match, type MatchMode } from '../src/core/multiplayer';
+import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { Level } from '../src/core/types';
 import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, type Loadout } from '../src/core/upgrades';
@@ -169,6 +169,13 @@ export class RoomManager {
     if (!entry?.room.match) return;
     const result = submitAnswer(entry.room.match, entry.id, String(text).slice(0, 100), this.rand);
     entry.room.match = result.match;
+    if (result.gold > 0 && entry.room.mode === 'coop') {
+      const share = coopGoldShare(result.gold, entry.room.members.length);
+      for (const m of entry.room.members) {
+        m.conn.send({ t: 'feedback', outcome: m.conn === conn ? result.outcome : 'share', gold: share });
+      }
+      return;
+    }
     conn.send({ t: 'feedback', outcome: result.outcome, gold: result.gold });
   }
 
