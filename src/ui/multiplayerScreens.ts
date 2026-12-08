@@ -2,6 +2,7 @@ import type { LevelProvider } from '../levels/levelProvider';
 import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
 import { baseSlots, type MatchMode } from '../core/multiplayer';
 import type { PlayerProfile } from '../core/types';
+import { markEnemiesSeen } from '../core/enemies';
 import { factoryGold, FACTORY_SECONDS, goldForKill, interestOn, loadoutOf } from '../core/upgrades';
 import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
@@ -471,6 +472,12 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       },
       onState(s) {
         snapshot = s;
+        // Every enemy in the shared battle counts as met by all participants.
+        const seen = markEnemiesSeen(profile, s.battle.enemies.map((e) => e.type));
+        if (seen !== profile) {
+          profile = seen;
+          deps.saveProfile(profile);
+        }
         for (const p of s.players) names[p.id] = p.name;
         hud.replaceChildren(
           ...s.players.map((p) => {
