@@ -1076,9 +1076,20 @@ async function showWeekSelect(profile: PlayerProfile, worldId: string): Promise<
   });
 }
 
+/** Dev shortcut (dev server only): open with `?gold=5000` (or just `?gold`, meaning 10000) to add that much gold on load. */
+function devGold(): number {
+  if (!import.meta.env.DEV) return 0;
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has('gold')) return 0;
+  const n = Number(params.get('gold'));
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 10000;
+}
+
 async function loadPlayer(name: string | null): Promise<PlayerProfile> {
   const id = name ? `user:${name.toLowerCase()}` : PLAYER_ID;
-  return (await repo.load(id)) ?? createProfile(id, name ?? 'Player');
+  const profile = (await repo.load(id)) ?? createProfile(id, name ?? 'Player');
+  const bonus = devGold();
+  return bonus > 0 ? addGold(profile, bonus) : profile;
 }
 
 await showIntro(await loadPlayer(window.localStorage.getItem(LAST_USER_KEY)));

@@ -96,6 +96,15 @@ export interface Explosion {
   ttl: number;
 }
 
+export const BLAST_SECONDS = 0.45;
+
+/** A mage's area blast, shown as an expanding ring of the splash radius. */
+export interface Blast {
+  pos: Point;
+  radius: number;
+  ttl: number;
+}
+
 /** The correct answer of an enemy that hit the wall, drifting away from the blast. */
 export interface MissedAnswer {
   pos: Point;
@@ -110,6 +119,8 @@ export interface BattleState {
   beams: Beam[];
   /** Blasts where enemies hit the wall. */
   explosions: Explosion[];
+  /** Mage area blasts that are still fading out. */
+  blasts?: Blast[];
   /** Correct answers of the enemies that reached the wall, floating away from the blast. */
   missed: MissedAnswer[];
   /** Floating "+gold" labels shown where an enemy died. */
@@ -208,6 +219,7 @@ export function stepBattle(
   const enemies: Enemy[] = [];
   const landed: Enemy[] = [];
   const explosions = state.explosions.map((x) => ({ ...x, ttl: x.ttl - dt })).filter((x) => x.ttl > 0);
+  const blasts = (state.blasts ?? []).map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
   const missed = state.missed.map((m) => ({ ...m, ttl: m.ttl - dt })).filter((m) => m.ttl > 0);
   for (const e of state.enemies) {
     if (frozen) {
@@ -302,7 +314,7 @@ export function stepBattle(
     }
   }
 
-  return { ...state, enemies, beams, explosions, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossShotTimer, freeze, taunt, landed };
+  return { ...state, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossShotTimer, freeze, taunt, landed };
 }
 
 export interface FireResult {
@@ -328,9 +340,11 @@ export function fire(
   const direct = fireDirect(state, typed, goldFor, damage, origin, words, rng);
   const hits = direct.hit ? [{ enemy: direct.hit, killed: direct.killed }] : [];
   if (!direct.hit || splashRadius <= 0) return { ...direct, hits };
+  const blast: Blast = { pos: direct.hit.pos, radius: splashRadius, ttl: BLAST_SECONDS };
+  const withBlast = { ...direct.state, blasts: [...(direct.state.blasts ?? []), blast] };
 
   const nearby = state.enemies.filter((e) => e.id !== direct.hit!.id && Math.hypot(e.pos.x - direct.hit!.pos.x, e.pos.y - direct.hit!.pos.y) <= splashRadius);
-  if (nearby.length === 0) return { ...direct, hits };
+  if (nearby.length === 0) return { ...direct, state: withBlast, hits };
   const taken = new Set(state.enemies.map((e) => e.word.id));
   const popups: BattleState['popups'] = [];
   const splashHits: { enemy: Enemy; killed: boolean }[] = [];
@@ -352,7 +366,7 @@ export function fire(
   return {
     ...direct,
     hits: [...hits, ...splashHits],
-    state: { ...direct.state, enemies, popups: [...direct.state.popups, ...popups] },
+    state: { ...withBlast, enemies, popups: [...direct.state.popups, ...popups] },
   };
 }
 

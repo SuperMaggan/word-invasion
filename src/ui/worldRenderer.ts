@@ -1,4 +1,4 @@
-import { EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
+import { BLAST_SECONDS, EXPLOSION_SECONDS, isBoss, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Enemy, type EnemyType, type Pickup } from '../core/battle';
 import { buildClue } from '../core/clues';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
@@ -668,6 +668,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     drawBeams(ctx, overlay.battle, overlay.laser ?? 0);
     for (const e of overlay.battle.enemies) drawEnemy(ctx, e, true, e.target ? overlay.names?.[e.target] : undefined);
     for (const p of overlay.battle.pickups) drawPickup(ctx, p);
+    drawBlasts(ctx, overlay.battle);
     drawExplosions(ctx, overlay.battle);
     drawMissedAnswers(ctx, overlay.battle);
     if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze);
@@ -791,6 +792,7 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
       drawEnemy(ctx, e, layer.mine, undefined, target?.slot, LABEL_SCALE);
     }
     for (const p of layer.battle.pickups) drawPickup(ctx, p);
+    drawBlasts(ctx, layer.battle);
     drawExplosions(ctx, layer.battle);
     if (layer.mine) drawMissedAnswers(ctx, layer.battle);
     drawGoldPopups(ctx, layer.battle);
@@ -858,6 +860,26 @@ function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number,
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ffd34d';
     ctx.fillText(`● ${gold}`, half - 16, y);
+  }
+  ctx.restore();
+}
+
+function drawBlasts(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+  ctx.save();
+  for (const b of battle.blasts ?? []) {
+    const t = 1 - b.ttl / BLAST_SECONDS;
+    const r = b.radius * (0.4 + 0.6 * Math.min(1, t * 2.5));
+    ctx.globalAlpha = 1 - t;
+    const g = ctx.createRadialGradient(b.pos.x, b.pos.y, 0, b.pos.x, b.pos.y, r);
+    g.addColorStop(0, 'rgba(190, 130, 255, 0.5)');
+    g.addColorStop(1, 'rgba(120, 80, 255, 0.15)');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#d9b3ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(b.pos.x, b.pos.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }

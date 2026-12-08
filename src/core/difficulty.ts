@@ -37,8 +37,8 @@ export function difficultySettings(level: number): DifficultySettings {
   };
 }
 
-/** Dev shortcut: open the game with `?boss` in the URL to unlock every difficulty. */
-export const bossTestMode = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('boss');
+/** Dev shortcut: open the dev server with `?boss` in the URL to unlock every difficulty. Disabled in production builds. */
+export const bossTestMode = (): boolean => import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('boss');
 
 /**
  * Enemies that must be slain to clear a level. Higher difficulties send more of them, so the
