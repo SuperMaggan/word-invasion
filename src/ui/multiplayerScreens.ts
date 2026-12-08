@@ -7,6 +7,7 @@ import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
 import { renderMatch } from './worldRenderer';
+import { attachTouchInput } from './touchInput';
 import { skullSvg } from './skullIcons';
 import { avatarOf } from './avatars';
 import { worldIconHtml } from './worldIcons';
@@ -445,6 +446,15 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       e.preventDefault();
     };
     document.addEventListener('keydown', onKey);
+    attachTouchInput(root.querySelector<HTMLElement>('.battle')!, {
+      onText: (text) => (typed = text),
+      onSubmit: () => {
+        if (typed) client.send({ t: 'answer', text: typed });
+        typed = '';
+      },
+      onPause: leave,
+      pauseIcon: '✕',
+    });
 
     stopMatch = () => {
       cancelAnimationFrame(frame);

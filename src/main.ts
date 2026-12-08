@@ -42,12 +42,15 @@ import { showMultiplayer } from './ui/multiplayerScreens';
 import { iconHtml, worldIconHtml } from './ui/worldIcons';
 import { AVATARS, avatarOf } from './ui/avatars';
 import { skullSvg } from './ui/skullIcons';
+import { attachTouchInput } from './ui/touchInput';
 
 const PLAYER_ID = 'local-player';
 /** Owner id for the single player's class pickups. */
 const ME = 'me';
 const LAST_USER_KEY = 'word-invasion:last-user';
 const SELECTED_WORLD_KEY = 'word-invasion:selected-world';
+/** How far a tall or wide screen may stretch the battlefield beyond the square. */
+const MAX_FIELD_STRETCH = 2.2;
 const repo = new LocalStoragePlayerRepository(window.localStorage);
 const levels = new WorldCatalog(httpServerUrl());
 const world = createWorld();
@@ -268,7 +271,10 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     run.seconds += dt;
-    battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings);
+    const spread = (side: number, other: number) => Math.min(MAX_FIELD_STRETCH, Math.max(1, side / other));
+    battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings, {
+      spawnStretch: { x: spread(canvas.clientWidth, canvas.clientHeight), y: spread(canvas.clientHeight, canvas.clientWidth) },
+    });
     for (const e of battle.landed) if (e.type !== 'missile') recordMiss(run, e.word);
     battle = stepPickups(battle, dt, level, pickupSpecs);
     const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
@@ -312,6 +318,15 @@ async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1)
   });
   root.querySelector('#resume')!.addEventListener('click', togglePause);
   document.addEventListener('keydown', onKey);
+  attachTouchInput(root.querySelector<HTMLElement>('.battle')!, {
+    onText: (text) => {
+      if (!paused) typed = text;
+    },
+    onSubmit: () => {
+      if (!paused) submit();
+    },
+    onPause: togglePause,
+  });
   frame = requestAnimationFrame(tick);
 }
 

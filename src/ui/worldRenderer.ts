@@ -473,17 +473,20 @@ export function setGroundTheme(theme?: WorldTheme): void {
   groundTheme = { ground: theme?.ground, dune: theme?.dune };
 }
 
-function drawGround(ctx: CanvasRenderingContext2D, world: World): void {
+function drawGround(ctx: CanvasRenderingContext2D, world: World, viewHalfW = 0, viewHalfH = 0): void {
   const half = world.size / 2;
+  // The ground continues past the square on tall or wide screens.
+  const w = Math.max(half, viewHalfW);
+  const h = Math.max(half, viewHalfH);
   const sand = ctx.createRadialGradient(0, 0, 0, 0, 0, half * 1.4);
   sand.addColorStop(0, groundTheme.ground?.[0] ?? '#e8c987');
   sand.addColorStop(1, groundTheme.ground?.[1] ?? '#c99a54');
   ctx.fillStyle = sand;
-  ctx.fillRect(-half, -half, world.size, world.size);
-  // Dunes may overhang the world edge; keep them inside the field.
+  ctx.fillRect(-w, -h, w * 2, h * 2);
+  // Dunes may overhang the field edge; keep them inside it.
   ctx.save();
   ctx.beginPath();
-  ctx.rect(-half, -half, world.size, world.size);
+  ctx.rect(-w, -h, w * 2, h * 2);
   ctx.clip();
 
   let dunes = duneCache.get(world);
@@ -491,22 +494,28 @@ function drawGround(ctx: CanvasRenderingContext2D, world: World): void {
     dunes = generateDunes(world);
     duneCache.set(world, dunes);
   }
-  for (const d of dunes) {
-    ctx.save();
-    ctx.translate(d.pos.x, d.pos.y);
-    ctx.rotate(d.rotation);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, d.rx, d.ry, 0, 0, Math.PI * 2);
-    ctx.fillStyle = groundTheme.dune?.[0] ?? 'rgba(160, 110, 50, 0.22)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(-d.rx * 0.08, -d.ry * 0.2, d.rx * 0.9, d.ry * 0.6, 0, 0, Math.PI * 2);
-    ctx.fillStyle = groundTheme.dune?.[1] ?? 'rgba(255, 235, 180, 0.25)';
-    ctx.fill();
-    ctx.restore();
+  const tilesX = Math.ceil((w - half) / world.size);
+  const tilesY = Math.ceil((h - half) / world.size);
+  for (let tx = -tilesX; tx <= tilesX; tx++) {
+    for (let ty = -tilesY; ty <= tilesY; ty++) {
+      for (const d of dunes) {
+        ctx.save();
+        ctx.translate(d.pos.x + tx * world.size, d.pos.y + ty * world.size);
+        ctx.rotate(d.rotation);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, d.rx, d.ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = groundTheme.dune?.[0] ?? 'rgba(160, 110, 50, 0.22)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(-d.rx * 0.08, -d.ry * 0.2, d.rx * 0.9, d.ry * 0.6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = groundTheme.dune?.[1] ?? 'rgba(255, 235, 180, 0.25)';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
-  ctx.restore(); // end world clip
+  ctx.restore(); // end field clip
 }
 
 function prepareCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; width: number; height: number } | null {
@@ -559,7 +568,7 @@ export function renderIntro(canvas: HTMLCanvasElement, world: World, scene: Intr
   const { ctx, width, height } = prepared;
   const scale = Math.min(width, height) / world.size;
   ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
-  drawGround(ctx, world);
+  drawGround(ctx, world, width / scale / 2, height / scale / 2);
 
   ctx.scale(INTRO_ZOOM, INTRO_ZOOM);
   drawBase(ctx, { ...world, base: { ...world.base, structures: [] } }, 0, scene.wall, 0, 0, scene.artifacts);
@@ -644,7 +653,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
 
   const scale = Math.min(width, height) / world.size;
   ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
-  drawGround(ctx, world);
+  drawGround(ctx, world, width / scale / 2, height / scale / 2);
 
   const angle = overlay?.battle.turretAngle ?? -Math.PI / 2;
   const battle = overlay?.battle;
@@ -664,7 +673,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     if (overlay.battle.freeze > 0) drawFreeze(ctx, world, overlay.battle.freeze);
     drawTyped(ctx, world, overlay.typed);
     drawGoldPopups(ctx, overlay.battle);
-    drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold, overlay.enemiesLeft);
+    drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold, overlay.enemiesLeft, width / scale / 2, height / scale / 2);
   }
 }
 
@@ -724,7 +733,7 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     wide = { ...world, size: MATCH_VIEW };
     matchWorlds.set(world, wide);
   }
-  drawGround(ctx, wide);
+  drawGround(ctx, wide, width / scale / 2, height / scale / 2);
 
   const me = field.bases.find((b) => b.you);
   for (const b of field.bases) {
@@ -824,12 +833,13 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
   drawStatus(ctx, world, me?.health ?? 0, me?.maxHealth ?? 0, field.gold, field.enemiesLeft ?? undefined);
   ctx.restore();
 }
-function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold?: number, enemiesLeft?: number): void {
-  const half = world.size / 2;
-  const y = -half + 28;
+function drawStatus(ctx: CanvasRenderingContext2D, world: World, health: number, maxHealth: number, gold?: number, enemiesLeft?: number, viewHalfW = 0, viewHalfH = 0): void {
+  const half = Math.max(world.size / 2, viewHalfW);
+  const top = Math.max(world.size / 2, viewHalfH);
+  const y = -top + 28;
   ctx.save();
   ctx.fillStyle = 'rgba(20, 20, 20, 0.55)';
-  ctx.fillRect(-half, -half, world.size, 56);
+  ctx.fillRect(-half, -top, half * 2, 56);
   ctx.font = 'bold 26px system-ui, sans-serif';
   ctx.textBaseline = 'middle';
 

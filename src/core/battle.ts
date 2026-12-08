@@ -149,8 +149,10 @@ function maxSpawnLives(difficultyLevel: number): number {
 
 /** Several bases share one battlefield: enemies head for their target's anchor and spawn on a ring of spawnRadius. */
 export interface BattleField {
-  anchors: Record<string, Point>;
-  spawnRadius: number;
+  anchors?: Record<string, Point>;
+  spawnRadius?: number;
+  /** Stretches the spawn ring into an ellipse, so a tall or wide screen is used in full. */
+  spawnStretch?: Point;
 }
 
 const ORIGIN: Point = { x: 0, y: 0 };
@@ -198,6 +200,7 @@ export function stepBattle(
   field?: BattleField,
 ): BattleState {
   const spawnRadius = field?.spawnRadius ?? SPAWN_RADIUS;
+  const stretch = field?.spawnStretch ?? { x: 1, y: 1 };
   let baseHealth = state.baseHealth;
   const frozen = state.freeze > 0;
   const freeze = Math.max(0, state.freeze - dt);
@@ -211,11 +214,13 @@ export function stepBattle(
       enemies.push(e);
       continue;
     }
-    const anchor = (e.target && field?.anchors[e.target]) || ORIGIN;
+    const anchor = (e.target && field?.anchors?.[e.target]) || ORIGIN;
     const rx = e.pos.x - anchor.x;
     const ry = e.pos.y - anchor.y;
     const dist = Math.hypot(rx, ry);
-    const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * dt;
+    // Enemies spawning farther out on a stretched field move faster, so the trip takes the same time.
+    const reach = Math.hypot((rx / dist) * stretch.x, (ry / dist) * stretch.y);
+    const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * dt * reach;
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
       const damage = damageTaken(e.type, wallLevel, e.damage);
@@ -244,7 +249,7 @@ export function stepBattle(
   if (!frozen && difficulty.boss && !bossSpawned && allSlain && enemies.length === 0) {
     const word = level.words[Math.floor(rand() * level.words.length)]!;
     const angle = rand() * Math.PI * 2;
-    const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
+    const pos = { x: Math.cos(angle) * spawnRadius * stretch.x, y: Math.sin(angle) * spawnRadius * stretch.y };
     enemies.push({ id: nextId++, type: difficulty.bossType, word, pos, lives: difficulty.bossLives, maxLives: difficulty.bossLives });
     bossSpawned = true;
   }
@@ -287,7 +292,7 @@ export function stepBattle(
       const available = ENEMY_TYPES.filter((t) => t.from <= difficulty.level);
       const type = available[Math.floor(rand() * available.length)]!.type;
       const angle = rand() * Math.PI * 2;
-      const pos = { x: Math.cos(angle) * spawnRadius, y: Math.sin(angle) * spawnRadius };
+      const pos = { x: Math.cos(angle) * spawnRadius * stretch.x, y: Math.sin(angle) * spawnRadius * stretch.y };
       const lives = Math.min(ENEMY_LIVES[type], maxSpawnLives(difficulty.level));
       enemies.push({ id: nextId++, type, word, pos, lives, maxLives: lives });
       // Jitter keeps arrivals from falling into a regular rhythm.

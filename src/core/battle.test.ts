@@ -19,6 +19,18 @@ const level: Level = {
 const world = createWorld();
 
 describe('battle', () => {
+  it('spawns on a stretched ring when the screen is taller than wide', () => {
+    // rand 0.25 puts the enemy straight below the base.
+    let s = stepBattle(createBattle(), 0.1, level, [], world, () => 0.25);
+    const square = s.enemies[0]!.pos.y;
+    s = stepBattle(createBattle(), 0.1, level, [], world, () => 0.25, 0, difficultySettings(1), { spawnStretch: { x: 1, y: 2 } });
+    expect(s.enemies[0]!.pos.y).toBeCloseTo(square * 2);
+    const slow = stepBattle(s, 1, level, [], world, () => 0.25, 0, difficultySettings(1), { spawnStretch: { x: 1, y: 2 } });
+    const base = stepBattle(stepBattle(createBattle(), 0.1, level, [], world, () => 0.25), 1, level, [], world, () => 0.25);
+    // Straight down, the stretched enemy covers twice the distance in the same time.
+    expect(s.enemies[0]!.pos.y - slow.enemies[0]!.pos.y).toBeCloseTo(2 * (square - base.enemies[0]!.pos.y));
+  });
+
   it('spawns the least-slain word first, one enemy per word', () => {
     let s = createBattle();
     s = stepBattle(s, 0.1, level, ['a'], world, () => 0);
