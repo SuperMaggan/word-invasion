@@ -6,6 +6,13 @@ primary_region = 'arn'
 
 [env]
   PORT = '8080'
+  WORLDS_DIR = '/data/worlds'
+
+# Custom worlds are saved on this volume so they survive deploys and restarts.
+# Create it once with: fly volumes create world_data --region arn --size 1
+[[mounts]]
+  source = 'world_data'
+  destination = '/data'
 
 # Rooms live in this process's memory, so run exactly one machine and keep it up.
 [http_service]

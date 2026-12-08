@@ -13,7 +13,7 @@ const MAX_BODY = 300_000;
 /** Worlds one address may publish per hour. */
 const PUBLISH_LIMIT = 10;
 const dataDir = fileURLToPath(new URL('../src/levels/data/', import.meta.url));
-const worldsDir = fileURLToPath(new URL('./data/worlds', import.meta.url));
+const worldsDir = process.env.WORLDS_DIR ?? fileURLToPath(new URL('./data/worlds', import.meta.url));
 const levels: Level[] = readdirSync(dataDir)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(dataDir + f, 'utf8')) as Level)
