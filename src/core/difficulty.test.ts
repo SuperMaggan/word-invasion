@@ -17,6 +17,8 @@ describe('difficulty', () => {
   it('unlocks one difficulty at a time, capped at the max', () => {
     expect(unlockedDifficulty(0)).toBe(1);
     expect(unlockedDifficulty(3)).toBe(4);
-    expect(unlockedDifficulty(10)).toBe(MAX_DIFFICULTY);
+    expect(unlockedDifficulty(10)).toBe(11);
+    expect(unlockedDifficulty(25)).toBe(MAX_DIFFICULTY);
+    expect(MAX_DIFFICULTY).toBe(20);
   });
 });

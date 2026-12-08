@@ -18,9 +18,9 @@ export const ENEMY_INFO: EnemyInfo[] = [
   { type: 'wasp', name: 'Wasp', description: 'The fastest enemy of all. Type quickly!', lives: ENEMY_LIVES.wasp },
   { type: 'wraith', name: 'Wraith', description: 'A ghostly shape that hits harder than it looks.', lives: ENEMY_LIVES.wraith },
   { type: 'golem', name: 'Golem', description: 'A slow stone giant that smashes the wall.', lives: ENEMY_LIVES.golem },
-  { type: 'boss', name: 'Hive Queen', description: 'Guards difficulties 4 and 8. Arrives last and fires missiles at your base.', lives: difficultySettings(4).bossLives },
-  { type: 'overlord', name: 'Overlord', description: 'The giant scorpion at difficulty 9. Slow, huge and relentless.', lives: difficultySettings(9).bossLives },
-  { type: 'raid', name: 'Raid Titan', description: 'The raid boss of difficulty 10. Marches on your base, rains missiles and deploys reinforcements. Nearly impossible alone, so bring friends. Drops epic artifacts.', lives: difficultySettings(10).bossLives },
+  { type: 'boss', name: 'Hive Queen', description: 'Guards difficulties 4, 8 and 13. Arrives last and fires missiles at your base.', lives: difficultySettings(4).bossLives },
+  { type: 'overlord', name: 'Overlord', description: 'The giant scorpion at difficulties 9, 15 and 17. Slow, huge and relentless.', lives: difficultySettings(9).bossLives },
+  { type: 'raid', name: 'Raid Titan', description: 'The raid boss of difficulties 10 and 20. Marches on your base, rains missiles and deploys reinforcements. Nearly impossible alone, so bring friends. Drops epic artifacts.', lives: difficultySettings(10).bossLives },
   { type: 'missile', name: 'Missile', description: 'Fired by bosses. Type its word to shoot it down before it lands.', lives: ENEMY_LIVES.missile },
 ];
 

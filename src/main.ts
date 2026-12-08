@@ -694,7 +694,7 @@ function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTMLElement
     const tile = document.createElement('button');
     tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}${def.epic ? ' epic' : ''}${def.common ? ' common' : ''}`;
     tile.innerHTML = isOwned ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span>` : `<span class="a-icon">?</span><span class="a-name">Not found</span>`;
-    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : def.epic ? 'Epic artifact. Only the raid boss (difficulty 10) can drop it.' : def.common ? 'Common artifact. Any enemy has a tiny chance to drop it.' : 'Not found yet. Defeat a boss for a chance to get it.';
+    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : def.epic ? 'Epic artifact. Only the raid boss (difficulty 10 or 20) can drop it.' : def.common ? 'Common artifact. Any enemy has a tiny chance to drop it.' : 'Not found yet. Defeat a boss for a chance to get it.';
     tile.title = text;
     tile.disabled = !isOwned || (!isActive && active.length >= MAX_ACTIVE_ARTIFACTS);
     tile.addEventListener('mouseenter', () => (detail.textContent = text));

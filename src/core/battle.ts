@@ -5,7 +5,7 @@ import type { Point, World } from './world';
 
 export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'boss' | 'overlord' | 'raid' | 'missile';
 
-/** The bosses: the Hive Queen ('boss') guards difficulties 4 and 8, the 'overlord' 9, and the 'raid' boss 10. */
+/** The bosses: the Hive Queen ('boss') guards difficulties 4, 8 and 13, the 'overlord' 9, 15 and 17, and the 'raid' boss 10 and 20. */
 export function isBoss(type: EnemyType): boolean {
   return type === 'boss' || type === 'overlord' || type === 'raid';
 }
