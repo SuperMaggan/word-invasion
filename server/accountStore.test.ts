@@ -38,6 +38,17 @@ describe('AccountStore', () => {
     expect(saved.profile).not.toHaveProperty('extra');
   });
 
+  it('hands out a session token that works instead of the password until the password is reset', async () => {
+    const accounts = store();
+    const created = (await accounts.login('Anna', 'pw')) as { token: string };
+    const again = (await accounts.login('Anna', created.token)) as { status: string; token: string };
+    expect(again).toMatchObject({ status: 'ok', token: created.token });
+    expect(await accounts.saveProfile('Anna', created.token, { id: 'user:anna' })).toEqual({ ok: true });
+    expect(await accounts.login('Anna', 'tk_guess')).toEqual({ status: 'taken' });
+    await accounts.resetPassword('Anna', 'new');
+    expect(await accounts.login('Anna', created.token)).toEqual({ status: 'taken' });
+  });
+
   it('recognises the admin and lists users without secrets', async () => {
     const accounts = new AccountStore(mkdtempSync(join(tmpdir(), 'accounts-')), 'Boss');
     await accounts.login('Boss', 'pw');

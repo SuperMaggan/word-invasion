@@ -739,7 +739,7 @@ function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
         } else if (result.status === 'error') {
           status.textContent = result.message;
         } else {
-          rememberCredentials(window.localStorage, result.name, password.value);
+          rememberCredentials(window.localStorage, result.name, result.token);
           const id = `user:${result.name.toLowerCase()}`;
           if (result.profile) await localRepo.save(result.profile);
           else {
@@ -1398,7 +1398,11 @@ async function claimGifts(): Promise<void> {
   const credentials = readCredentials(window.localStorage);
   if (!credentials) return;
   const result = await loginAccount(httpServerUrl(), credentials.name, credentials.password);
-  if (result.status === 'ok') await grantBonus(`user:${result.name.toLowerCase()}`, result.name, result.bonusGold);
+  if (result.status === 'ok') {
+    // Devices that still hold a password swap it for a session token.
+    if (result.token !== credentials.password) rememberCredentials(window.localStorage, result.name, result.token);
+    await grantBonus(`user:${result.name.toLowerCase()}`, result.name, result.bonusGold);
+  }
 }
 
 await Promise.race([claimGifts(), new Promise((resolve) => setTimeout(resolve, 2500))]);

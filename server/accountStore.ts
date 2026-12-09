@@ -18,6 +18,8 @@ interface StoredAccount {
   savedAt?: string;
   /** Admin-granted gold, handed to the player at their next login. */
   pendingGold?: number;
+  /** SHA-256 of each session token handed out at login, newest last. Devices keep a token instead of the password. */
+  tokens?: string[];
   /** Versus rating and record. */
   pvp?: { rating: number; wins: number; losses: number };
 }
@@ -46,7 +48,7 @@ export interface UserSummary {
 }
 
 export type LoginResult =
-  | { status: 'created' | 'ok'; name: string; profile: unknown | null; bonusGold: number }
+  | { status: 'created' | 'ok'; name: string; profile: unknown | null; bonusGold: number; token: string }
   | { status: 'taken' }
   | { error: string };
 
@@ -69,16 +71,18 @@ export class AccountStore {
     const existing = this.read(name);
     if (!existing) {
       const salt = randomBytes(16).toString('hex');
-      this.write(name, { name, salt, hash: await hashPassword(password, salt), createdAt: new Date().toISOString() });
-      return { status: 'created', name, profile: null, bonusGold: 0 };
+      const token = newToken();
+      this.write(name, { name, salt, hash: await hashPassword(password, salt), tokens: [hashToken(token)], createdAt: new Date().toISOString() });
+      return { status: 'created', name, profile: null, bonusGold: 0, token };
     }
     if (!(await matches(existing, password))) return { status: 'taken' };
+    // Logging in with a token keeps it; logging in with the password hands out a new one.
+    const viaToken = isToken(password);
+    const token = viaToken ? password : newToken();
     const bonusGold = existing.pendingGold ?? 0;
-    if (bonusGold > 0) {
-      const { pendingGold: _claimed, ...rest } = existing;
-      this.write(name, rest);
-    }
-    return { status: 'ok', name: existing.name, profile: existing.profile ?? null, bonusGold };
+    const { pendingGold: _claimed, ...rest } = existing;
+    if (bonusGold > 0 || !viaToken) this.write(name, { ...(bonusGold > 0 ? rest : existing), ...(viaToken ? {} : { tokens: [...(existing.tokens ?? []), hashToken(token)].slice(-MAX_TOKENS) }) });
+    return { status: 'ok', name: existing.name, profile: existing.profile ?? null, bonusGold, token };
   }
 
   /** Stores a player's progress when the credentials are right. */
@@ -106,7 +110,8 @@ export class AccountStore {
     const existing = this.read(input.name);
     if (!existing) return false;
     const salt = randomBytes(16).toString('hex');
-    this.write(input.name, { ...existing, salt, hash: await hashPassword(input.password, salt) });
+    const { tokens: _revoked, ...rest } = existing;
+    this.write(input.name, { ...rest, salt, hash: await hashPassword(input.password, salt) });
     return true;
   }
 
@@ -223,11 +228,20 @@ export class AccountStore {
   }
 }
 
+const MAX_TOKENS = 5;
+const TOKEN_PREFIX = 'tk_';
+
+const newToken = (): string => TOKEN_PREFIX + randomBytes(24).toString('hex');
+const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+const isToken = (secret: string): boolean => secret.startsWith(TOKEN_PREFIX);
+
 function hashPassword(password: string, salt: string): Promise<string> {
   return new Promise((resolve, reject) => scrypt(password, salt, 32, (err, key) => (err ? reject(err) : resolve(key.toString('hex')))));
 }
 
+/** A secret is a session token (cheap to check) or the password (scrypt). */
 async function matches(account: StoredAccount, password: string): Promise<boolean> {
+  if (isToken(password) && account.tokens?.includes(hashToken(password))) return true;
   const expected = Buffer.from(account.hash, 'hex');
   const actual = Buffer.from(await hashPassword(password, account.salt), 'hex');
   return expected.length === actual.length && timingSafeEqual(expected, actual);

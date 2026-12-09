@@ -9,7 +9,7 @@ interface Credentials {
 }
 
 export type LoginOutcome =
-  | { status: 'created' | 'ok'; name: string; profile: PlayerProfile | null; bonusGold: number }
+  | { status: 'created' | 'ok'; name: string; profile: PlayerProfile | null; bonusGold: number; token: string }
   | { status: 'taken' }
   | { status: 'error'; message: string };
 
@@ -26,14 +26,15 @@ export async function loginAccount(baseUrl: string, name: string, password: stri
   } catch {
     return { status: 'error', message: 'Could not reach the server.' };
   }
-  const body = (await response.json().catch(() => ({}))) as { status?: string; name?: string; profile?: PlayerProfile | null; bonusGold?: number; error?: string };
+  const body = (await response.json().catch(() => ({}))) as { status?: string; name?: string; profile?: PlayerProfile | null; bonusGold?: number; token?: string; error?: string };
   if (body.status === 'taken') return { status: 'taken' };
   if (!response.ok || (body.status !== 'created' && body.status !== 'ok')) return { status: 'error', message: body.error ?? 'Could not log in.' };
-  return { status: body.status, name: body.name ?? name, profile: body.profile ?? null, bonusGold: body.bonusGold ?? 0 };
+  return { status: body.status, name: body.name ?? name, profile: body.profile ?? null, bonusGold: body.bonusGold ?? 0, token: body.token ?? password };
 }
 
-export function rememberCredentials(store: Storage, name: string, password: string): void {
-  store.setItem(CREDENTIALS_KEY, JSON.stringify({ name, password }));
+/** `secret` is the session token the server handed out, so the password itself is never kept on the device. */
+export function rememberCredentials(store: Storage, name: string, secret: string): void {
+  store.setItem(CREDENTIALS_KEY, JSON.stringify({ name, password: secret }));
 }
 
 export function forgetCredentials(store: Storage): void {
