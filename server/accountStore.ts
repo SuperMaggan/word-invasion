@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { upgradePercent } from '../src/core/upgrades';
 import type { PlayerProfile } from '../src/core/types';
+import { sanitizeProfile } from './profileSanitizer';
 
 export const MAX_NAME = 20;
 export const MAX_PASSWORD = 100;
@@ -84,9 +85,9 @@ export class AccountStore {
     if ('error' in input) return { error: input.error, status: 400 };
     const existing = this.read(input.name);
     if (!existing || !(await matches(existing, input.password))) return { error: 'Wrong username or password.', status: 403 };
-    const id = (profile as { id?: unknown } | null)?.id;
-    if (typeof profile !== 'object' || profile === null || id !== `user:${input.name.toLowerCase()}`) return { error: 'Invalid profile.', status: 400 };
-    this.write(input.name, { ...existing, profile, savedAt: new Date().toISOString() });
+    const clean = sanitizeProfile(profile);
+    if (!clean || clean.id !== `user:${input.name.toLowerCase()}`) return { error: 'Invalid profile.', status: 400 };
+    this.write(input.name, { ...existing, profile: clean, savedAt: new Date().toISOString() });
     return { ok: true };
   }
 

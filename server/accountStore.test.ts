@@ -29,6 +29,15 @@ describe('AccountStore', () => {
     expect(await accounts.login('Anna', '1')).toMatchObject({ profile });
   });
 
+  it('clamps a forged profile to what the game can produce', async () => {
+    const accounts = store();
+    await accounts.login('Anna', '1');
+    await accounts.saveProfile('Anna', '1', { id: 'user:anna', gold: 1e15, upgrades: { lives: 99, cheat: 5 }, difficultyCleared: { w1: 500 }, artifacts: ['clover', 'nope'], activeArtifacts: ['clover', 'void-core'], extra: 1 });
+    const saved = (await accounts.login('Anna', '1')) as { profile: Record<string, unknown> };
+    expect(saved.profile).toMatchObject({ gold: 1_000_000_000, upgrades: { lives: 10 }, difficultyCleared: { w1: 20 }, artifacts: ['clover'], activeArtifacts: ['clover'] });
+    expect(saved.profile).not.toHaveProperty('extra');
+  });
+
   it('recognises the admin and lists users without secrets', async () => {
     const accounts = new AccountStore(mkdtempSync(join(tmpdir(), 'accounts-')), 'Boss');
     await accounts.login('Boss', 'pw');
