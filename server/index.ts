@@ -210,14 +210,24 @@ const http = createServer((req, res) => {
   })();
 });
 
-const wss = new WebSocketServer({ server: http });
+// Real messages are tiny (a loadout is the largest), so a small cap stops memory abuse.
+const wss = new WebSocketServer({ server: http, maxPayload: 8 * 1024 });
+const MAX_MESSAGES_PER_SECOND = 40;
 
 wss.on('connection', (socket: WebSocket, req: IncomingMessage) => {
   const conn = { send: (message: unknown) => socket.send(JSON.stringify(message)) };
   const ip = clientIp(req);
   // Messages are handled one at a time so a slow password check cannot reorder them.
   let queue: Promise<void> = Promise.resolve();
+  let windowStart = 0;
+  let windowCount = 0;
   socket.on('message', (data) => {
+    const now = Date.now();
+    if (now - windowStart >= 1000) {
+      windowStart = now;
+      windowCount = 0;
+    }
+    if (++windowCount > MAX_MESSAGES_PER_SECOND) return;
     queue = queue.then(async () => {
       try {
         const msg = JSON.parse(data.toString()) as ClientMessage;
