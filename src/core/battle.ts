@@ -1,4 +1,5 @@
 import { bossLivesFor, difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
+import { absorbDamage, bulkBonus, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import type { Point, World } from './world';
@@ -44,6 +45,9 @@ const CARRIER_EXTRA_SLOTS = 4;
 
 /** Gold per kill; faster enemies are worth more, the easiest gives 1. */
 export const ENEMY_GOLD: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 3, golem: 5, runner: 6, carrier: 6, hatchling: 0, boss: 50, overlord: 100, raid: 400, wordcloud: 150, missile: 0 };
+
+/** Experience for slaying an enemy: the harder the enemy, the more. Summoned enemies give none. */
+export const ENEMY_EXP: Record<EnemyType, number> = { crawler: 1, scarab: 2, drone: 3, wasp: 4, wraith: 4, golem: 5, runner: 6, carrier: 6, hatchling: 0, missile: 0, boss: 30, overlord: 60, wordcloud: 80, raid: 200 };
 
 /** Hits needed to destroy; the bigger, slower enemies are tougher. The bosses' lives come from the difficulty. */
 export const ENEMY_LIVES: Record<EnemyType, number> = { crawler: 3, scarab: 2, drone: 1, wasp: 1, wraith: 2, golem: 4, runner: 1, carrier: 4, hatchling: 1, boss: 5, overlord: 10, raid: 250, wordcloud: 20, missile: 1 };
@@ -217,7 +221,7 @@ export function clickCloudWord(state: BattleState, enemyId: number, index: numbe
   return { state: { ...state, enemies }, result: word.correct ? 'ok' : 'bad', cleared };
 }
 
-export type PickupKind = 'clock' | 'shield';
+export type PickupKind = 'clock' | 'shield' | Spell;
 
 /** A word-carrying item only its owner can claim: a clock flying past (chronomancer) or a shield (tank). */
 export interface Pickup {
@@ -242,12 +246,17 @@ export interface Beam {
 export interface GoldPopup {
   pos: Point;
   amount: number;
+  /** Experience gained, shown under the gold. */
+  exp?: number;
   ttl: number;
   /** Shown instead of the gold amount, e.g. "miss". */
   label?: string;
+  /** A hit's damage, shown beside the enemy instead of gold. */
+  damage?: number;
 }
 
 export const POPUP_SECONDS = 1;
+const damagePopup = (pos: Point, damage: number): GoldPopup => ({ pos, amount: 0, damage, ttl: POPUP_SECONDS });
 export const EXPLOSION_SECONDS = 0.6;
 export const MISSED_ANSWER_SECONDS = 2.5;
 
@@ -300,6 +309,8 @@ export interface BattleState {
   /** Seconds left of a tank's taunt, which halves the damage the tank takes. */
   taunt: number;
   tauntBy?: string;
+  /** Buffs a healer has cast on themselves in this battle. */
+  buffs?: PlayerBuffs;
   pickups: Pickup[];
   /** Seconds until the next pickup for `owner:kind`. */
   pickupTimers: Record<string, number>;
@@ -382,6 +393,7 @@ export function stepBattle(
   const spawnRadius = field?.spawnRadius ?? SPAWN_RADIUS;
   const stretch = field?.spawnStretch ?? { x: 1, y: 1 };
   let baseHealth = state.baseHealth;
+  let buffs = state.buffs;
   const frozen = state.freeze > 0;
   const freeze = Math.max(0, state.freeze - dt);
   const taunt = Math.max(0, state.taunt - dt);
@@ -412,8 +424,10 @@ export function stepBattle(
     const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * dt * reach;
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
-      const damage = damageTaken(e.type, wallLevel, e.damage);
-      baseHealth -= taunt > 0 && damage < LETHAL_DAMAGE ? Math.max(1, Math.ceil(damage / 2)) : damage;
+      const damage = damageTaken(e.type, wallLevel + bulkBonus(buffs), e.damage);
+      const absorbed = absorbDamage(buffs, taunt > 0 && damage < LETHAL_DAMAGE ? Math.max(1, Math.ceil(damage / 2)) : damage);
+      buffs = absorbed.buffs;
+      baseHealth -= absorbed.damage;
       landed.push(e);
       const k = world.base.wallRadius / dist;
       const hitPos = { x: anchor.x + rx * k, y: anchor.y + ry * k };
@@ -532,7 +546,7 @@ export function stepBattle(
     }
   }
 
-  return { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, taunt, landed };
+  return { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, taunt, landed, buffs: tickBuffs(buffs, dt) };
 }
 
 export interface FireResult {
@@ -570,8 +584,9 @@ export function fire(
     if (!nearby.some((e) => e.id === enemy.id)) return enemy;
     const killed = enemy.lives <= damage;
     splashHits.push({ enemy, killed });
+    popups.push(damagePopup(enemy.pos, damage));
     if (killed) {
-      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), ttl: POPUP_SECONDS });
+      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS });
       return null;
     }
     let word = enemy.word;
@@ -613,6 +628,7 @@ function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: numbe
   const killed = hit.lives <= damage;
   const base = {
     ...state,
+    popups: [...state.popups, damagePopup(hit.pos, damage)],
     beams: [...state.beams, { target: hit.pos, ttl: BEAM_SECONDS, ...(origin === ORIGIN ? {} : { from: origin }) }],
     turretAngle: Math.atan2(hit.pos.y - origin.y, hit.pos.x - origin.x),
   };
@@ -636,7 +652,7 @@ function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: numbe
     state: {
       ...base,
       enemies: state.enemies.filter((e) => e.id !== hit.id),
-      popups: [...state.popups, { pos: hit.pos, amount: goldFor(ENEMY_GOLD[hit.type]), ttl: POPUP_SECONDS }],
+      popups: [...base.popups, { pos: hit.pos, amount: goldFor(ENEMY_GOLD[hit.type]), exp: ENEMY_EXP[hit.type], ttl: POPUP_SECONDS }],
     },
   };
 }

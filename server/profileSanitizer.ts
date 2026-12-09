@@ -50,6 +50,8 @@ export function sanitizeProfile(raw: unknown): PlayerProfile | null {
     artifacts,
     activeArtifacts,
   };
+  const exp = whole(raw.exp, MAX_GOLD);
+  if (exp > 0) profile.exp = exp;
   const playerClass = CLASSES.find((c) => c.id === raw.playerClass);
   if (playerClass) profile.playerClass = playerClass.id;
   if (Array.isArray(raw.enabledWorlds)) profile.enabledWorlds = strings(raw.enabledWorlds);

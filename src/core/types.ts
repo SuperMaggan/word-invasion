@@ -96,6 +96,8 @@ export interface PlayerProfile {
   progress: Record<string, LevelProgress>;
   /** Highest difficulty (1-10) cleared per level id. */
   difficultyCleared: Record<string, number>;
+  /** Total experience earned by slaying enemies; it sets the player's level. */
+  exp?: number;
   /** The one class the player has bought, if any. */
   playerClass?: ClassId;
   /** World ids the player has chosen to see in the world picker; unset until they choose. */

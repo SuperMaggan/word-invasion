@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { spellCooldown } from './buffs';
 import { damageTaken } from './battle';
-import { baseSlots, coopGoldShare, createMatch, stepMatch, submitAnswer, TEAM, type Match } from './multiplayer';
+import { baseSlots, coopGoldShare, createMatch, damageAfterBuffs, spellKey, stepMatch, submitAnswer, TEAM, type Match } from './multiplayer';
 import type { Loadout } from './upgrades';
 import type { Level } from './types';
 import { createWorld } from './world';
@@ -128,7 +129,7 @@ describe('classes', () => {
     const hurt: Match = {
       ...m0,
       players: m0.players.map((p) => (p.id === 'B' ? { ...p, health: 2 } : p)),
-      heals: { ...m0.heals, B: { word: level.words[1]!, ttl: 10 } },
+      heals: { ...m0.heals, [spellKey('B', 'heal')]: { word: level.words[1]!, ttl: 10 } },
     };
     expect(submitAnswer(hurt, 'B', 'ab').outcome).toBe('miss');
     const r = submitAnswer(hurt, 'A', 'ab');
@@ -136,6 +137,50 @@ describe('classes', () => {
     expect(r.match.players.find((p) => p.id === 'B')!.health).toBe(5);
   });
 
+  it('each buff has its own word, and typing it casts only that buff', () => {
+    const duo = [
+      { id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'healer', classPower: 1, healerBuffs: { empower: 2, bulk: 1, shield: 3, divine: 0 } }) },
+      { id: 'B', name: 'Bob' },
+    ];
+    const m0 = createMatch('coop', level, 1, duo, () => 0.5);
+    const withWords: Match = {
+      ...m0,
+      heals: { ...m0.heals, [spellKey('B', 'empower')]: { word: level.words[1]!, ttl: 10 }, [spellKey('B', 'barrier')]: { word: level.words[2]!, ttl: 10 }, [spellKey('B', 'divine')]: { word: level.words[0]!, ttl: 10 } },
+    };
+    const empowered = submitAnswer(withWords, 'A', 'ab');
+    expect(empowered.match.players.find((p) => p.id === 'B')!.buffs).toMatchObject({ empower: 2, empowerTtl: 15, shield: 0 });
+    const shielded = submitAnswer(empowered.match, 'A', 'ac').match.players.find((p) => p.id === 'B')!;
+    expect(shielded.buffs).toMatchObject({ empower: 2, shield: 6, shieldTtl: 30 });
+    // Divine protection is not unlocked, so its word cannot be cast.
+    expect(submitAnswer(withWords, 'A', level.words[0]!.answers[0]!).outcome).toBe('miss');
+    const bob = { ...shielded, buffs: shielded.buffs! };
+    expect(damageAfterBuffs(bob, 4).damage).toBe(0);
+    expect(damageAfterBuffs(bob, 8).damage).toBe(2);
+    expect(damageAfterBuffs({ ...bob, buffs: { ...bob.buffs, immuneTtl: 5 } }, 99).damage).toBe(0);
+  });
+
+  it('outside co-op a healer gets one word per spell and casts each on themselves', () => {
+    const duo = [
+      { id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'healer', classPower: 1, healerBuffs: { empower: 1, bulk: 0, shield: 2, divine: 0 } }) },
+      { id: 'B', name: 'Bob' },
+    ];
+    const m0 = createMatch('versus', level, 1, duo, () => 0.5);
+    const pickup = (id: number, kind: 'heal' | 'barrier', word: number) => ({ id, kind, owner: 'A', word: level.words[word]!, pos: { x: 0, y: 100 }, vel: { x: 0, y: 0 }, ttl: 9 });
+    const battle = { ...m0.battles.A!, baseHealth: 2, pickups: [pickup(9, 'heal', 2), pickup(10, 'barrier', 1)] };
+    const healed = submitAnswer({ ...m0, battles: { ...m0.battles, A: battle } }, 'A', 'ac');
+    expect(healed.outcome).toBe('heal');
+    expect(healed.match.battles.A!.baseHealth).toBe(4);
+    expect(healed.match.battles.A!.buffs).toBeUndefined();
+    const shielded = submitAnswer(healed.match, 'A', 'ab');
+    expect(shielded.match.battles.A!.buffs).toMatchObject({ shield: 4 });
+    expect(shielded.match.battles.A!.pickupTimers['A:barrier']).toBe(35);
+    expect(healed.match.battles.A!.pickupTimers['A:heal']).toBe(10);
+  });
+
+  it('Heal swiftness shortens only the heal cooldown', () => {
+    expect(spellCooldown('heal', { empower: 0, bulk: 0, shield: 0, divine: 0, swiftness: 4 })).toBe(6);
+    expect(spellCooldown('divine', { empower: 0, bulk: 0, shield: 0, divine: 1, swiftness: 4 })).toBe(60);
+  });
   it('a chronomancer freezes the battle by typing the clock word', () => {
     const m0 = createMatch('versus', level, 1, [{ id: 'A', name: 'Ann', loadout: loadout({ playerClass: 'chronomancer', classPower: 1 }) }, { id: 'B', name: 'Bob' }], () => 0.5);
     const battle = { ...m0.battles.A!, pickups: [{ id: 9, kind: 'clock' as const, owner: 'A', word: level.words[2]!, pos: { x: 0, y: 100 }, vel: { x: 0, y: 0 }, ttl: 9 }] };

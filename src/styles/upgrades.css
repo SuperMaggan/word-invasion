@@ -81,6 +81,22 @@
 .upgrade-stats .upgrade-percent {
   color: #9be58a;
 }
+.upgrade-stats:empty {
+  display: none;
+}
+.upgrade-head .choose-class {
+  margin: -4px 0 0;
+  font-weight: bold;
+  color: #2e7d32;
+}
+.tab .class-points {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #9be58a;
+  font-size: 0.85em;
+}
 .upgrade-head .tabs {
   margin-bottom: 0;
 }

@@ -1,17 +1,37 @@
 import type { PlayerProfile } from '../core/types';
-import { ARTIFACTS, artifactSource, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
+import { characterTitle, CLASS_UNLOCK_LEVEL, playerLevel } from '../core/experience';
+import { ARTIFACTS, type ClassDef, type UpgradeDef, artifactSource, classPointsAvailable, TIER_UNLOCK_POINTS, tierUnlocked, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, upgradeCooldown, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
 import { drawUpgradeIcon } from '../ui/worldRenderer';
-import { repo, root } from '../app/context';
+import { devMode, repo, root } from '../app/context';
 import { showIntro } from './intro';
 
 export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_SECTIONS[0]!.id): void {
   // Buying re-renders the screen; stay where the player was scrolled on the same tab.
   const previous = root.querySelector<HTMLElement>('.screen[data-upgrade-tab]');
   const keepScroll = previous?.dataset.upgradeTab === tab ? previous.scrollTop : 0;
-  root.innerHTML = `<div class="screen" data-upgrade-tab="${tab}"><div class="upgrade-head"><h1>Upgrade</h1><div class="upgrade-stats"><span class="gold"><span class="coin"></span>${profile.gold}</span><span class="upgrade-percent">${upgradePercent(profile)}% upgraded</span></div><div class="tabs"></div></div><div id="sections" class="sections"></div><button id="back">Back</button></div>`;
+  const isCharacter = tab === 'classes' || tab.startsWith('class:');
+  const classTab = isCharacter ? (CLASSES.find((c) => `class:${c.id}` === tab) ?? CLASSES.find((c) => c.id === profile.playerClass) ?? CLASSES[0]!) : undefined;
+  if (classTab) tab = `class:${classTab.id}`;
+  root.innerHTML = `<div class="screen" data-upgrade-tab="${tab}"><div class="upgrade-head"><h1>${isCharacter ? `${characterTitle(profile)}` : 'Upgrade'}</h1><div class="upgrade-stats">${isCharacter ? '' : `<span class="gold"><span class="coin"></span>${profile.gold}</span>`}${isCharacter ? '' : `<span class="upgrade-percent">${upgradePercent(profile)}% upgraded</span>`}</div>${isCharacter && !profile.playerClass && playerLevel(profile) >= CLASS_UNLOCK_LEVEL ? '<p class="choose-class">Choose class</p>' : ''}<div class="tabs"></div></div><div id="sections" class="sections"></div><button id="back">Back</button></div>`;
   root.querySelector('#back')!.addEventListener('click', () => (onBack ? onBack() : void showIntro(profile)));
   const tabs = root.querySelector('.tabs')!;
-  for (const section of UPGRADE_SECTIONS) {
+  if (classTab) {
+    for (const cls of CLASSES) {
+      const btn = document.createElement('button');
+      btn.textContent = `${cls.icon} ${cls.name}`;
+      if (cls.id === profile.playerClass) {
+        const pts = document.createElement('span');
+        pts.className = 'class-points';
+        pts.title = 'Class points available';
+        pts.textContent = String(classPointsAvailable(profile));
+        btn.append(pts);
+      }
+      btn.className = `tab${cls.id === classTab.id ? ' selected' : ''}`;
+      btn.addEventListener('click', () => showUpgrade(profile, onBack, `class:${cls.id}`));
+      tabs.append(btn);
+    }
+  }
+  for (const section of isCharacter ? [] : UPGRADE_SECTIONS.filter((s) => s.id !== 'classes')) {
     const btn = document.createElement('button');
     btn.textContent = section.name;
     btn.className = `tab${section.id === tab ? ' selected' : ''}`;
@@ -19,7 +39,7 @@ export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = U
     tabs.append(btn);
   }
   const sections = root.querySelector('#sections')!;
-  const section = UPGRADE_SECTIONS.find((s) => s.id === tab)!;
+  const section = classTab ? UPGRADE_SECTIONS.find((s) => s.id === 'classes')! : UPGRADE_SECTIONS.find((s) => s.id === tab)!;
 
   const box = document.createElement('div');
   box.className = 'upgrade-section';
@@ -28,30 +48,59 @@ export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = U
     root.querySelector<HTMLElement>('.screen')!.scrollTop = keepScroll;
     return;
   }
-  if (section.id === 'classes') box.append(...classCards(profile, onBack));
+  const branches = document.createElement('div');
+  branches.className = 'tree-branches';
+  const tierBranches = new Map<number, HTMLElement>();
+  const branchesFor = (def: UpgradeDef): HTMLElement => {
+    const tier = def.tier ?? 1;
+    let tierBox = tierBranches.get(tier);
+    if (!tierBox) {
+      const label = document.createElement('p');
+      const open = tierUnlocked(profile, def);
+      label.className = `tier-label${open ? '' : ' locked'}`;
+      label.textContent = open ? `Tier ${tier}` : `Tier ${tier} · needs ${TIER_UNLOCK_POINTS} points in tier ${tier - 1}`;
+      tierBox = document.createElement('div');
+      tierBox.className = 'tree-branches';
+      box.append(label, tierBox);
+      tierBranches.set(tier, tierBox);
+    }
+    return tierBox;
+  };
+  if (classTab) {
+    box.classList.add('skill-tree');
+    box.append(classCard(profile, classTab, onBack));
+  }
   for (const def of UPGRADES.filter((u) => u.sectionId === section.id)) {
-    // A class upgrade is only offered to the class it belongs to.
+    // A class upgrade is only offered to the class it belongs to, and can only be bought once that class is chosen.
     const owner = classOwning(def.id);
-    if (owner && profile.playerClass !== owner.id) continue;
+    if (classTab ? owner?.id !== classTab.id : owner) continue;
     const level = upgradeLevel(profile, def.id);
     const cost = nextUpgradeCost(def, level);
+    const locked = owner !== undefined && (profile.playerClass !== owner.id || !tierUnlocked(profile, def));
+    const noPoints = owner !== undefined && classPointsAvailable(profile) < 1;
+    const cooldown = upgradeCooldown(profile, def.id);
+    const free = devMode(profile);
     const row = document.createElement('div');
-    row.className = `upgrade${cost === null ? ' maxed' : profile.gold >= cost ? ' affordable' : ''}`;
+    row.className = `upgrade${cost === null ? ' maxed' : !locked && (owner ? !noPoints : free || profile.gold >= cost) ? ' affordable' : ''}`;
     const pills = Array.from({ length: def.maxLevel }, (_, i) => `<span class="pill${i < level ? ' on' : ''}"></span>`).join('');
-    row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small>(${level}/${def.maxLevel})</small></h3><p class="desc">${def.description}</p><div class="buyrow"><button class="buy"></button><div class="pills">${pills}</div></div></div>`;
+    row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small>(${level}/${def.maxLevel})</small></h3><p class="desc">${def.description}</p>${cooldown === null ? '' : `<p class="desc cooldown">⏳ Cooldown: ${cooldown} s</p>`}<div class="buyrow"><button class="buy"></button><div class="pills">${pills}</div></div></div>`;
     drawUpgradeIcon(row.querySelector('canvas')!, def.id, level);
     const buy = row.querySelector<HTMLButtonElement>('.buy')!;
     if (cost === null) buy.textContent = 'MAX';
+    else if (owner) buy.textContent = '1 point';
     else buy.innerHTML = `<span class="coin"></span>${cost}`;
-    buy.disabled = cost === null || profile.gold < cost;
-    if (cost !== null && profile.gold < cost) buy.title = `${cost - profile.gold} more gold needed`;
+    buy.disabled = cost === null || locked || (owner ? noPoints : !free && profile.gold < cost);
+    if (owner && profile.playerClass !== owner.id) buy.title = `Choose ${owner.name} to buy this`;
+    else if (locked) buy.title = `Put ${TIER_UNLOCK_POINTS} points in the tier above first`;
+    else if (owner && noPoints) buy.title = 'No class points left; every level up grants one';
+    else if (!owner && cost !== null && !free && profile.gold < cost) buy.title = `${cost - profile.gold} more gold needed`;
     buy.addEventListener('click', () => {
-      const next = buyUpgrade(profile, def);
+      const next = buyUpgrade(profile, def, free);
       if (!next) return;
       void repo.save(next);
       showUpgrade(next, onBack, tab);
     });
-    box.append(row);
+    (classTab ? branchesFor(def) : box).append(row);
   }
   if (section.id === 'base') {
     const note = document.createElement('p');
@@ -100,25 +149,27 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
   return panel;
 }
 
-/** One card per class; a class is bought once, can be unlearned for free, and relearned for free. */
-export function classCards(profile: PlayerProfile, onBack?: () => void): HTMLElement[] {
-  return CLASSES.map((cls) => {
+/** The card for one class; a class is bought once, can be unlearned for free, and relearned for the usual cost. */
+export function classCard(profile: PlayerProfile, cls: ClassDef, onBack?: () => void): HTMLElement {
+  {
     const card = document.createElement('div');
     card.className = `upgrade class${profile.playerClass === cls.id ? ' chosen' : ''}`;
     card.innerHTML = `<div class="class-icon"></div><div class="info"><h3></h3><p class="desc"></p><div class="buyrow"><button class="buy"></button></div></div>`;
     card.querySelector('.class-icon')!.textContent = cls.icon;
     card.querySelector('h3')!.textContent = cls.name;
     card.querySelector('.desc')!.textContent = cls.description;
+    const free = devMode(profile);
     const buy = card.querySelector<HTMLButtonElement>('.buy')!;
     if (profile.playerClass === cls.id) buy.textContent = 'Unlearn · free';
-    else buy.textContent = `Choose · ${CLASS_COST} gold`;
-    buy.disabled = profile.playerClass === cls.id ? false : profile.playerClass !== undefined || profile.gold < CLASS_COST;
+    else if (playerLevel(profile) < CLASS_UNLOCK_LEVEL) buy.textContent = `Reach level ${CLASS_UNLOCK_LEVEL}`;
+    else buy.textContent = free ? 'Choose · free' : `Choose · ${CLASS_COST} gold`;
+    buy.disabled = profile.playerClass === cls.id ? false : profile.playerClass !== undefined || (!free && profile.gold < CLASS_COST) || playerLevel(profile) < CLASS_UNLOCK_LEVEL;
     buy.addEventListener('click', () => {
-      const next = profile.playerClass === cls.id ? unlearnClass(profile) : chooseClass(profile, cls.id);
+      const next = profile.playerClass === cls.id ? unlearnClass(profile) : chooseClass(profile, cls.id, free);
       if (!next) return;
       void repo.save(next);
-      showUpgrade(next, onBack, 'classes');
+      showUpgrade(next, onBack, `class:${cls.id}`);
     });
     return card;
-  });
+  }
 }

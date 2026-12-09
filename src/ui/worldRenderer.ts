@@ -1,4 +1,6 @@
 import { isBoss, type Beam, type BattleState, type EnemyType } from '../core/battle';
+import { SPELL_COLORS, SPELL_ICONS, type PlayerBuffs, type Spell } from '../core/buffs';
+import { drawSpellFx } from './spellFx';
 import { MATCH_VIEW } from '../core/multiplayer';
 import type { WorldTheme } from '../core/types';
 import { housePosition, MAX_HOUSES, type Point, type World } from '../core/world';
@@ -122,11 +124,11 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     drawBank(ctx, level);
   } else if (upgradeId === 'missile-deck') {
     drawMissileDeck(ctx, level);
-  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power' || upgradeId === 'mage-power' || upgradeId === 'crit-chance' || upgradeId === 'crit-damage') {
+  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power' || upgradeId === 'mage-power' || upgradeId === 'crit-chance' || upgradeId === 'crit-damage' || upgradeId === 'healer-swiftness' || upgradeId === 'healer-empower' || upgradeId === 'healer-bulk' || upgradeId === 'healer-shield' || upgradeId === 'healer-divine') {
     ctx.font = 'bold 38px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const style = { 'healer-power': ['#3fcf5a', '✚'], 'chrono-power': ['#6cc4ff', '⏱'], 'mage-power': ['#b66cff', '✨'], 'crit-chance': ['#ff6a4a', '🎯'], 'crit-damage': ['#ff6a4a', '💥'] }[upgradeId]!;
+    const style = { 'healer-power': ['#3fcf5a', '✚'], 'chrono-power': ['#6cc4ff', '⏱'], 'mage-power': ['#b66cff', '✨'], 'crit-chance': ['#ff6a4a', '🎯'], 'crit-damage': ['#ff6a4a', '💥'], 'healer-swiftness': ['#3fcf5a', '⚡'], 'healer-empower': ['#3fcf5a', '⚔'], 'healer-bulk': ['#3fcf5a', '💪'], 'healer-shield': ['#6cc4ff', '🛡'], 'healer-divine': ['#ffd84a', '👼'] }[upgradeId]!;
     ctx.fillStyle = style[0]!;
     ctx.fillText(style[1]!, 0, 2);
   }
@@ -337,6 +339,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
   const battle = overlay?.battle;
   const damage = battle ? 1 - battle.baseHealth / battle.maxHealth : 0;
   drawBase(ctx, world, angle, overlay?.wall ?? 0, Math.max(0, Math.min(1, damage)), overlay?.laser ?? 0, overlay?.artifacts);
+  if (overlay) drawSpellFx(ctx, world, 'solo', overlay.battle.baseHealth, overlay.battle.buffs, overlay.time);
 
   if (overlay) {
     drawRefinery(ctx, overlay.refinery, overlay.time);
@@ -370,13 +373,17 @@ export interface MatchBaseView {
   artifacts?: string[];
   health: number;
   maxHealth: number;
+  /** Temporary buffs on this player. */
+  buffs?: PlayerBuffs;
   you: boolean;
   /** The player's chosen icon, flown on a banner in the base. */
   avatar?: string;
   /** Versus: this base's own battle, in coordinates relative to the base. */
   battle?: BattleState;
-  /** A word shown underneath the base: a red attack word (versus) or a green heal word (co-op). */
-  tag?: { text: string; kind: 'attack' | 'heal' };
+  /** Versus: the red attack word shown underneath the base. */
+  attack?: string;
+  /** Co-op: the spell words a healer can type to cast on this player, shown underneath the base. */
+  spells?: { text: string; spell: Spell }[];
 }
 
 export interface MatchField {
@@ -431,6 +438,7 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     ctx.translate(b.slot.x, b.slot.y);
     const damage = b.maxHealth > 0 ? 1 - Math.max(0, b.health) / b.maxHealth : 1;
     drawBase(ctx, world, angle, b.wall, Math.max(0, Math.min(1, damage)), b.laser, b.artifacts);
+    drawSpellFx(ctx, world, b.id, b.health, b.buffs, field.time);
     drawBanner(ctx, b.avatar, field.time);
     if (b.missile > 0) {
       ctx.save();
@@ -493,16 +501,23 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     const belowY = world.base.wallRadius / ui + 28;
     if (b.you) {
       drawTyped(ctx, world, field.typed, belowY);
-    } else if (b.tag) {
+    } else {
       ctx.font = 'bold 22px system-ui, sans-serif';
-      const text = b.tag.kind === 'attack' ? `🎯 ${b.tag.text}` : `✚ ${b.tag.text}`;
-      const w = ctx.measureText(text).width + 20;
-      ctx.fillStyle = b.tag.kind === 'attack' ? 'rgba(150, 20, 20, 0.92)' : 'rgba(20, 120, 40, 0.92)';
-      ctx.beginPath();
-      ctx.roundRect(-w / 2, belowY - 18, w, 36, 8);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.fillText(text, 0, belowY);
+      const tags = [...(b.attack ? [{ text: `🎯 ${b.attack}`, color: 'rgba(150, 20, 20, 0.92)' }] : []), ...(b.spells ?? []).map((s) => ({ text: `${SPELL_ICONS[s.spell]} ${s.text}`, color: SPELL_COLORS[s.spell] }))];
+      // Fanned out above the base, never stacked or underneath it.
+      const radius = world.base.wallRadius / ui + 90;
+      tags.forEach((tag, i) => {
+        const angle = Math.PI + (Math.PI * (i + 1)) / (tags.length + 1);
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        const w = ctx.measureText(tag.text).width + 20;
+        ctx.fillStyle = tag.color;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - 18, w, 36, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(tag.text, x, y);
+      });
     }
     ctx.restore();
   }

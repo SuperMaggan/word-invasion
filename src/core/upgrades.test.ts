@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { ARTIFACTS, artifactSource, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
+import { playerLevel } from './experience';
+import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -99,7 +100,7 @@ describe('upgrades', () => {
   });
 
   it('a class costs 100 gold and can only be chosen once; its upgrade needs that class', () => {
-    const p = { ...createProfile('p', 'P'), gold: 400 };
+    const p = { ...createProfile('p', 'P'), exp: 100000, gold: 400 };
     const healer = chooseClass(p, 'healer')!;
     expect(healer.gold).toBe(300);
     expect(chooseClass(healer, 'tank')).toBeNull();
@@ -109,16 +110,38 @@ describe('upgrades', () => {
     expect(upgradeLevel(buyUpgrade(healer, power)!, 'healer-power')).toBe(1);
   });
 
-  it('unlearning a class is free and keeps its upgrades; learning it again costs gold', () => {
-    const mage = { ...chooseClass({ ...createProfile('p', 'P'), gold: 500 }, 'mage')!, upgrades: { 'mage-power': 2 } };
+  it('a class needs level 4', () => {
+    const p = { ...createProfile('p', 'P'), gold: 400 };
+    expect(chooseClass(p, 'mage')).toBeNull();
+    expect(chooseClass({ ...p, exp: 100000 }, 'mage')).not.toBeNull();
+  });
+
+  it('unlearning a class is free and refunds its class points; learning it again costs gold', () => {
+    const mage = { ...chooseClass({ ...createProfile('p', 'P'), exp: 100000, gold: 500 }, 'mage')!, upgrades: { 'mage-power': 2, houses: 1 } };
     const none = unlearnClass(mage);
     expect(none.playerClass).toBeUndefined();
     expect(none.gold).toBe(mage.gold);
-    expect(none.upgrades['mage-power']).toBe(2);
+    expect(none.upgrades).toEqual({ houses: 1 });
     expect(chooseClass({ ...none, gold: 0 }, 'mage')).toBeNull();
-    const again = chooseClass(none, 'mage')!;
-    expect(again.gold).toBe(none.gold - 100);
-    expect(loadoutOf(again).classPower).toBe(2);
+    expect(chooseClass(none, 'mage')!.gold).toBe(none.gold - 100);
+  });
+
+  it('class upgrades cost class points (one per level after the first) and tiers unlock at 5 points', () => {
+    const p = { ...createProfile('p', 'P'), exp: 55, playerClass: 'berserker' as const };
+    expect(playerLevel(p)).toBe(3);
+    expect(classPointsAvailable(p)).toBe(2);
+    const chance = UPGRADES.find((u) => u.id === 'crit-chance')!;
+    const damage = UPGRADES.find((u) => u.id === 'crit-damage')!;
+    const one = buyUpgrade(p, chance)!;
+    expect(one.gold).toBe(p.gold);
+    expect(classPointsAvailable(one)).toBe(1);
+    expect(classPointsAvailable(buyUpgrade(one, chance)!)).toBe(0);
+    expect(buyUpgrade(buyUpgrade(one, chance)!, chance)).toBeNull();
+    const rich = { ...p, exp: 100000 };
+    expect(buyUpgrade(rich, damage)).toBeNull();
+    const five = { ...rich, upgrades: { 'crit-chance': 5 } };
+    expect(tierUnlocked(five, damage)).toBe(true);
+    expect(buyUpgrade(five, damage)).not.toBeNull();
   });
 
   it('Berserker crits scale with Crit chance and Crit damage', () => {
@@ -126,15 +149,14 @@ describe('upgrades', () => {
     expect(rollCrit(1, 2, 0, () => 0.09)).toEqual({ damage: 2, crit: true });
     expect(rollCrit(1, 2, 0, () => 0.1)).toEqual({ damage: 1, crit: false });
     expect(rollCrit(4, 10, 10, () => 0).damage).toBe(12);
-    const p = chooseClass({ ...createProfile('p', 'P'), gold: 500 }, 'berserker')!;
+    const p = chooseClass({ ...createProfile('p', 'P'), exp: 100000, gold: 500 }, 'berserker')!;
     const lo = loadoutOf({ ...p, upgrades: { 'crit-chance': 3, 'crit-damage': 4 } });
     expect(lo).toMatchObject({ playerClass: 'berserker', classPower: 3, critDamage: 4 });
-    expect(buyUpgrade(p, UPGRADES.find((u) => u.id === 'crit-damage')!)).not.toBeNull();
     expect(buyUpgrade({ ...p, playerClass: 'mage' }, UPGRADES.find((u) => u.id === 'crit-damage')!)).toBeNull();
   });
 
   it('Mage power increases area radius and is included in the multiplayer loadout', () => {
-    const p = chooseClass({ ...createProfile('p', 'P'), gold: 500 }, 'mage')!;
+    const p = chooseClass({ ...createProfile('p', 'P'), exp: 100000, gold: 500 }, 'mage')!;
     const power = UPGRADES.find((u) => u.id === 'mage-power')!;
     expect(mageAreaRadius(0)).toBe(50);
     expect(mageAreaRadius(2)).toBeGreaterThan(mageAreaRadius(1));

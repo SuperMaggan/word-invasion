@@ -35,6 +35,7 @@ const world = createWorld();
 
 const CLASSES = ['healer', 'chronomancer', 'tank', 'mage', 'berserker'];
 
+const level5 = (n: unknown): number => Math.max(0, Math.min(5, Math.round(Number(n)) || 0));
 const level10 = (n: unknown): number => Math.max(0, Math.min(10, Math.round(Number(n)) || 0));
 
 /** Loadouts come from the client, so every field is clamped to what an upgrade screen can produce. */
@@ -42,7 +43,7 @@ export function sanitizeLoadout(raw: Partial<Loadout> | undefined): Loadout {
   if (!raw) return NO_LOADOUT;
   const cls = CLASSES.includes(raw.playerClass as string) ? (raw.playerClass as Loadout['playerClass']) : null;
   const artifacts = (Array.isArray(raw.artifacts) ? raw.artifacts : []).filter((id, i, all) => ARTIFACTS.some((a) => a.id === id) && all.indexOf(id) === i).slice(0, MAX_ACTIVE_ARTIFACTS);
-  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), artifacts, playerClass: cls, classPower: cls ? level10(raw.classPower) : 0, ...(cls === 'berserker' ? { critDamage: level10(raw.critDamage) } : {}) };
+  return { wall: level10(raw.wall), lives: level10(raw.lives), houses: level10(raw.houses), laser: level10(raw.laser), missile: level10(raw.missile), artifacts, playerClass: cls, classPower: cls ? level10(raw.classPower) : 0, ...(cls === 'berserker' ? { critDamage: level10(raw.critDamage) } : {}), ...(cls === 'healer' ? { healerBuffs: { empower: level5(raw.healerBuffs?.empower), bulk: level5(raw.healerBuffs?.bulk), shield: level5(raw.healerBuffs?.shield), divine: level5(raw.healerBuffs?.divine), swiftness: level5(raw.healerBuffs?.swiftness) } } : {}) };
 }
 
 /** Transport-agnostic room logic: the WebSocket layer only forwards messages and ticks. */
@@ -184,11 +185,11 @@ export class RoomManager {
     if (result.gold > 0 && entry.room.mode === 'coop') {
       const share = coopGoldShare(result.gold, entry.room.members.length);
       for (const m of entry.room.members) {
-        m.conn.send({ t: 'feedback', outcome: m.conn === conn ? result.outcome : 'share', gold: share });
+        m.conn.send({ t: 'feedback', outcome: m.conn === conn ? result.outcome : 'share', gold: share, exp: result.exp ?? 0 });
       }
       return;
     }
-    conn.send({ t: 'feedback', outcome: result.outcome, gold: result.gold });
+    conn.send({ t: 'feedback', outcome: result.outcome, gold: result.gold, exp: result.exp ?? 0 });
   }
 
   private click(conn: Connection, enemy: number, index: number): void {

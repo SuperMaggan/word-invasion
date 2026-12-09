@@ -58,6 +58,49 @@
   height: 100%;
   position: relative;
 }
+.ability-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 34px;
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.ability {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 5px solid var(--ability-color, #3b79d8);
+  background: #fffdf5;
+  box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  line-height: 1;
+}
+.ability.cooling {
+  border-color: #777;
+}
+.ability.cooling .ability-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.ability-cd {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  font: bold 24px system-ui, sans-serif;
+  text-shadow: 0 0 4px #000, 0 0 4px #000;
+}
+.ability.cooling .ability-cd {
+  background: rgba(0, 0, 0, 0.45);
+}
 .battle canvas {
   width: 100%;
   height: 100%;
@@ -172,7 +215,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 14px;
   overflow-y: auto;
   box-sizing: border-box;
@@ -309,6 +352,108 @@ button:disabled {
     color: #ffcf3f;
     text-shadow: 0 2px 0 #c2410c, 0 4px 0 #8a2a08, 0 6px 0 #5a1a05, 0 10px 14px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 150, 40, 0.55);
   }
+}
+.character-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.character-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.character-name {
+  text-transform: uppercase;
+}
+.character-level {
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #ffd84a;
+  font-size: 0.9em;
+}
+.exp-bar {
+  position: relative;
+  display: block;
+  height: 1.3em;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  font-size: 0.7em;
+  line-height: 1.3em;
+}
+.exp-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #3fae4a;
+}
+.exp-text {
+  position: relative;
+  color: #fff;
+}
+.upgrade-section.skill-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.skill-tree > .upgrade.class {
+  position: relative;
+  z-index: 1;
+}
+.tree-branches {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 0 0;
+}
+.tree-branches:empty {
+  display: none;
+}
+.tier-label {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+.tier-label.locked {
+  opacity: 0.5;
+}
+.tree-branches > .upgrade {
+  position: relative;
+  flex: 0 1 calc(50% - 5px);
+  min-width: 0;
+}
+.tree-branches > .upgrade::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  height: 16px;
+  border-left: 3px solid rgba(255, 255, 255, 0.35);
+}
+.tree-branches > .upgrade::after {
+  content: '';
+  position: absolute;
+  top: -16px;
+  left: -6px;
+  right: -6px;
+  border-top: 3px solid rgba(255, 255, 255, 0.35);
+}
+.tree-branches > .upgrade:first-child::after {
+  left: 50%;
+}
+.tree-branches > .upgrade:last-child::after {
+  right: 50%;
+}
+.tree-branches > .upgrade:first-child:last-child::after {
+  display: none;
 }
 #upgrade {
   position: relative;

@@ -8,6 +8,7 @@ import { WorldCatalog } from '../levels/worldCatalog';
 import { httpServerUrl } from '../net/client';
 import { ADMIN_NAME } from '../net/protocol';
 import { AccountSyncRepository, readCredentials } from '../storage/accountSync';
+import { SandboxRepository } from '../storage/sandboxRepository';
 import { setGroundTheme } from '../ui/worldRenderer';
 
 export const PLAYER_ID = 'local-player';
@@ -27,7 +28,11 @@ export const SELECTED_WORLD_KEY = 'word-invasion:selected-world';
 /** How far a tall or wide screen may stretch the battlefield beyond the square. */
 export const MAX_FIELD_STRETCH = 2.2;
 export const localRepo = new LocalStoragePlayerRepository(window.localStorage);
-export const repo = new AccountSyncRepository(localRepo, window.localStorage, httpServerUrl());
+export const repo = new SandboxRepository(
+  new AccountSyncRepository(localRepo, window.localStorage, httpServerUrl()),
+  window.localStorage,
+  (id) => id === `user:${ADMIN_NAME.toLowerCase()}` && window.localStorage.getItem(DEV_KEY) === '1',
+);
 export const levels = new WorldCatalog(httpServerUrl());
 levels.adminCredentials = () => {
   const credentials = readCredentials(window.localStorage);

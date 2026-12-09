@@ -1,6 +1,8 @@
+import { ENEMY_EXP } from './experience';
 import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
 import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
-import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from './abilities';
+import { activatePickup, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from './abilities';
+import { absorbDamage, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
 import { freezeSeconds, healAmount, mageAreaRadius, rollCrit, type Loadout } from './upgrades';
@@ -14,7 +16,7 @@ export const MATCH_LIVES = 5;
 export const ATTACK_WORD_SECONDS = 10;
 export const HEAL_WORD_SECONDS = 12;
 const ATTACK_DELAY: readonly [number, number] = [6, 12];
-const HEAL_DELAY: readonly [number, number] = [4, 8];
+const SPELLS: readonly Spell[] = ['heal', 'empower', 'bulk', 'barrier', 'divine'];
 const SPAWN_RADIUS = 470;
 /** Side of the square the match view shows, in world units; bases sit on a ring inside it. */
 export const MATCH_VIEW = 1600;
@@ -39,6 +41,10 @@ function anchorsOf(match: Match): Record<string, Point> {
 
 export const NO_LOADOUT: Loadout = { wall: 0, lives: 0, houses: 0, laser: 0, missile: 0, playerClass: null, classPower: 0 };
 
+/** Damage after the player's buffs, and the buffs that remain. */
+export function damageAfterBuffs(player: MatchPlayer, damage: number): { damage: number; buffs: PlayerBuffs | undefined } {
+  return absorbDamage(player.buffs, damage);
+}
 export interface MatchPlayer {
   id: string;
   name: string;
@@ -48,6 +54,7 @@ export interface MatchPlayer {
   loadout: Loadout;
   health: number;
   maxHealth: number;
+  buffs?: PlayerBuffs;
 }
 
 /** A word shown at the bottom of a base; whoever types it launches a missile at that base. */
@@ -66,7 +73,7 @@ export interface Match {
   /** Versus only: the attack word currently offered on each player's base. */
   attacks: Record<string, AttackWord | null>;
   attackTimers: Record<string, number>;
-  /** Co-op: the green word under each hurt player that a healer can type to heal them. */
+  /** Co-op: the words under each player that a healer can type to cast a spell on them, keyed by spellKey. */
   heals: Record<string, AttackWord | null>;
   healTimers: Record<string, number>;
   /** Co-op: word ids of every enemy slain so far, repeats included. */
@@ -111,10 +118,6 @@ export function createMatch(mode: MatchMode, level: Level, difficultyLevel: numb
       attackTimers[p.id] = between(ATTACK_DELAY, rand);
     }
   }
-  for (const p of matchPlayers) {
-    heals[p.id] = null;
-    healTimers[p.id] = between(HEAL_DELAY, rand);
-  }
   return { mode, level, difficulty, players: matchPlayers, battles, attacks, attackTimers, heals, healTimers, slain: [], over: null };
 }
 
@@ -151,11 +154,10 @@ export function forfeit(match: Match, playerId: string): Match {
   return { ...match, players: match.players.map((p) => (p.id === playerId ? { ...p, health: 0 } : p)) };
 }
 
-function pickupSpecs(players: readonly MatchPlayer[]): PickupSpec[] {
+function pickupSpecs(players: readonly MatchPlayer[], coop: boolean): PickupSpec[] {
   const specs: PickupSpec[] = [];
   for (const p of players) {
-    const kind = pickupKindFor(p.loadout.playerClass);
-    if (kind && p.health > 0) specs.push({ owner: p.id, kind });
+    if (p.health > 0) for (const kind of pickupKindsFor(p.loadout.playerClass, coop, p.loadout.healerBuffs)) specs.push({ owner: p.id, kind, ...(p.loadout.healerBuffs ? { levels: p.loadout.healerBuffs } : {}) });
   }
   return specs;
 }
@@ -189,11 +191,14 @@ function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: n
   for (const e of stepped.landed) {
     const target = players.find((p) => p.id === e.target && p.health > 0) ?? alive()[0];
     if (!target) continue;
-    let damage = damageTaken(e.type, target.loadout.wall, e.damage);
+    const bulk = bulkBonus(target.buffs);
+    let damage = damageTaken(e.type, target.loadout.wall + bulk, e.damage);
     if (before.taunt > 0 && before.tauntBy === target.id && damage < LETHAL_DAMAGE) damage = Math.max(1, Math.ceil(damage / 2));
-    target.health = Math.max(0, target.health - damage);
+    const left = damageAfterBuffs(target, damage);
+    if (left.buffs) target.buffs = left.buffs;
+    target.health = Math.max(0, target.health - left.damage);
   }
-  let battle = stepPickups(stepped, dt, match.level, pickupSpecs(players), rand, anchorsOf(match));
+  let battle = stepPickups(stepped, dt, match.level, pickupSpecs(players, true), rand, anchorsOf(match));
   const living = alive();
   const tank = battle.taunt > 0 ? living.find((p) => p.id === battle.tauntBy) : undefined;
   const anchors = anchorsOf(match);
@@ -228,34 +233,46 @@ function redirectToTank(battles: Record<string, BattleState>, players: readonly 
   return result;
 }
 
+/** Key of the word that casts `spell` on `targetId` in `Match.heals`. */
+export const spellKey = (targetId: string, spell: Spell): string => `${targetId}:${spell}`;
+
 function stepHeals(match: Match, battle: BattleState, players: readonly MatchPlayer[], dt: number, rand: () => number): Pick<Match, 'heals' | 'healTimers'> {
   const heals = { ...match.heals };
   const healTimers = { ...match.healTimers };
-  const onScreen = new Set([...battle.enemies.map((e) => e.word.id), ...battle.pickups.map((p) => p.word.id)]);
+  const onScreen = new Set([...battle.enemies.map((e) => e.word.id), ...battle.pickups.map((p) => p.word.id), ...Object.values(heals).flatMap((h) => (h ? [h.word.id] : []))]);
   for (const target of players) {
     const healers = players.filter((p) => p.id !== target.id && p.health > 0 && p.loadout.playerClass === 'healer');
-    const hurt = target.health > 0 && target.health < target.maxHealth && healers.length > 0;
-    const current = heals[target.id];
-    if (!hurt) {
-      heals[target.id] = null;
-      continue;
-    }
-    if (current) {
-      const ttl = current.ttl - dt;
-      heals[target.id] = ttl > 0 ? { ...current, ttl } : null;
-      if (ttl <= 0) healTimers[target.id] = between(HEAL_DELAY, rand);
-      continue;
-    }
-    const timer = (healTimers[target.id] ?? 0) - dt;
-    healTimers[target.id] = timer;
-    if (timer <= 0) {
-      const word = randomWord(match.level, rand, onScreen);
-      if (word) heals[target.id] = { word, ttl: HEAL_WORD_SECONDS };
+    for (const spell of SPELLS) {
+      const key = spellKey(target.id, spell);
+      const casters = healers.filter((h) => spellsFor(h.loadout.healerBuffs).includes(spell));
+      const castable = target.health > 0 && casters.length > 0 && (spell !== 'heal' || target.health < target.maxHealth);
+      const current = heals[key];
+      // Spells start on cooldown and keep cooling down while no word is up.
+      const cooldown = casters.length > 0 ? Math.min(...casters.map((h) => spellCooldown(spell, h.loadout.healerBuffs))) : 0;
+      if (!castable) {
+        heals[key] = null;
+        if (casters.length > 0) healTimers[key] = Math.max(0, (healTimers[key] ?? cooldown) - dt);
+        continue;
+      }
+      if (current) {
+        const ttl = current.ttl - dt;
+        heals[key] = ttl > 0 ? { ...current, ttl } : null;
+        if (ttl <= 0) healTimers[key] = cooldown;
+        continue;
+      }
+      const timer = (healTimers[key] ?? cooldown) - dt;
+      healTimers[key] = Math.max(0, timer);
+      if (timer <= 0) {
+        const word = randomWord(match.level, rand, onScreen);
+        if (word) {
+          heals[key] = { word, ttl: HEAL_WORD_SECONDS };
+          onScreen.add(word.id);
+        }
+      }
     }
   }
   return { heals, healTimers };
 }
-
 /** Advances the whole match by `dt` seconds. */
 export function stepMatch(match: Match, dt: number, world: World, rand: () => number = Math.random): Match {
   if (match.over) return match;
@@ -265,7 +282,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     // Per-player walls are applied in stepCoop, so the shared battle has none.
     const stepped = stepBattle(before, dt, match.level, match.slain, world, rand, 0, match.difficulty, { anchors: anchorsOf(match), spawnRadius: COOP_SPAWN_RADIUS });
     const { battle, players } = stepCoop(match, before, stepped, dt, rand, world.base.wallRadius);
-    let next: Match = { ...match, players, battles: { [TEAM]: battle } };
+    let next: Match = { ...match, players: players.map(({ buffs, ...p }) => { const ticked = tickBuffs(buffs, dt); return ticked ? { ...p, buffs: ticked } : p; }), battles: { [TEAM]: battle } };
     next = { ...next, ...stepHeals(next, battle, players, dt, rand) };
     const quota = enemyQuota(match.difficulty.level, match.level.words.length);
     if (isDefeated(battle)) next = { ...next, over: { winner: null } };
@@ -282,7 +299,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     }
     // Versus battles are endless, so no slain list is passed and the quota never runs out.
     const stepped = stepBattle(battle, dt, match.level, [], world, rand, p.loadout.wall, match.difficulty);
-    battles[p.id] = stepPickups(stepped, dt, match.level, pickupSpecs([p]), rand);
+    battles[p.id] = stepPickups(stepped, dt, match.level, pickupSpecs([p], false), rand);
   }
   battles = redirectToTank(battles, match.players, rand);
   const players = match.players.map((p) => ({ ...p, health: Math.max(0, battles[p.id]!.baseHealth) }));
@@ -325,6 +342,8 @@ export interface SubmitResult {
   outcome: Outcome;
   /** Base gold of an enemy this answer destroyed; the client applies its own multipliers. */
   gold: number;
+  /** Experience of the enemies this answer destroyed; shared in full in co-op. */
+  exp?: number;
 }
 
 /** A player clicks a word on a wordcloud boss. A wrong word costs that player 1 health. */
@@ -362,7 +381,7 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
   const key = battleKey(match, playerId);
   const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
   const splashRadius = me.loadout.playerClass === 'mage' ? mageAreaRadius(me.loadout.classPower) : 0;
-  const baseDamage = 1 + me.loadout.laser;
+  const baseDamage = 1 + me.loadout.laser + empowerBonus(me.buffs ?? match.battles[key]!.buffs);
   const shot = me.loadout.playerClass === 'berserker' ? rollCrit(baseDamage, me.loadout.classPower, me.loadout.critDamage ?? 0, rand).damage : baseDamage;
   const result = fire(match.battles[key]!, typed, undefined, shot, origin, match.level.words, rand, splashRadius);
   if (result.hit) {
@@ -377,27 +396,37 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
       };
       if (match.mode === 'coop' && killed.some(({ enemy }) => isBoss(enemy.type)) && allBossesSlain(result.state, match.difficulty)) next = { ...next, over: { winner: TEAM } };
     }
-    return { match: next, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold };
+    return { match: next, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold, exp: killed.reduce((sum, { enemy }) => sum + ENEMY_EXP[enemy.type], 0) };
   }
 
   const taken = takePickup(match.battles[key]!, playerId, typed);
   if (taken) {
-    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower));
-    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'clock' ? 'freeze' : 'taunt', gold: 0 };
+    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower), { amount: healAmount(me.loadout.classPower), levels: me.loadout.healerBuffs });
+    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'clock' ? 'freeze' : taken.pickup.kind === 'shield' ? 'taunt' : 'heal', gold: 0 };
   }
 
   if (match.mode === 'coop') {
     if (me.loadout.playerClass !== 'healer') return miss;
-    const target = match.players.find((p) => p.id !== playerId && p.health > 0 && match.heals[p.id] && isCorrect(match.heals[p.id]!.word, typed));
-    if (!target) return miss;
+    const mine = spellsFor(me.loadout.healerBuffs);
+    const cast = match.players.flatMap((p) => (p.id !== playerId && p.health > 0 ? mine.map((spell) => ({ target: p, spell })) : [])).find(({ target, spell }) => {
+      const word = match.heals[spellKey(target.id, spell)];
+      return word && isCorrect(word.word, typed);
+    });
+    if (!cast) return miss;
+    const { target, spell } = cast;
     return {
       outcome: 'heal',
       gold: 0,
       match: {
         ...match,
-        players: match.players.map((p) => (p.id === target.id ? { ...p, health: Math.min(p.maxHealth, p.health + healAmount(me.loadout.classPower)) } : p)),
-        heals: { ...match.heals, [target.id]: null },
-        healTimers: { ...match.healTimers, [target.id]: between(HEAL_DELAY, rand) },
+        players: match.players.map((p) => {
+          if (p.id !== target.id) return p;
+          const buffs = applySpell(p.buffs, spell, me.loadout.healerBuffs);
+          const health = spell === 'heal' ? Math.min(p.maxHealth, p.health + healAmount(me.loadout.classPower)) : p.health;
+          return { ...p, health, ...(buffs ? { buffs } : {}) };
+        }),
+        heals: { ...match.heals, [spellKey(target.id, spell)]: null },
+        healTimers: { ...match.healTimers, [spellKey(target.id, spell)]: spellCooldown(spell, me.loadout.healerBuffs) },
       },
     };
   }

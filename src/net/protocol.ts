@@ -1,5 +1,7 @@
 import type { BattleState } from '../core/battle';
-import { battleKey, type Match, type MatchMode, type Outcome } from '../core/multiplayer';
+import { abilityStatuses, pickupKindsFor, type AbilityStatus } from '../core/abilities';
+import { spellsFor, type PlayerBuffs, type Spell } from '../core/buffs';
+import { battleKey, type Match, type MatchMode, type Outcome, spellKey } from '../core/multiplayer';
 import { enemyQuota } from '../core/difficulty';
 import type { ClassId, Word } from '../core/types';
 import type { DropRoll, Loadout } from '../core/upgrades';
@@ -22,10 +24,12 @@ export interface PlayerView extends RoomPlayer {
   health: number;
   maxHealth: number;
   playerClass: ClassId | null;
+  /** Temporary buffs from a healer. */
+  buffs?: PlayerBuffs;
   /** What this player's base looks like on everyone's screen. */
   loadout: Loadout;
-  /** The green heal word under this player; only sent to healers. */
-  heal: { prompt: string; ttl: number } | null;
+  /** The spell words under this player that the viewing healer can type; empty for everyone else. */
+  spells: { spell: Spell; prompt: string; ttl: number }[];
   /** The word shown at the bottom of this player's base (versus); the answer is never sent. */
   attack: { prompt: string; ttl: number } | null;
 }
@@ -37,6 +41,8 @@ export interface MatchSnapshot {
   /** Versus: the other players' battles, drawn around their bases; they carry no answers. */
   rivals: { id: string; battle: BattleState }[];
   players: PlayerView[];
+  /** The receiving player's class abilities and their cooldowns. */
+  abilities: AbilityStatus[];
   /** Co-op: enemies slain and the total to slay (including a boss); null in versus. */
   enemyProgress: { killed: number; total: number } | null;
   over: { winner: string | null } | null;
@@ -74,13 +80,27 @@ export type ServerMessage =
       difficulty: number;
     }
   | { t: 'state'; snapshot: MatchSnapshot }
-  | { t: 'feedback'; outcome: Outcome; gold: number }
+  | { t: 'feedback'; outcome: Outcome; gold: number; exp?: number }
   /** Sent to a logged-in player when a versus match changes their rating. */
   | { t: 'rating'; delta: number; rating: number }
   /** Sent just before a co-op match ends: the artifact drops the server rolled for this player. */
   | { t: 'drops'; rolls: DropRoll[] }
   | { t: 'closed' }
   | { t: 'error'; message: string };
+
+/** The viewer's abilities; a co-op healer's spells count as available while any teammate has the word up, else the soonest cooldown among them. */
+function abilitiesOf(match: Match, viewer: Match['players'][number]): AbilityStatus[] {
+  const coop = match.mode === 'coop';
+  const kinds = pickupKindsFor(viewer.loadout.playerClass, coop, viewer.loadout.healerBuffs);
+  if (!(coop && viewer.loadout.playerClass === 'healer')) return abilityStatuses(match.battles[battleKey(match, viewer.id)]!, viewer.id, kinds);
+  const others = match.players.filter((p) => p.id !== viewer.id && p.health > 0);
+  return spellsFor(viewer.loadout.healerBuffs).map((spell) => {
+    const keys = others.map((p) => spellKey(p.id, spell));
+    const up = keys.some((k) => match.heals[k]);
+    const timers = keys.map((k) => match.healTimers[k] ?? 0);
+    return { kind: spell, remaining: up || timers.length === 0 ? 0 : Math.max(0, Math.min(...timers)) };
+  });
+}
 
 export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
   const viewer = match.players.find((p) => p.id === playerId);
@@ -101,9 +121,9 @@ export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
         ? { killed: match.difficulty.boss ? 0 : match.slain.length, total: enemyQuota(match.difficulty.level, match.level.words.length) + (match.difficulty.boss ? match.difficulty.bosses.length : 0) }
         : null,
     over: match.over,
+    abilities: viewer ? abilitiesOf(match, viewer) : [],
     players: match.players.map((p) => {
       const attack = match.attacks[p.id];
-      const heal = match.heals[p.id];
       return {
         id: p.id,
         name: p.name,
@@ -113,8 +133,9 @@ export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
         health: p.health,
         maxHealth: p.maxHealth,
         playerClass: p.loadout.playerClass,
+        ...((p.buffs ?? match.battles[p.id]?.buffs) ? { buffs: (p.buffs ?? match.battles[p.id]?.buffs)! } : {}),
         loadout: p.loadout,
-        heal: isHealer && heal ? { prompt: heal.word.prompt, ttl: heal.ttl } : null,
+        spells: isHealer ? spellsFor(viewer.loadout.healerBuffs).flatMap((spell) => { const w = match.heals[spellKey(p.id, spell)]; return w ? [{ spell, prompt: w.word.prompt, ttl: w.ttl }] : []; }) : [],
         attack: attack ? { prompt: attack.word.prompt, ttl: attack.ttl } : null,
       };
     }),

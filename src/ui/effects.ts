@@ -1,4 +1,5 @@
 import { BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
+import { SPELL_COLORS, SPELL_ICONS } from '../core/buffs';
 import { type World } from '../core/world';
 import { laserLook } from './defense';
 
@@ -78,14 +79,35 @@ export function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleStat
   ctx.textBaseline = 'middle';
   for (const p of battle.popups) {
     const t = 1 - p.ttl / POPUP_SECONDS;
+    if (p.damage !== undefined) {
+      ctx.font = 'bold 28px system-ui, sans-serif';
+      const text = `-${p.damage}`;
+      const x = p.pos.x + 34;
+      const dy = p.pos.y - 20 - t * 36;
+      ctx.globalAlpha = Math.min(1, p.ttl / (POPUP_SECONDS * 0.5));
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#3a0a0a';
+      ctx.fillStyle = '#ff5a4d';
+      ctx.strokeText(text, x, dy);
+      ctx.fillText(text, x, dy);
+      continue;
+    }
     const y = p.pos.y - 50 - t * 40;
     ctx.globalAlpha = Math.min(1, p.ttl / (POPUP_SECONDS * 0.5));
+    ctx.font = 'bold 17px system-ui, sans-serif';
     const text = p.label ?? `+${p.amount}`;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     ctx.strokeStyle = p.label ? '#3a1010' : '#5a3d00';
     ctx.strokeText(text, p.pos.x, y);
     ctx.fillStyle = p.label ? '#ff8a8a' : '#ffd34d';
     ctx.fillText(text, p.pos.x, y);
+    if (p.exp) {
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.strokeStyle = '#0d2a5a';
+      ctx.fillStyle = '#7fc4ff';
+      ctx.strokeText(`+${p.exp} xp`, p.pos.x, y + 17);
+      ctx.fillText(`+${p.exp} xp`, p.pos.x, y + 17);
+    }
   }
   ctx.restore();
 }
@@ -161,6 +183,19 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
       ctx.ellipse(s * 34, -6, 14, 7, s * -0.5, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (p.kind !== 'shield') {
+    ctx.fillStyle = SPELL_COLORS[p.kind];
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '30px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(SPELL_ICONS[p.kind], 0, 2);
   } else {
     ctx.fillStyle = '#3b79d8';
     ctx.strokeStyle = '#d9e8ff';
@@ -181,12 +216,13 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const w = ctx.measureText(p.word.prompt).width + 16;
-  ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : 'rgba(20, 40, 100, 0.9)';
+  const label = p.kind === 'clock' || p.kind === 'shield' ? p.word.prompt : `${SPELL_ICONS[p.kind]} ${p.word.prompt}`;
+  const w = ctx.measureText(label).width + 16;
+  ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : p.kind === 'shield' ? 'rgba(20, 40, 100, 0.9)' : 'rgba(20, 60, 30, 0.92)';
   ctx.beginPath();
   ctx.roundRect(-w / 2, -64, w, 26, 6);
   ctx.fill();
   ctx.fillStyle = '#fff';
-  ctx.fillText(p.word.prompt, 0, -51);
+  ctx.fillText(label, 0, -51);
   ctx.restore();
 }

@@ -1,5 +1,7 @@
 import type { ClassId, PlayerProfile } from './types';
+import { spellCooldown, type HealerBuffLevels, type Spell } from './buffs';
 import { STARTING_HEALTH } from './battle';
+import { CLASS_UNLOCK_LEVEL, playerLevel } from './experience';
 
 export interface UpgradeSection {
   id: string;
@@ -15,6 +17,8 @@ export interface UpgradeDef {
   /** Cost of the first level; each further level costs `growth` times more. */
   baseCost: number;
   growth: number;
+  /** Class upgrades only: tier in the class's tree (default 1). */
+  tier?: number;
 }
 
 export const UPGRADE_SECTIONS: UpgradeSection[] = [
@@ -153,8 +157,9 @@ export const CLASSES: ClassDef[] = [
     id: 'healer',
     name: 'Healer',
     icon: '✚',
-    description: 'In co-op, a green word appears under the other players. Type it to heal them.',
+    description: 'Cast spells by typing their words: a heal, and every buff you unlock. In co-op the words appear under your teammates; in solo and versus you cast on yourself.',
     upgradeId: 'healer-power',
+    extraUpgradeIds: ['healer-swiftness', 'healer-empower', 'healer-bulk', 'healer-shield', 'healer-divine'],
   },
   {
     id: 'chronomancer',
@@ -186,16 +191,18 @@ export const CLASSES: ClassDef[] = [
   },
 ];
 
-/** Returns the profile with the class chosen, or null if one is already chosen or gold is short. */
-export function chooseClass(profile: PlayerProfile, classId: ClassId): PlayerProfile | null {
-  if (profile.playerClass || profile.gold < CLASS_COST) return null;
-  return { ...profile, gold: profile.gold - CLASS_COST, playerClass: classId };
+/** Returns the profile with the class chosen, or null if one is already chosen, the player is below the unlock level or gold is short. */
+export function chooseClass(profile: PlayerProfile, classId: ClassId, free = false): PlayerProfile | null {
+  if (profile.playerClass || (!free && profile.gold < CLASS_COST) || playerLevel(profile) < CLASS_UNLOCK_LEVEL) return null;
+  return { ...profile, gold: free ? profile.gold : profile.gold - CLASS_COST, playerClass: classId };
 }
 
-/** Drops the current class for free; its upgrades are kept and apply again if the class is relearned (for the usual cost). */
+/** Drops the current class for free and refunds its class points (its upgrades are reset). */
 export function unlearnClass(profile: PlayerProfile): PlayerProfile {
   const { playerClass, ...rest } = profile;
-  return playerClass ? rest : profile;
+  if (!playerClass) return profile;
+  const upgrades = Object.fromEntries(Object.entries(rest.upgrades).filter(([id]) => !classOwning(id)));
+  return { ...rest, upgrades };
 }
 
 export const UPGRADES: UpgradeDef[] = [
@@ -245,6 +252,55 @@ export const UPGRADES: UpgradeDef[] = [
     growth: 1.5,
   },
   {
+    id: 'healer-swiftness',
+    sectionId: 'classes',
+    tier: 1,
+    name: 'Heal swiftness',
+    description: 'Each level shortens the heal cooldown by 1 second.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'healer-empower',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Empower',
+    description: 'Healed players deal 1 more damage per level for 15 seconds.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'healer-bulk',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Bulk up',
+    description: 'Healed players take 1 less damage per level for 15 seconds.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'healer-shield',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Shield',
+    description: 'Healed players get a shield that absorbs 2 damage per level and lasts 10 seconds per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'healer-divine',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Divine protection',
+    description: 'Healed players are immune to all damage for 5 seconds per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },  {
     id: 'chrono-power',
     sectionId: 'classes',
     name: 'Time freeze',
@@ -274,6 +330,7 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'crit-damage',
     sectionId: 'classes',
+    tier: 2,
     name: 'Crit damage',
     description: 'Each level adds 10% to critical hit damage (200% to start).',
     maxLevel: 10,
@@ -392,11 +449,21 @@ export interface Loadout {
   classPower: number;
   /** Berserker only: level of Crit damage (classPower is Crit chance). */
   critDamage?: number;
+  /** Healer only: levels of Empower, Bulk up, Shield and Divine protection. */
+  healerBuffs?: HealerBuffLevels;
 }
 
 /** Ids of the artifacts that are both owned and equipped. */
 export function equippedArtifacts(profile: PlayerProfile): string[] {
   return (profile.activeArtifacts ?? []).filter((id) => (profile.artifacts ?? []).includes(id)).slice(0, MAX_ACTIVE_ARTIFACTS);
+}
+
+const SPELL_OF_UPGRADE: Record<string, Spell> = { 'healer-power': 'heal', 'healer-empower': 'empower', 'healer-bulk': 'bulk', 'healer-shield': 'barrier', 'healer-divine': 'divine' };
+
+/** Seconds before the spell an upgrade belongs to can be cast again, if it is a spell. */
+export function upgradeCooldown(profile: PlayerProfile, upgradeId: string): number | null {
+  const spell = SPELL_OF_UPGRADE[upgradeId];
+  return spell ? spellCooldown(spell, loadoutOf(profile).healerBuffs ?? { empower: 0, bulk: 0, shield: 0, divine: 0, swiftness: upgradeLevel(profile, 'healer-swiftness') }) : null;
 }
 
 export function loadoutOf(profile: PlayerProfile): Loadout {
@@ -420,6 +487,7 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
               ? upgradeLevel(profile, 'crit-chance')
               : 0,
     ...(cls === 'berserker' ? { critDamage: upgradeLevel(profile, 'crit-damage') } : {}),
+    ...(cls === 'healer' ? { healerBuffs: { empower: upgradeLevel(profile, 'healer-empower'), bulk: upgradeLevel(profile, 'healer-bulk'), shield: upgradeLevel(profile, 'healer-shield'), divine: upgradeLevel(profile, 'healer-divine'), swiftness: upgradeLevel(profile, 'healer-swiftness') } } : {}),
   };
 }
 
@@ -429,18 +497,44 @@ export function nextUpgradeCost(def: UpgradeDef, currentLevel: number): number |
   return Math.round(def.baseCost * def.growth ** currentLevel);
 }
 
-/** Returns the profile with the next level bought, or null if maxed or unaffordable. */
-export function buyUpgrade(profile: PlayerProfile, def: UpgradeDef): PlayerProfile | null {
+/** Returns the profile with the next level bought, or null if maxed or unaffordable. Class upgrades cost a class point instead of gold. */
+export function buyUpgrade(profile: PlayerProfile, def: UpgradeDef, free = false): PlayerProfile | null {
   const owner = classOwning(def.id);
   if (owner && profile.playerClass !== owner.id) return null;
   const level = upgradeLevel(profile, def.id);
   const cost = nextUpgradeCost(def, level);
-  if (cost === null || profile.gold < cost) return null;
+  if (cost === null) return null;
+  if (owner) {
+    if (classPointsAvailable(profile) < 1 || !tierUnlocked(profile, def)) return null;
+    return { ...profile, upgrades: { ...profile.upgrades, [def.id]: level + 1 } };
+  }
+  if (!free && profile.gold < cost) return null;
   return {
     ...profile,
-    gold: profile.gold - cost,
+    gold: free ? profile.gold : profile.gold - cost,
     upgrades: { ...profile.upgrades, [def.id]: level + 1 },
   };
+}
+
+/** Points needed in one tier of a class to unlock the next tier. */
+export const TIER_UNLOCK_POINTS = 5;
+
+/** Every level after the first grants one class point. */
+export function classPointsAvailable(profile: PlayerProfile): number {
+  const spent = UPGRADES.filter((u) => classOwning(u.id)).reduce((sum, u) => sum + upgradeLevel(profile, u.id), 0);
+  return Math.max(0, playerLevel(profile) - 1 - spent);
+}
+
+/** Points spent in one tier of a class's upgrade tree. */
+export function tierPoints(profile: PlayerProfile, classId: ClassId, tier: number): number {
+  return UPGRADES.filter((u) => classOwning(u.id)?.id === classId && (u.tier ?? 1) === tier).reduce((sum, u) => sum + upgradeLevel(profile, u.id), 0);
+}
+
+/** A tier below the first opens once the tier above it holds enough points. */
+export function tierUnlocked(profile: PlayerProfile, def: UpgradeDef): boolean {
+  const owner = classOwning(def.id);
+  const tier = def.tier ?? 1;
+  return !owner || tier <= 1 || tierPoints(profile, owner.id, tier - 1) >= TIER_UNLOCK_POINTS;
 }
 
 /** Share (0-100) of the upgrade levels available to this player that they have bought. */

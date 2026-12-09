@@ -1,9 +1,11 @@
 import type { LevelProvider } from '../levels/levelProvider';
+import { createAbilityBar } from './abilityBar';
 import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
 import { baseSlots, MATCH_VIEW, type MatchMode } from '../core/multiplayer';
 import { CLOUD_MATCH_SCALE, cloudHit } from '../core/battle';
 import type { PlayerProfile } from '../core/types';
 import { markEnemiesSeen } from '../core/enemies';
+import { addExp } from '../core/experience';
 import { factoryGold, FACTORY_SECONDS, goldForKill, grantArtifact, interestOn, loadoutOf, type ArtifactDef, type DropRoll } from '../core/upgrades';
 import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
@@ -55,7 +57,7 @@ function escapeHtml(text: string): string {
 
 interface MatchHandlers {
   onState(s: MatchSnapshot): void;
-  onFeedback(outcome: string, gold: number): void;
+  onFeedback(outcome: string, gold: number, exp?: number): void;
 }
 
 export function showMultiplayer(deps: MultiplayerDeps): void {
@@ -69,12 +71,15 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   let profile = deps.profile;
   /** Gold earned in the current match; added to the profile when the match ends or the player leaves. */
   let earned = 0;
+  let earnedExp = 0;
   const commitEarnings = (interest: boolean) => {
     const bonus = interest ? interestOn(profile, earned) : 0;
     profile = { ...profile, gold: profile.gold + earned };
     profile = { ...profile, gold: profile.gold + bonus };
     const total = earned + bonus;
+    profile = addExp(profile, earnedExp);
     earned = 0;
+    earnedExp = 0;
     deps.saveProfile(profile);
     return { total, bonus };
   };
@@ -217,7 +222,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       if (!stopMatch) startMatchView();
       matchHandlers?.onState(msg.snapshot);
     } else if (msg.t === 'feedback') {
-      matchHandlers?.onFeedback(msg.outcome, msg.gold);
+      matchHandlers?.onFeedback(msg.outcome, msg.gold, msg.exp);
     } else if (msg.t === 'drops') {
       pendingDrops = msg.rolls;
     } else if (msg.t === 'rating') {
@@ -400,6 +405,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const canvas = root.querySelector('canvas')!;
     const hud = root.querySelector('.mp-hud')!;
     const killCount = root.querySelector<HTMLElement>('.kill-count')!;
+    const updateAbilities = createAbilityBar(root.querySelector<HTMLElement>('.battle')!);
     const toast = root.querySelector<HTMLElement>('.mp-toast')!;
     root.querySelector('.hint')!.textContent = 'Esc to leave';
     let typed = '';
@@ -423,6 +429,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       }
       if (snapshot) {
         const s = snapshot;
+        updateAbilities(s.abilities);
         killCount.hidden = !s.enemyProgress;
         if (s.enemyProgress) killCount.textContent = `${s.enemyProgress.killed}/${s.enemyProgress.total}`;
         const slots = baseSlots(s.players.length);
@@ -445,11 +452,12 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             ...(p.loadout.artifacts ? { artifacts: p.loadout.artifacts } : {}),
             health: p.health,
             maxHealth: p.maxHealth,
+            ...(p.buffs ? { buffs: p.buffs } : {}),
             you: p.id === you,
             ...(p.avatar ? { avatar: p.avatar } : {}),
             ...(s.mode === 'versus' ? { battle: p.id === you ? s.battle : s.rivals.find((r) => r.id === p.id)?.battle } : {}),
-            ...(p.id !== you && p.attack && loadoutOf(profile).missile > 0 ? { tag: { text: p.attack.prompt, kind: 'attack' as const } } : {}),
-            ...(p.id !== you && p.heal ? { tag: { text: p.heal.prompt, kind: 'heal' as const } } : {}),
+            ...(p.id !== you && p.attack && loadoutOf(profile).missile > 0 ? { attack: p.attack.prompt } : {}),
+            ...(p.id !== you && p.spells.length > 0 ? { spells: p.spells.map((sp) => ({ text: sp.prompt, spell: sp.spell })) } : {}),
           })),
         });
       }
@@ -491,7 +499,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     };
 
     matchHandlers = {
-      onFeedback(outcome, gold) {
+      onFeedback(outcome, gold, exp) {
+        if (exp) earnedExp += exp;
         if (gold > 0) earned += goldForKill(profile, gold, settings.goldMultiplier);
         toast.textContent = FEEDBACK[outcome] ?? '';
         clearTimeout(toastTimer);

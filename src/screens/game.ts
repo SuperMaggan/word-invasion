@@ -1,11 +1,14 @@
-import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
+import { createAbilityBar } from '../ui/abilityBar';
+import { abilityStatuses, activatePickup, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
+import { empowerBonus } from '../core/buffs';
 import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
 import { addGold, applyAnswer } from '../core/game';
 import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle } from '../core/battle';
+import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
 import type { PlayerProfile } from '../core/types';
-import { dropArtifact, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, upgradeLevel } from '../core/upgrades';
+import { dropArtifact, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, upgradeLevel } from '../core/upgrades';
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
@@ -77,6 +80,7 @@ export async function startLevel(profile: PlayerProfile, levelId: string, diffic
 export interface RunSummary {
   stats: RunStats;
   killGold: number;
+  killExp?: number;
   factoryGold: number;
   interest: number;
   artifact?: ArtifactDef;
@@ -95,13 +99,13 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   const sessionMastered: string[] = [];
   const run = emptyRun();
   let killGold = 0;
+  let killExp = 0;
   let factoryEarned = 0;
   let droppedArtifact: ArtifactDef | undefined;
   let factoryClock = 0;
   const pickupSpecs: PickupSpec[] = [];
-  const kind = pickupKindFor(profile.playerClass);
-  if (kind) pickupSpecs.push({ owner: ME, kind });
-  const damage = laserDamage(profile);
+  for (const kind of pickupKindsFor(profile.playerClass, false, loadoutOf(profile).healerBuffs)) pickupSpecs.push({ owner: ME, kind, levels: loadoutOf(profile).healerBuffs });
+  const baseDamage = laserDamage(profile);
   const freezeFor = freezeSeconds(profile.playerClass === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0);
   let last = performance.now();
   let frame = 0;
@@ -132,6 +136,8 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     hideAnswerHint.addEventListener('click', clearAnswerHint);
   }
   const killCount = root.querySelector('.kill-count')!;
+  const updateAbilities = createAbilityBar(root.querySelector<HTMLElement>('.battle')!);
+  const abilityKinds = pickupSpecs.map((s) => s.kind);
   // The boss, when there is one, comes on top of the regular quota.
   const totalEnemies = enemyQuota(settings.level, level.words.length) + (settings.boss ? settings.bosses.length : 0);
   const pausedOverlay = root.querySelector<HTMLElement>('#paused')!;
@@ -164,7 +170,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     await repo.save(profile);
     if (won) {
-      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, factoryGold: factoryEarned, interest, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
+      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, interest, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
       return;
     }
     root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
@@ -194,6 +200,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   }
 
   function submit(): void {
+    const damage = baseDamage + empowerBonus(battle.buffs);
     const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
     const shot = profile.playerClass === 'berserker' ? rollCrit(damage, upgradeLevel(profile, 'crit-chance'), upgradeLevel(profile, 'crit-damage')).damage : damage;
     const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), shot, undefined, level!.words, Math.random, splashRadius);
@@ -206,6 +213,8 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
         const gold = goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier);
         profile = addGold(profile, gold);
         killGold += gold;
+        profile = addExp(profile, ENEMY_EXP[enemy.type]);
+        killExp += ENEMY_EXP[enemy.type];
         if (!isSummoned(enemy.type)) {
           sessionMastered.push(enemy.word.id);
           recordKill(run, enemy.word);
@@ -233,7 +242,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     const taken = takePickup(battle, ME, typed);
     if (taken) {
-      battle = activatePickup(taken.state, taken.pickup, freezeFor);
+      battle = activatePickup(taken.state, taken.pickup, freezeFor, { amount: healAmount(upgradeLevel(profile, 'healer-power')), levels: loadoutOf(profile).healerBuffs });
       return;
     }
     if (typed) {
@@ -272,6 +281,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     } else {
       hud.textContent = 'Esc to pause';
     }
+    updateAbilities(abilityStatuses(battle, ME, abilityKinds));
     killCount.textContent = `${settings.boss ? 0 : sessionMastered.length}/${totalEnemies}`;
     renderWorld(canvas, world, {
       battle,
@@ -338,6 +348,7 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
     ['Gold from kills', String(summary.killGold)],
     ['Gold from factory', String(summary.factoryGold)],
     ['Bank interest', String(summary.interest)],
+    ['Experience', `+${summary.killExp ?? 0} · level ${playerLevel(profile)}`],
   ];
   const list = await levels.list();
   const index = list.findIndex((l) => l.id === levelId);
