@@ -6,4 +6,4 @@ COPY src ./src
 COPY server ./server
 ENV PORT=8080
 EXPOSE 8080
-CMD ["npx", "tsx", "server/index.ts"]
+CMD ["node", "node_modules/tsx/dist/cli.mjs", "server/index.ts"]
