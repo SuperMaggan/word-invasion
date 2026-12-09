@@ -118,7 +118,15 @@
   margin: 0;
   gap: 8px;
   padding: 8px;
-  align-items: flex-start;
+  align-items: stretch;
+}
+.upgrade-section .upgrade .info {
+  display: flex;
+  flex-direction: column;
+}
+.upgrade-section .upgrade .icon,
+.upgrade-section .upgrade .class-icon {
+  align-self: flex-start;
 }
 .upgrade .icon {
   width: 44px !important;
@@ -134,8 +142,12 @@
 }
 .upgrade .buyrow {
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 4px;
+  /* Span the whole card, under the icon too, so the button sits in its middle. */
+  margin-left: -52px;
+  width: calc(100% + 52px);
+  margin-top: auto;
 }
 .upgrade .buyrow .pills {
   gap: 3px;

@@ -46,6 +46,8 @@ const FEEDBACK: Record<string, string> = {
   freeze: '⏱ Time frozen!',
   taunt: '🛡 All eyes on you!',
   heal: '✚ Healed!',
+  swing: '🌀 Whirlwind!',
+  chrono: '⏱ Time bent!',
   cloud: '☁ Correct!',
   cloudbad: '☁ Misspelled! -1 health',
   miss: 'Wrong word',

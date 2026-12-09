@@ -124,11 +124,11 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     drawBank(ctx, level);
   } else if (upgradeId === 'missile-deck') {
     drawMissileDeck(ctx, level);
-  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power' || upgradeId === 'mage-power' || upgradeId === 'crit-chance' || upgradeId === 'crit-damage' || upgradeId === 'healer-swiftness' || upgradeId === 'healer-empower' || upgradeId === 'healer-bulk' || upgradeId === 'healer-shield' || upgradeId === 'healer-divine') {
+  } else if (upgradeId === 'healer-power' || upgradeId === 'chrono-power' || upgradeId === 'mage-power' || upgradeId === 'crit-chance' || upgradeId === 'crit-damage' || upgradeId === 'double-swing' || upgradeId.startsWith('chrono-') || upgradeId === 'drain' || upgradeId === 'healer-swiftness' || upgradeId === 'healer-empower' || upgradeId === 'healer-bulk' || upgradeId === 'healer-shield' || upgradeId === 'healer-divine') {
     ctx.font = 'bold 38px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const style = { 'healer-power': ['#3fcf5a', '✚'], 'chrono-power': ['#6cc4ff', '⏱'], 'mage-power': ['#b66cff', '✨'], 'crit-chance': ['#ff6a4a', '🎯'], 'crit-damage': ['#ff6a4a', '💥'], 'healer-swiftness': ['#3fcf5a', '⚡'], 'healer-empower': ['#3fcf5a', '⚔'], 'healer-bulk': ['#3fcf5a', '💪'], 'healer-shield': ['#6cc4ff', '🛡'], 'healer-divine': ['#ffd84a', '👼'] }[upgradeId]!;
+    const style = { 'healer-power': ['#3fcf5a', '✚'], 'chrono-power': ['#6cc4ff', '⏱'], 'mage-power': ['#b66cff', '✨'], 'crit-chance': ['#ff6a4a', '🎯'], 'crit-damage': ['#ff6a4a', '💥'], 'double-swing': ['#ff6a4a', '🌀'], drain: ['#d6304a', '🩸'], 'chrono-slow': ['#6cc4ff', '🐌'], 'chrono-rewind': ['#6cc4ff', '⏪'], 'chrono-bank': ['#6cc4ff', '⌛'], 'chrono-haste': ['#6cc4ff', '💨'], 'chrono-stasis': ['#6cc4ff', '🧊'], 'chrono-warp': ['#6cc4ff', '🌀'], 'healer-swiftness': ['#3fcf5a', '⚡'], 'healer-empower': ['#3fcf5a', '⚔'], 'healer-bulk': ['#3fcf5a', '💪'], 'healer-shield': ['#6cc4ff', '🛡'], 'healer-divine': ['#ffd84a', '👼'] }[upgradeId]!;
     ctx.fillStyle = style[0]!;
     ctx.fillText(style[1]!, 0, 2);
   }

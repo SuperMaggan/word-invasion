@@ -1,5 +1,5 @@
 import { BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
-import { SPELL_COLORS, SPELL_ICONS } from '../core/buffs';
+import { isSpell, SPELL_COLORS, SPELL_ICONS } from '../core/buffs';
 import { type World } from '../core/world';
 import { laserLook } from './defense';
 
@@ -80,14 +80,14 @@ export function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleStat
   for (const p of battle.popups) {
     const t = 1 - p.ttl / POPUP_SECONDS;
     if (p.damage !== undefined) {
-      ctx.font = 'bold 28px system-ui, sans-serif';
+      ctx.font = p.crit ? 'bold 38px system-ui, sans-serif' : 'bold 28px system-ui, sans-serif';
       const text = `-${p.damage}`;
       const x = p.pos.x + 34;
       const dy = p.pos.y - 20 - t * 36;
       ctx.globalAlpha = Math.min(1, p.ttl / (POPUP_SECONDS * 0.5));
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#3a0a0a';
-      ctx.fillStyle = '#ff5a4d';
+      ctx.fillStyle = p.crit ? '#ff1a1a' : '#ffffff';
       ctx.strokeText(text, x, dy);
       ctx.fillText(text, x, dy);
       continue;
@@ -156,6 +156,8 @@ export function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds:
   ctx.restore();
 }
 
+const CLASS_PICKUPS: Record<string, [string, string] | undefined> = { whirlwind: ['🌀', '#c4412c'], rewind: ['⏪', '#2f8fa8'], haste: ['💨', '#d9922b'], stasis: ['🧊', '#5fb4e6'] };
+
 /** A clock flying past or a shield on the field; its word must be typed to use it. */
 export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
   ctx.save();
@@ -183,7 +185,20 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
       ctx.ellipse(s * 34, -6, 14, 7, s * -0.5, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (p.kind !== 'shield') {
+  } else if (p.kind in CLASS_PICKUPS) {
+    ctx.fillStyle = CLASS_PICKUPS[p.kind]![1];
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '30px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(CLASS_PICKUPS[p.kind]![0], 0, 2);
+  } else if (isSpell(p.kind)) {
     ctx.fillStyle = SPELL_COLORS[p.kind];
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
@@ -216,9 +231,9 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const label = p.kind === 'clock' || p.kind === 'shield' ? p.word.prompt : `${SPELL_ICONS[p.kind]} ${p.word.prompt}`;
+  const label = p.kind === 'clock' || p.kind === 'shield' ? p.word.prompt : !isSpell(p.kind) ? `${CLASS_PICKUPS[p.kind]![0]} ${p.word.prompt}` : `${SPELL_ICONS[p.kind]} ${p.word.prompt}`;
   const w = ctx.measureText(label).width + 16;
-  ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : p.kind === 'shield' ? 'rgba(20, 40, 100, 0.9)' : 'rgba(20, 60, 30, 0.92)';
+  ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : p.kind === 'shield' ? 'rgba(20, 40, 100, 0.9)' : p.kind in CLASS_PICKUPS ? 'rgba(40, 40, 70, 0.92)' : 'rgba(20, 60, 30, 0.92)';
   ctx.beginPath();
   ctx.roundRect(-w / 2, -64, w, 26, 6);
   ctx.fill();

@@ -4,6 +4,17 @@ import { type Point } from '../core/world';
 export function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, decorate = true, targetName?: string, aim: Point = { x: 0, y: 0 }, labelScale = 1): void {
   ctx.save();
   ctx.translate(e.pos.x, e.pos.y);
+  if (e.stasis && e.stasis > 0) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150, 220, 255, 0.95)';
+    ctx.fillStyle = 'rgba(150, 220, 255, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   const presence = cloudPresence(e);
   if (presence < 1) {
     // The cloud swirls in and out of existence around each teleport.

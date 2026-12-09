@@ -1,14 +1,14 @@
 import { createAbilityBar } from '../ui/abilityBar';
-import { abilityStatuses, activatePickup, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
+import { abilityStatuses, activatePickup, bankTime, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
 import { empowerBonus } from '../core/buffs';
 import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
 import { addGold, applyAnswer } from '../core/game';
-import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle } from '../core/battle';
+import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing } from '../core/battle';
 import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
 import type { PlayerProfile } from '../core/types';
-import { dropArtifact, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, upgradeLevel } from '../core/upgrades';
+import { dropArtifact, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, swingDamage, upgradeLevel } from '../core/upgrades';
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
@@ -103,8 +103,9 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   let factoryEarned = 0;
   let droppedArtifact: ArtifactDef | undefined;
   let factoryClock = 0;
+  let drainCarry = 0;
   const pickupSpecs: PickupSpec[] = [];
-  for (const kind of pickupKindsFor(profile.playerClass, false, loadoutOf(profile).healerBuffs)) pickupSpecs.push({ owner: ME, kind, levels: loadoutOf(profile).healerBuffs });
+  for (const kind of pickupKindsFor(profile.playerClass, false, loadoutOf(profile).healerBuffs, loadoutOf(profile).doubleSwing, loadoutOf(profile).chrono)) pickupSpecs.push({ owner: ME, kind, levels: loadoutOf(profile).healerBuffs });
   const baseDamage = laserDamage(profile);
   const freezeFor = freezeSeconds(profile.playerClass === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0);
   let last = performance.now();
@@ -202,14 +203,43 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   function submit(): void {
     const damage = baseDamage + empowerBonus(battle.buffs);
     const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
-    const shot = profile.playerClass === 'berserker' ? rollCrit(damage, upgradeLevel(profile, 'crit-chance'), upgradeLevel(profile, 'crit-damage')).damage : damage;
-    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), shot, undefined, level!.words, Math.random, splashRadius);
+    const berserker = profile.playerClass === 'berserker';
+    const roll = rollCrit(damage, berserker ? upgradeLevel(profile, 'crit-chance') : 0, berserker ? upgradeLevel(profile, 'crit-damage') : 0);
+    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), roll.damage, undefined, level!.words, Math.random, splashRadius, roll.crit);
     battle = result.state;
     if (result.hit) {
       if (coachFirstAnswer) clearAnswerHint();
       profile = applyAnswer(profile, level!, result.hit.word, typed);
-      for (const { enemy, killed } of result.hits ?? []) {
+      settleKills(result.hits ?? []);
+      return;
+    }
+    const taken = takePickup(battle, ME, typed);
+    if (taken) {
+      battle = activatePickup(taken.state, taken.pickup, freezeFor, { amount: healAmount(upgradeLevel(profile, 'healer-power')), levels: loadoutOf(profile).healerBuffs }, { levels: loadoutOf(profile).chrono });
+      if (taken.pickup.kind === 'whirlwind') {
+        const swung = swing(battle, 2, swingDamage(damage, upgradeLevel(profile, 'double-swing')), (g) => goldForKill(profile, g, settings.goldMultiplier), undefined, level!.words);
+        battle = swung.state;
+        settleKills(swung.hits);
+      }
+      return;
+    }
+    if (typed) {
+      run.wrongEntries++;
+      battle = fireMiss(battle);
+    }
+  }
+
+  /** Rewards the kills among `hits` (gold, exp, drops, drain) and ends the level when its goal is met. */
+  function settleKills(hits: { enemy: Enemy; killed: boolean }[]): void {
+    {
+      for (const { enemy, killed } of hits) {
         if (!killed) continue;
+        if (profile.playerClass === 'chronomancer') battle = bankTime(battle, 1, upgradeLevel(profile, 'chrono-bank'));
+        if (profile.playerClass === 'berserker') {
+          const drained = drainHeal(drainCarry, enemy.maxLives, upgradeLevel(profile, 'drain'));
+          drainCarry = drained.carry;
+          if (drained.heal > 0) battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + drained.heal) };
+        }
         const gold = goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier);
         profile = addGold(profile, gold);
         killGold += gold;
@@ -228,7 +258,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
         }
       }
       void repo.save(profile);
-      const bossKill = result.hits?.find(({ enemy, killed }) => killed && isBoss(enemy.type));
+      const bossKill = hits.find(({ enemy, killed }) => killed && isBoss(enemy.type));
       if (bossKill) {
         const drop = dropArtifact(profile, Math.random, bossKill.enemy.type === 'raid' ? 'epic' : 'boss');
         if (drop) {
@@ -238,16 +268,6 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
         void repo.save(profile);
         if (allBossesSlain(battle, settings)) void finish('Boss defeated! Level complete!', true);
       } else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
-      return;
-    }
-    const taken = takePickup(battle, ME, typed);
-    if (taken) {
-      battle = activatePickup(taken.state, taken.pickup, freezeFor, { amount: healAmount(upgradeLevel(profile, 'healer-power')), levels: loadoutOf(profile).healerBuffs });
-      return;
-    }
-    if (typed) {
-      run.wrongEntries++;
-      battle = fireMiss(battle);
     }
   }
 

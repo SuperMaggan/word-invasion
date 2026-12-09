@@ -90,5 +90,15 @@ export function absorbDamage(buffs: PlayerBuffs | undefined, damage: number): { 
   return { damage, buffs };
 }
 
+export const HASTE_SECONDS = 8;
+/** Extra laser damage while hasted: 1, plus 1 per two levels. */
+export const hasteBonus = (level: number): number => 1 + Math.floor(Math.max(0, level) / 2);
+
+/** A chronomancer's haste is an empower that lasts HASTE_SECONDS; a stronger or longer empower already running is kept. */
+export function applyHaste(current: PlayerBuffs | undefined, level: number): PlayerBuffs {
+  const next = { ...(current ?? NO_BUFFS) };
+  return { ...next, empower: Math.max(hasteBonus(level), next.empowerTtl > 0 ? next.empower : 0), empowerTtl: Math.max(HASTE_SECONDS, next.empowerTtl) };
+}
+
 export const empowerBonus = (buffs: PlayerBuffs | undefined): number => (buffs && buffs.empowerTtl > 0 ? buffs.empower : 0);
 export const bulkBonus = (buffs: PlayerBuffs | undefined): number => (buffs && buffs.bulkTtl > 0 ? buffs.bulk : 0);

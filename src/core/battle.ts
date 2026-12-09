@@ -79,6 +79,10 @@ export interface Enemy {
   target?: string;
   /** Overrides the type's usual damage, e.g. for a missile fired by another player. */
   damage?: number;
+  /** The hit was a critical strike. */
+  crit?: boolean;
+  /** Seconds this enemy is held in place by a chronomancer's Stasis. */
+  stasis?: number;
   /** Carriers: seconds until the next hatchling. */
   spawnTimer?: number;
   /** Wordcloud boss: the words on its body, one per layout slot. */
@@ -221,7 +225,7 @@ export function clickCloudWord(state: BattleState, enemyId: number, index: numbe
   return { state: { ...state, enemies }, result: word.correct ? 'ok' : 'bad', cleared };
 }
 
-export type PickupKind = 'clock' | 'shield' | Spell;
+export type PickupKind = 'clock' | 'shield' | 'whirlwind' | 'rewind' | 'haste' | 'stasis' | Spell;
 
 /** A word-carrying item only its owner can claim: a clock flying past (chronomancer) or a shield (tank). */
 export interface Pickup {
@@ -253,10 +257,12 @@ export interface GoldPopup {
   label?: string;
   /** A hit's damage, shown beside the enemy instead of gold. */
   damage?: number;
+  /** The hit was a critical strike. */
+  crit?: boolean;
 }
 
 export const POPUP_SECONDS = 1;
-const damagePopup = (pos: Point, damage: number): GoldPopup => ({ pos, amount: 0, damage, ttl: POPUP_SECONDS });
+const damagePopup = (pos: Point, damage: number, crit: boolean): GoldPopup => ({ pos, amount: 0, damage, ...(crit ? { crit } : {}), ttl: POPUP_SECONDS });
 export const EXPLOSION_SECONDS = 0.6;
 export const MISSED_ANSWER_SECONDS = 2.5;
 
@@ -306,6 +312,15 @@ export interface BattleState {
   turretAngle: number;
   /** Seconds left in which every enemy is frozen in place. */
   freeze: number;
+  /** Chronomancer: extra freeze seconds banked by kills (Time bank), used by the next freeze. */
+  timeBank?: number;
+  /** Chronomancer: what happens once the running freeze ends (Slow field and Time warp). */
+  afterFreeze?: { slow: number; warp: number };
+  /** Seconds enemies keep moving at slowFactor of their speed after a freeze. */
+  slowTtl?: number;
+  slowFactor?: number;
+  /** Seconds in which no new enemies spawn. */
+  warpTtl?: number;
   /** Seconds left of a tank's taunt, which halves the damage the tank takes. */
   taunt: number;
   tauntBy?: string;
@@ -320,6 +335,9 @@ export interface BattleState {
   /** Enemies that reached the wall during the last step. */
   landed: Enemy[];
 }
+
+/** How long Slow field keeps enemies slowed once a freeze ends. */
+export const SLOW_SECONDS = 5;
 
 export const BOSS_SHOT_INTERVAL = 6;
 /** The raid boss launches missiles far more often. */
@@ -396,6 +414,19 @@ export function stepBattle(
   let buffs = state.buffs;
   const frozen = state.freeze > 0;
   const freeze = Math.max(0, state.freeze - dt);
+  let { afterFreeze, slowTtl = 0, slowFactor = 1, warpTtl = 0 } = state;
+  if (!frozen) {
+    slowTtl = Math.max(0, slowTtl - dt);
+    warpTtl = Math.max(0, warpTtl - dt);
+  } else if (freeze <= 0 && afterFreeze) {
+    if (afterFreeze.slow > 0) {
+      slowTtl = SLOW_SECONDS;
+      slowFactor = 1 - afterFreeze.slow;
+    }
+    warpTtl = afterFreeze.warp;
+    afterFreeze = undefined;
+  }
+  const noSpawn = frozen || warpTtl > 0;
   const taunt = Math.max(0, state.taunt - dt);
   const enemies: Enemy[] = [];
   const landed: Enemy[] = [];
@@ -405,6 +436,11 @@ export function stepBattle(
   for (const e of state.enemies) {
     if (frozen) {
       enemies.push(e);
+      continue;
+    }
+    if (e.stasis && e.stasis > 0) {
+      const { stasis, ...rest } = e;
+      enemies.push(stasis - dt > 0 ? { ...rest, stasis: stasis - dt } : rest);
       continue;
     }
     const anchor = (e.target && field?.anchors?.[e.target]) || ORIGIN;
@@ -421,7 +457,7 @@ export function stepBattle(
     const dist = Math.hypot(rx, ry);
     // Enemies spawning farther out on a stretched field move faster, so the trip takes the same time.
     const reach = Math.hypot((rx / dist) * stretch.x, (ry / dist) * stretch.y);
-    const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * dt * reach;
+    const travel = ENEMY_SPEED[e.type] * difficulty.speedMultiplier * (slowTtl > 0 ? slowFactor : 1) * dt * reach;
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
       const damage = damageTaken(e.type, wallLevel + bulkBonus(buffs), e.damage);
@@ -447,7 +483,7 @@ export function stepBattle(
   const elapsed = (state.elapsed ?? 0) + dt;
   let bossCount = state.bossCount ?? (state.bossSpawned ? 1 : 0);
   // The spawn clock only runs while there is room, so a freed-up slot never triggers an instant spawn.
-  if (!frozen && enemies.length < difficulty.maxEnemies) spawnTimer -= dt;
+  if (!noSpawn && enemies.length < difficulty.maxEnemies) spawnTimer -= dt;
 
   // The boss only arrives once every regular enemy has been slain.
   const quota = enemyQuota(difficulty.level, level.words.length, difficulty.crowd);
@@ -524,7 +560,7 @@ export function stepBattle(
   // A wordcloud level also sends regular enemies before the boss arrives, although its quota is 0.
   const unbounded = bossAlive || (difficulty.boss && difficulty.bosses[0] === 'wordcloud' && bossCount < difficulty.bosses.length);
   const stillToSpawn = unbounded ? Infinity : quota - killed - enemies.filter((e) => !isBoss(e.type) && !isSummoned(e.type)).length;
-  if (!frozen && spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
+  if (!noSpawn && spawnTimer <= 0 && stillToSpawn > 0 && enemies.length < difficulty.maxEnemies) {
     const taken = new Set(enemies.map((e) => e.word.id));
     const slainCount = (id: string) => masteredWordIds.filter((m) => m === id).length;
     const free = level.words.filter((w) => !taken.has(w.id));
@@ -546,7 +582,7 @@ export function stepBattle(
     }
   }
 
-  return { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, taunt, landed, buffs: tickBuffs(buffs, dt) };
+  return { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, afterFreeze, slowTtl, slowFactor, warpTtl, taunt, landed, buffs: tickBuffs(buffs, dt) };
 }
 
 export interface FireResult {
@@ -568,8 +604,9 @@ export function fire(
   words: Word[] = [],
   rng: () => number = Math.random,
   splashRadius = 0,
+  crit = false,
 ): FireResult {
-  const direct = fireDirect(state, typed, goldFor, damage, origin, words, rng);
+  const direct = fireDirect(state, typed, goldFor, damage, origin, words, rng, crit);
   const hits = direct.hit ? [{ enemy: direct.hit, killed: direct.killed }] : [];
   if (!direct.hit || splashRadius <= 0) return { ...direct, hits };
   const blast: Blast = { pos: direct.hit.pos, radius: splashRadius, ttl: BLAST_SECONDS };
@@ -584,7 +621,7 @@ export function fire(
     if (!nearby.some((e) => e.id === enemy.id)) return enemy;
     const killed = enemy.lives <= damage;
     splashHits.push({ enemy, killed });
-    popups.push(damagePopup(enemy.pos, damage));
+    popups.push(damagePopup(enemy.pos, damage, crit));
     if (killed) {
       popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS });
       return null;
@@ -601,6 +638,59 @@ export function fire(
     hits: [...hits, ...splashHits],
     state: { ...withBlast, enemies, popups: [...direct.state.popups, ...popups] },
   };
+}
+
+/** The berserker's whirlwind: hits up to `count` random enemies that can be hurt for `damage` each. */
+export function swing(state: BattleState, count: number, damage: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  const targets = shuffled(state.enemies.filter((e) => !isShielded(e)), rng).slice(0, count);
+  if (targets.length === 0) return { state, hits: [] };
+  const taken = new Set(state.enemies.map((e) => e.word.id));
+  const popups: BattleState['popups'] = [];
+  const beams: Beam[] = [];
+  const hits: { enemy: Enemy; killed: boolean }[] = [];
+  const enemies = state.enemies.map((enemy) => {
+    if (!targets.some((t) => t.id === enemy.id)) return enemy;
+    const killed = enemy.lives <= damage;
+    hits.push({ enemy, killed });
+    popups.push(damagePopup(enemy.pos, damage, false));
+    beams.push({ target: enemy.pos, ttl: BEAM_SECONDS, ...(origin === ORIGIN ? {} : { from: origin }) });
+    if (killed) {
+      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS });
+      return null;
+    }
+    let word = enemy.word;
+    if (isBoss(enemy.type)) {
+      const free = words.filter((w) => !taken.has(w.id));
+      if (free.length > 0) word = free[Math.floor(rng() * free.length)]!;
+    }
+    return { ...enemy, word, lives: enemy.lives - damage };
+  }).filter((enemy): enemy is Enemy => enemy !== null);
+  return { state: { ...state, enemies, popups: [...state.popups, ...popups], beams: [...state.beams, ...beams] }, hits };
+}
+
+/** Chronomancer Rewind: pushes every enemy distance back towards where it spawned. */
+export function rewind(state: BattleState, distance: number, anchors: Record<string, Point> = {}, spawnRadius = SPAWN_RADIUS): BattleState {
+  const enemies = state.enemies.map((e) => {
+    if (e.type === 'wordcloud' && e.shielded) return e;
+    const anchor = (e.target && anchors[e.target]) || ORIGIN;
+    const rx = e.pos.x - anchor.x;
+    const ry = e.pos.y - anchor.y;
+    const dist = Math.hypot(rx, ry);
+    if (dist <= 0 || dist >= spawnRadius) return e;
+    const k = Math.min(dist + distance, spawnRadius) / dist;
+    return { ...e, pos: { x: anchor.x + rx * k, y: anchor.y + ry * k } };
+  });
+  return { ...state, enemies };
+}
+
+/** Chronomancer Stasis: holds the boss, or else the sturdiest enemy, in place for seconds. */
+export function stasis(state: BattleState, seconds: number, anchors: Record<string, Point> = {}): BattleState {
+  const away = (e: Enemy) => { const a = (e.target && anchors[e.target]) || ORIGIN; return Math.hypot(e.pos.x - a.x, e.pos.y - a.y); };
+  const pool = state.enemies.filter((e) => !isShielded(e));
+  const bosses = pool.filter((e) => isBoss(e.type));
+  const pick = [...(bosses.length > 0 ? bosses : pool)].sort((a, b) => b.lives - a.lives || away(a) - away(b))[0];
+  if (!pick) return state;
+  return { ...state, enemies: state.enemies.map((e) => (e.id === pick.id ? { ...e, stasis: seconds } : e)) };
 }
 
 /** Fires the turret at nothing: the beam flies just past the nearest enemy and a "miss" floats up. */
@@ -620,7 +710,7 @@ export function fireMiss(state: BattleState, rng: () => number = Math.random, or
 
 /** Fires the turret at the enemy closest to the base whose word matches `typed`. */
 /** `goldFor` turns an enemy's base gold into what the player actually earns; `damage` is the laser strength. */
-function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): Omit<FireResult, 'hits'> {
+function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random, crit = false): Omit<FireResult, 'hits'> {
   const away = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
   const matches = state.enemies.filter((e) => !isShielded(e) && isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
   const hit = matches[0];
@@ -628,7 +718,7 @@ function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: numbe
   const killed = hit.lives <= damage;
   const base = {
     ...state,
-    popups: [...state.popups, damagePopup(hit.pos, damage)],
+    popups: [...state.popups, damagePopup(hit.pos, damage, crit)],
     beams: [...state.beams, { target: hit.pos, ttl: BEAM_SECONDS, ...(origin === ORIGIN ? {} : { from: origin }) }],
     turretAngle: Math.atan2(hit.pos.y - origin.y, hit.pos.x - origin.x),
   };

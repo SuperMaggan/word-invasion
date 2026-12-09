@@ -1,11 +1,11 @@
 import { ENEMY_EXP } from './experience';
-import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
+import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, swing, type BattleState, type Enemy } from './battle';
 import { coopSettings, difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
-import { activatePickup, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from './abilities';
-import { absorbDamage, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
+import { activatePickup, bankTime, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from './abilities';
+import { absorbDamage, applyHaste, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import { freezeSeconds, healAmount, mageAreaRadius, rollCrit, type Loadout } from './upgrades';
+import { drainHeal, freezeSeconds, healAmount, mageAreaRadius, rollCrit, swingDamage, type Loadout } from './upgrades';
 import type { Point, World } from './world';
 
 export type MatchMode = 'coop' | 'versus';
@@ -55,6 +55,8 @@ export interface MatchPlayer {
   health: number;
   maxHealth: number;
   buffs?: PlayerBuffs;
+  /** Fraction of a health point Drain has banked so far. */
+  drainCarry?: number;
 }
 
 /** A word shown at the bottom of a base; whoever types it launches a missile at that base. */
@@ -157,7 +159,7 @@ export function forfeit(match: Match, playerId: string): Match {
 function pickupSpecs(players: readonly MatchPlayer[], coop: boolean): PickupSpec[] {
   const specs: PickupSpec[] = [];
   for (const p of players) {
-    if (p.health > 0) for (const kind of pickupKindsFor(p.loadout.playerClass, coop, p.loadout.healerBuffs)) specs.push({ owner: p.id, kind, ...(p.loadout.healerBuffs ? { levels: p.loadout.healerBuffs } : {}) });
+    if (p.health > 0) for (const kind of pickupKindsFor(p.loadout.playerClass, coop, p.loadout.healerBuffs, p.loadout.doubleSwing, p.loadout.chrono)) specs.push({ owner: p.id, kind, ...(p.loadout.healerBuffs ? { levels: p.loadout.healerBuffs } : {}) });
   }
   return specs;
 }
@@ -334,7 +336,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
   return next;
 }
 
-export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'share' | 'cloud' | 'cloudbad';
+export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'swing' | 'chrono' | 'share' | 'cloud' | 'cloudbad';
 
 export interface SubmitResult {
   match: Match;
@@ -368,6 +370,39 @@ export function coopGoldShare(gold: number, players: number): number {
   return (gold * (1 + players / 10)) / players;
 }
 
+/** Books a player's hits: kills count for them, coop kills are slain, a berserker's Drain heals them, and a coop boss kill can win the match. */
+function settleHits(match: Match, playerId: string, state: BattleState, hits: { enemy: Enemy; killed: boolean }[]): { match: Match; gold: number; exp: number } {
+  const key = battleKey(match, playerId);
+  let next: Match = { ...match, battles: { ...match.battles, [key]: state } };
+  const kills = hits.filter((h) => h.killed);
+  const killed = kills.filter(({ enemy }) => !isSummoned(enemy.type));
+  const gold = killed.reduce((sum, { enemy }) => sum + ENEMY_GOLD[enemy.type], 0);
+  const exp = killed.reduce((sum, { enemy }) => sum + ENEMY_EXP[enemy.type], 0);
+  if (kills.length === 0) return { match: next, gold, exp };
+  next = {
+    ...next,
+    players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + killed.length } : p)),
+    slain: match.mode === 'coop' ? [...match.slain, ...killed.map(({ enemy }) => enemy.word.id)] : match.slain,
+  };
+  const me = player(next, playerId)!;
+  if (me.loadout.playerClass === 'chronomancer') next = { ...next, battles: { ...next.battles, [key]: bankTime(next.battles[key]!, kills.length, me.loadout.chrono?.bank ?? 0) } };
+  const level = me.loadout.playerClass === 'berserker' ? me.loadout.drain ?? 0 : 0;
+  if (level > 0) {
+    let carry = me.drainCarry ?? 0;
+    let healed = 0;
+    for (const { enemy } of kills) {
+      const drained = drainHeal(carry, enemy.maxLives, level);
+      carry = drained.carry;
+      healed += drained.heal;
+    }
+    const players = next.players.map((p) => (p.id === playerId ? { ...p, drainCarry: carry, health: p.health > 0 ? Math.min(p.maxHealth, p.health + healed) : p.health } : p));
+    const battle = next.battles[key]!;
+    const baseHealth = match.mode === 'coop' ? players.reduce((s, p) => s + p.health, 0) : Math.min(me.maxHealth, battle.baseHealth + healed);
+    next = { ...next, players, battles: { ...next.battles, [key]: { ...battle, baseHealth } } };
+  }
+  if (match.mode === 'coop' && killed.some(({ enemy }) => isBoss(enemy.type)) && allBossesSlain(state, match.difficulty)) next = { ...next, over: { winner: TEAM } };
+  return { match: next, gold, exp };
+}
 /**
  * A player submits a typed answer. It is tried in turn against the enemies attacking their own base,
  * their class pickup (clock or shield), the heal words under hurt teammates (healers, co-op), and
@@ -382,27 +417,27 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
   const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
   const splashRadius = me.loadout.playerClass === 'mage' ? mageAreaRadius(me.loadout.classPower) : 0;
   const baseDamage = 1 + me.loadout.laser + empowerBonus(me.buffs ?? match.battles[key]!.buffs);
-  const shot = me.loadout.playerClass === 'berserker' ? rollCrit(baseDamage, me.loadout.classPower, me.loadout.critDamage ?? 0, rand).damage : baseDamage;
-  const result = fire(match.battles[key]!, typed, undefined, shot, origin, match.level.words, rand, splashRadius);
+  const berserker = me.loadout.playerClass === 'berserker';
+  const roll = rollCrit(baseDamage, berserker ? me.loadout.classPower : 0, berserker ? me.loadout.critDamage ?? 0 : 0, rand);
+  const result = fire(match.battles[key]!, typed, undefined, roll.damage, origin, match.level.words, rand, splashRadius, roll.crit);
   if (result.hit) {
-    let next: Match = { ...match, battles: { ...match.battles, [key]: result.state } };
-    const killed = (result.hits ?? []).filter(({ enemy, killed }) => killed && !isSummoned(enemy.type));
-    const gold = killed.reduce((sum, { enemy }) => sum + ENEMY_GOLD[enemy.type], 0);
-    if (killed.length > 0) {
-      next = {
-        ...next,
-        players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + killed.length } : p)),
-        slain: match.mode === 'coop' ? [...match.slain, ...killed.map(({ enemy }) => enemy.word.id)] : match.slain,
-      };
-      if (match.mode === 'coop' && killed.some(({ enemy }) => isBoss(enemy.type)) && allBossesSlain(result.state, match.difficulty)) next = { ...next, over: { winner: TEAM } };
-    }
-    return { match: next, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold, exp: killed.reduce((sum, { enemy }) => sum + ENEMY_EXP[enemy.type], 0) };
+    const settled = settleHits(match, playerId, result.state, result.hits ?? []);
+    return { match: settled.match, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold: settled.gold, exp: settled.exp };
   }
 
   const taken = takePickup(match.battles[key]!, playerId, typed);
   if (taken) {
-    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower), { amount: healAmount(me.loadout.classPower), levels: me.loadout.healerBuffs });
-    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'clock' ? 'freeze' : taken.pickup.kind === 'shield' ? 'taunt' : 'heal', gold: 0 };
+    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower), { amount: healAmount(me.loadout.classPower), levels: me.loadout.healerBuffs }, { levels: me.loadout.chrono, anchors: anchorsOf(match), ...(match.mode === 'coop' ? { spawnRadius: COOP_SPAWN_RADIUS } : {}) });
+    if (taken.pickup.kind === 'haste' && match.mode === 'coop') {
+      const players = match.players.map((p) => (p.id === playerId ? { ...p, buffs: applyHaste(p.buffs, me.loadout.chrono?.haste ?? 0) } : p));
+      return { match: { ...match, players, battles: { ...match.battles, [key]: battle } }, outcome: 'chrono', gold: 0 };
+    }
+    if (taken.pickup.kind === 'whirlwind') {
+      const swung = swing(battle, 2, swingDamage(baseDamage, me.loadout.doubleSwing ?? 0), undefined, origin, match.level.words, rand);
+      const settled = settleHits(match, playerId, swung.state, swung.hits);
+      return { match: settled.match, outcome: 'swing', gold: settled.gold, exp: settled.exp };
+    }
+    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'rewind' || taken.pickup.kind === 'haste' || taken.pickup.kind === 'stasis' ? 'chrono' : taken.pickup.kind === 'clock' ? 'freeze' : taken.pickup.kind === 'shield' ? 'taunt' : 'heal', gold: 0 };
   }
 
   if (match.mode === 'coop') {

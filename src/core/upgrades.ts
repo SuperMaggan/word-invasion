@@ -1,4 +1,5 @@
 import type { ClassId, PlayerProfile } from './types';
+import { PICKUP_DELAYS } from './abilities';
 import { spellCooldown, type HealerBuffLevels, type Spell } from './buffs';
 import { STARTING_HEALTH } from './battle';
 import { CLASS_UNLOCK_LEVEL, playerLevel } from './experience';
@@ -165,8 +166,9 @@ export const CLASSES: ClassDef[] = [
     id: 'chronomancer',
     name: 'Chronomancer',
     icon: '⏱',
-    description: 'A clock sometimes flies past with a word. Type it to freeze all enemies for 5 seconds.',
+    description: 'A clock sometimes flies past with a word. Type it to freeze all enemies. Later tiers slow, rewind, haste and hold enemies in stasis.',
     upgradeId: 'chrono-power',
+    extraUpgradeIds: ['chrono-slow', 'chrono-rewind', 'chrono-bank', 'chrono-haste', 'chrono-stasis', 'chrono-warp'],
   },
   {
     id: 'tank',
@@ -185,9 +187,9 @@ export const CLASSES: ClassDef[] = [
     id: 'berserker',
     name: 'Berserker',
     icon: '🪓',
-    description: 'Your shots sometimes crit for extra damage. Upgrade Crit chance and Crit damage.',
+    description: 'Your shots sometimes crit for extra damage. Later tiers add a Double swing word that hits two enemies, and Drain that heals you on kills.',
     upgradeId: 'crit-chance',
-    extraUpgradeIds: ['crit-damage'],
+    extraUpgradeIds: ['crit-damage', 'double-swing', 'drain'],
   },
 ];
 
@@ -303,13 +305,73 @@ export const UPGRADES: UpgradeDef[] = [
   },  {
     id: 'chrono-power',
     sectionId: 'classes',
+    tier: 1,
     name: 'Time freeze',
-    description: 'Each level freezes time for 1 second longer.',
-    maxLevel: 10,
+    description: 'Freezes time for 5 seconds, plus 1 second per level.',
+    maxLevel: 5,
     baseCost: 100,
     growth: 1.5,
   },
   {
+    id: 'chrono-slow',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Slow field',
+    description: 'Passive: after a freeze ends, enemies move 10% slower per level for 5 seconds.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'chrono-rewind',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Rewind',
+    description: 'A rewind word appears now and then. Type it to push every enemy 50 units back per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'chrono-bank',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Time bank',
+    description: 'Passive: every kill adds 0.2 seconds per level to your next freeze (up to 10 seconds).',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'chrono-haste',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Haste',
+    description: 'A haste word appears now and then. Type it for extra laser damage for 8 seconds: +1, and +1 more every two levels.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'chrono-stasis',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Stasis',
+    description: 'A rare stasis word appears. Type it to hold the boss, or else the sturdiest enemy, in place for 4 seconds plus 4 per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'chrono-warp',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Time warp',
+    description: 'Passive: after a freeze ends, no new enemies spawn for 2 seconds per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },  {
     id: 'mage-power',
     sectionId: 'classes',
     name: 'Mage power',
@@ -321,19 +383,40 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'crit-chance',
     sectionId: 'classes',
+    tier: 1,
     name: 'Crit chance',
-    description: 'Each level adds 5% chance for a critical hit.',
-    maxLevel: 10,
+    description: 'Each level adds 6% chance for a critical hit (everyone starts at 3%).',
+    maxLevel: 5,
     baseCost: 100,
     growth: 1.5,
   },
   {
     id: 'crit-damage',
     sectionId: 'classes',
-    tier: 2,
+    tier: 1,
     name: 'Crit damage',
-    description: 'Each level adds 10% to critical hit damage (200% to start).',
-    maxLevel: 10,
+    description: 'Each level adds 20% to critical hit damage (200% to start).',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'double-swing',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Double swing',
+    description: 'A whirlwind word appears now and then. Type it to hit two random enemies for normal damage; each level after the first adds 20% damage.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'drain',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Drain',
+    description: 'Passive: every kill gives you back 5% of the enemy\u2019s health as life, plus 5% per level.',
+    maxLevel: 5,
     baseCost: 100,
     growth: 1.5,
   },
@@ -428,10 +511,41 @@ export function mageAreaRadius(level: number): number {
   return 50 + Math.max(0, level) * 20;
 }
 
-/** Berserker crits: 5% chance per Crit chance level; a crit deals 200% damage plus 10% per Crit damage level (at least 1 extra). */
+/** Every player crits with this chance; Berserker Crit chance levels add 6% each. */
+export const BASE_CRIT_CHANCE = 0.03;
+
+/** Crits: 3% base chance plus 6% per Berserker Crit chance level; a crit deals 200% damage plus 20% per Crit damage level (at least 1 extra). */
 export function rollCrit(damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random): { damage: number; crit: boolean } {
-  if (chanceLevel <= 0 || rng() >= chanceLevel * 0.05) return { damage, crit: false };
-  return { damage: Math.max(damage + 1, Math.round(damage * (2 + 0.1 * damageLevel))), crit: true };
+  if (rng() >= BASE_CRIT_CHANCE + Math.max(0, chanceLevel) * 0.06) return { damage, crit: false };
+  return { damage: Math.max(damage + 1, Math.round(damage * (2 + 0.2 * damageLevel))), crit: true };
+}
+
+/** Levels (0-5) of the Chronomancer's tier 2-4 upgrades. */
+export interface ChronoLevels {
+  slow: number;
+  rewind: number;
+  bank: number;
+  haste: number;
+  stasis: number;
+  warp: number;
+}
+
+export const rewindDistance = (level: number): number => 50 * level;
+export const stasisSeconds = (level: number): number => 4 + 4 * level;
+export const slowAmount = (level: number): number => 0.1 * level;
+export const warpSeconds = (level: number): number => 2 * level;
+export const MAX_TIME_BANK = 10;
+
+/** Damage of the whirlwind: normal damage at level 1, 20% more per level after that. */
+export function swingDamage(damage: number, level: number): number {
+  return Math.max(1, Math.round(damage * (1 + 0.2 * Math.max(0, level - 1))));
+}
+
+/** Drain heals 5% of a killed enemy's health per level; the fraction is carried over until it adds up to a whole point. */
+export function drainHeal(carry: number, enemyHealth: number, level: number): { heal: number; carry: number } {
+  const total = carry + enemyHealth * 0.05 * Math.max(0, level);
+  const heal = Math.floor(total + 1e-9);
+  return { heal, carry: Math.max(0, total - heal) };
 }
 
 /** The loadout the server needs for a multiplayer match. */
@@ -449,6 +563,11 @@ export interface Loadout {
   classPower: number;
   /** Berserker only: level of Crit damage (classPower is Crit chance). */
   critDamage?: number;
+  /** Berserker only: levels of Double swing and Drain. */
+  doubleSwing?: number;
+  drain?: number;
+  /** Chronomancer only: levels of the tier 2-4 upgrades (classPower is Time freeze). */
+  chrono?: ChronoLevels;
   /** Healer only: levels of Empower, Bulk up, Shield and Divine protection. */
   healerBuffs?: HealerBuffLevels;
 }
@@ -461,9 +580,15 @@ export function equippedArtifacts(profile: PlayerProfile): string[] {
 const SPELL_OF_UPGRADE: Record<string, Spell> = { 'healer-power': 'heal', 'healer-empower': 'empower', 'healer-bulk': 'bulk', 'healer-shield': 'barrier', 'healer-divine': 'divine' };
 
 /** Seconds before the spell an upgrade belongs to can be cast again, if it is a spell. */
-export function upgradeCooldown(profile: PlayerProfile, upgradeId: string): number | null {
+export function upgradeCooldown(profile: PlayerProfile, upgradeId: string): number | string | null {
+  const delay = PICKUP_DELAYS[({ 'double-swing': 'whirlwind', 'chrono-rewind': 'rewind', 'chrono-haste': 'haste', 'chrono-stasis': 'stasis' } as Record<string, string>)[upgradeId] ?? ''];
+  if (delay) return `${delay[0]}–${delay[1]}`;
   const spell = SPELL_OF_UPGRADE[upgradeId];
   return spell ? spellCooldown(spell, loadoutOf(profile).healerBuffs ?? { empower: 0, bulk: 0, shield: 0, divine: 0, swiftness: upgradeLevel(profile, 'healer-swiftness') }) : null;
+}
+
+export function chronoLevelsOf(profile: PlayerProfile): ChronoLevels {
+  return { slow: upgradeLevel(profile, 'chrono-slow'), rewind: upgradeLevel(profile, 'chrono-rewind'), bank: upgradeLevel(profile, 'chrono-bank'), haste: upgradeLevel(profile, 'chrono-haste'), stasis: upgradeLevel(profile, 'chrono-stasis'), warp: upgradeLevel(profile, 'chrono-warp') };
 }
 
 export function loadoutOf(profile: PlayerProfile): Loadout {
@@ -486,7 +611,8 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
             : cls === 'berserker'
               ? upgradeLevel(profile, 'crit-chance')
               : 0,
-    ...(cls === 'berserker' ? { critDamage: upgradeLevel(profile, 'crit-damage') } : {}),
+    ...(cls === 'berserker' ? { critDamage: upgradeLevel(profile, 'crit-damage'), doubleSwing: upgradeLevel(profile, 'double-swing'), drain: upgradeLevel(profile, 'drain') } : {}),
+    ...(cls === 'chronomancer' ? { chrono: chronoLevelsOf(profile) } : {}),
     ...(cls === 'healer' ? { healerBuffs: { empower: upgradeLevel(profile, 'healer-empower'), bulk: upgradeLevel(profile, 'healer-bulk'), shield: upgradeLevel(profile, 'healer-shield'), divine: upgradeLevel(profile, 'healer-divine'), swiftness: upgradeLevel(profile, 'healer-swiftness') } } : {}),
   };
 }

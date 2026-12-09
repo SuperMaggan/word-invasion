@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
 import { playerLevel } from './experience';
-import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
+import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -131,7 +131,7 @@ describe('upgrades', () => {
     expect(playerLevel(p)).toBe(3);
     expect(classPointsAvailable(p)).toBe(2);
     const chance = UPGRADES.find((u) => u.id === 'crit-chance')!;
-    const damage = UPGRADES.find((u) => u.id === 'crit-damage')!;
+    const damage = UPGRADES.find((u) => u.id === 'double-swing')!;
     const one = buyUpgrade(p, chance)!;
     expect(one.gold).toBe(p.gold);
     expect(classPointsAvailable(one)).toBe(1);
@@ -145,10 +145,17 @@ describe('upgrades', () => {
   });
 
   it('Berserker crits scale with Crit chance and Crit damage', () => {
-    expect(rollCrit(1, 0, 5, () => 0)).toEqual({ damage: 1, crit: false });
-    expect(rollCrit(1, 2, 0, () => 0.09)).toEqual({ damage: 2, crit: true });
-    expect(rollCrit(1, 2, 0, () => 0.1)).toEqual({ damage: 1, crit: false });
-    expect(rollCrit(4, 10, 10, () => 0).damage).toBe(12);
+    expect(rollCrit(1, 0, 5, () => 0.5)).toEqual({ damage: 1, crit: false });
+    expect(rollCrit(1, 0, 0, () => 0.029).crit).toBe(true);
+    expect(rollCrit(1, 0, 0, () => 0.03).crit).toBe(false);
+    expect(rollCrit(1, 2, 0, () => 0.12)).toEqual({ damage: 2, crit: true });
+    expect(rollCrit(1, 2, 0, () => 0.15)).toEqual({ damage: 1, crit: false });
+    expect(rollCrit(4, 5, 5, () => 0).damage).toBe(12);
+    expect(swingDamage(10, 1)).toBe(10);
+    expect(swingDamage(10, 3)).toBe(14);
+    expect(drainHeal(0, 4, 1)).toEqual({ heal: 0, carry: 0.2 });
+    expect(drainHeal(0.9, 4, 1).heal).toBe(1);
+    expect(drainHeal(0, 100, 2)).toEqual({ heal: 10, carry: 0 });
     const p = chooseClass({ ...createProfile('p', 'P'), exp: 100000, gold: 500 }, 'berserker')!;
     const lo = loadoutOf({ ...p, upgrades: { 'crit-chance': 3, 'crit-damage': 4 } });
     expect(lo).toMatchObject({ playerClass: 'berserker', classPower: 3, critDamage: 4 });

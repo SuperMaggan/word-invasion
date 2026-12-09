@@ -2,7 +2,7 @@ import type { AbilityStatus } from '../core/abilities';
 import { SPELL_COLORS, SPELL_ICONS, isSpell } from '../core/buffs';
 import type { PickupKind } from '../core/battle';
 
-const ICONS: Record<string, [string, string]> = { clock: ['⏱', '#2f6fa8'], shield: ['🛡', '#3b79d8'] };
+const ICONS: Record<string, [string, string]> = { clock: ['⏱', '#2f6fa8'], shield: ['🛡', '#3b79d8'], whirlwind: ['🌀', '#c4412c'], rewind: ['⏪', '#2f8fa8'], haste: ['💨', '#d9922b'], stasis: ['🧊', '#5fb4e6'] };
 
 function look(kind: PickupKind): [string, string] {
   return isSpell(kind) ? [SPELL_ICONS[kind], SPELL_COLORS[kind]] : ICONS[kind]!;

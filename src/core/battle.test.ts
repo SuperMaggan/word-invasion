@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { type BattleState, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, STARTING_HEALTH, stepBattle } from './battle';
+import { type BattleState, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -158,6 +158,26 @@ describe('battle', () => {
     const after = stepBattle(frozen, 2, level, [], world, () => 0);
     expect(after.enemies.map((e) => e.pos)).toEqual(frozen.enemies.map((e) => e.pos));
     expect(after.freeze).toBeCloseTo(3);
+  });
+
+  it('chronomancer tools: rewind, stasis, slow field and time warp', () => {
+    const crawler = { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 300, y: 0 }, lives: 3, maxLives: 3 };
+    const boss = { id: 2, type: 'boss' as const, word: level.words[1]!, pos: { x: 0, y: 200 }, lives: 5, maxLives: 5 };
+    const base = { ...createBattle(), enemies: [crawler, boss], bossSpawned: true, spawnTimer: 0 };
+    expect(rewind(base, 100).enemies[0]!.pos.x).toBeCloseTo(400);
+    expect(rewind(base, 1000).enemies[0]!.pos.x).toBeCloseTo(470);
+    expect(stasis(base, 8).enemies.map((e) => e.stasis)).toEqual([undefined, 8]);
+    const held = stepBattle(stasis(base, 8), 1, level, ['a'], world, () => 0);
+    expect(held.enemies.find((e) => e.id === 2)!.pos).toEqual(boss.pos);
+    expect(held.enemies.find((e) => e.id === 2)!.stasis).toBeCloseTo(7);
+    const ending = { ...base, freeze: 0.1, afterFreeze: { slow: 0.5, warp: 3 } };
+    const after = stepBattle(ending, 0.2, level, ['a'], world, () => 0);
+    expect(after).toMatchObject({ slowFactor: 0.5, slowTtl: 5, warpTtl: 3, afterFreeze: undefined });
+    const warped = stepBattle({ ...base, warpTtl: 3 }, 0.1, level, [], world, () => 0);
+    expect(warped.enemies).toHaveLength(2);
+    const slowed = stepBattle({ ...base, enemies: [crawler], slowTtl: 5, slowFactor: 0.5 }, 1, level, ['a'], world, () => 0);
+    const normal = stepBattle({ ...base, enemies: [crawler] }, 1, level, ['a'], world, () => 0);
+    expect(300 - slowed.enemies[0]!.pos.x).toBeCloseTo((300 - normal.enemies[0]!.pos.x) / 2);
   });
 
   it('bosses fire projectiles carrying a word', () => {
