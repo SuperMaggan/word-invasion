@@ -22,8 +22,19 @@ export interface DifficultySettings {
 
 export type BossType = 'boss' | 'overlord' | 'raid' | 'wordcloud';
 
-/** Difficulty 20 is the finale: one of each boss. */
-const FINALE_BOSSES: BossType[] = ['wordcloud', 'boss', 'overlord', 'raid'];
+/** Every boss encounter, by difficulty, in arrival order. The single source for which levels have bosses, which kinds, and (at 10 and 20) the raids. */
+export const BOSS_SCHEDULE: Readonly<Record<number, readonly BossType[]>> = {
+  4: ['boss'],
+  8: ['boss'],
+  9: ['overlord'],
+  10: ['raid'],
+  12: ['wordcloud'],
+  13: ['boss'],
+  15: ['overlord'],
+  17: ['overlord'],
+  18: ['wordcloud'],
+  20: ['wordcloud', 'boss', 'overlord', 'raid'],
+};
 
 /** Hits needed to destroy a boss of `type` on difficulty `d`. */
 export function bossLivesFor(d: number, type: BossType): number {
@@ -31,7 +42,7 @@ export function bossLivesFor(d: number, type: BossType): number {
 }
 
 /** Difficulties guarded by a boss; 10 and 20 are raids. */
-export const BOSS_DIFFICULTIES = [4, 8, 9, 10, 12, 13, 15, 17, 18, 20];
+export const BOSS_DIFFICULTIES = Object.keys(BOSS_SCHEDULE).map(Number);
 /** Hits a raid boss takes at difficulty 10: far more than one player can deal before it flattens the base. The difficulty 20 raid has double. */
 export const RAID_BOSS_LIVES = 250;
 
@@ -40,8 +51,7 @@ export function difficultySettings(level: number): DifficultySettings {
   const d = Math.max(1, Math.min(MAX_DIFFICULTY, Math.round(level)));
   const late = Math.max(0, d - 10);
   const early = d - late;
-  const raid = d === 10 || d === 20;
-  const bosses: BossType[] = d === 20 ? FINALE_BOSSES : [raid ? 'raid' : d === 9 || d === 15 || d === 17 ? 'overlord' : d === 12 || d === 18 ? 'wordcloud' : 'boss'];
+  const bosses: BossType[] = [...(BOSS_SCHEDULE[d] ?? ['boss'])];
   return {
     level: d,
     speedMultiplier: 1 + 0.2 * (early - 1) + 0.1 * late,

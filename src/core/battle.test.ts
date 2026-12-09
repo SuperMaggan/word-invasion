@@ -83,6 +83,9 @@ describe('battle', () => {
     expect(s.enemies).toHaveLength(0);
     expect(difficultySettings(3).boss).toBe(false);
     expect([4, 8, 9, 10].every((d) => difficultySettings(d).boss)).toBe(true);
+    expect(difficultySettings(20).bosses).toEqual(['wordcloud', 'boss', 'overlord', 'raid']);
+    expect(difficultySettings(12).bossType).toBe('wordcloud');
+    expect(difficultySettings(17).bossType).toBe('overlord');
     expect(difficultySettings(5).boss).toBe(false);
     // difficulty 9 has the overlord, 10 the raid boss
     const o = stepBattle(createBattle(), 0.1, level, [], world, () => 0, 0, difficultySettings(9));
