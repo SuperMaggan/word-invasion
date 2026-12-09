@@ -118,7 +118,7 @@ export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
         : [],
     enemyProgress:
       match.mode === 'coop'
-        ? { killed: match.difficulty.boss ? 0 : match.slain.length, total: enemyQuota(match.difficulty.level, match.level.words.length) + (match.difficulty.boss ? match.difficulty.bosses.length : 0) }
+        ? { killed: match.difficulty.boss ? 0 : match.slain.length, total: enemyQuota(match.difficulty.level, match.level.words.length, match.difficulty.crowd) + (match.difficulty.boss ? match.difficulty.bosses.length : 0) }
         : null,
     over: match.over,
     abilities: viewer ? abilitiesOf(match, viewer) : [],

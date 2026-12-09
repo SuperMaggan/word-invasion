@@ -450,7 +450,7 @@ export function stepBattle(
   if (!frozen && enemies.length < difficulty.maxEnemies) spawnTimer -= dt;
 
   // The boss only arrives once every regular enemy has been slain.
-  const quota = enemyQuota(difficulty.level, level.words.length);
+  const quota = enemyQuota(difficulty.level, level.words.length, difficulty.crowd);
   const killed = masteredWordIds.length;
   const allSlain = level.words.length > 0 && killed >= quota;
   // The wordcloud boss joins the regular enemies a few seconds in; other first bosses wait until every regular enemy is slain.

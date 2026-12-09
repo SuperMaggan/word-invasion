@@ -112,8 +112,10 @@ describe('co-op', () => {
 
   it('is won once the team has slain the quota', () => {
     let m = createMatch('coop', level, 1, players, () => 0.5);
-    m = { ...m, slain: level.words.map((w) => w.id) };
+    const quota = Math.round(level.words.length * 1.2 ** (players.length - 1));
+    m = { ...m, slain: Array.from({ length: quota }, (_, i) => level.words[i % level.words.length]!.id) };
     expect(stepMatch(m, 0.1, world).over).toEqual({ winner: TEAM });
+    expect(m.difficulty.crowd).toBeCloseTo(1.2 ** (players.length - 1));
   });
 });
 

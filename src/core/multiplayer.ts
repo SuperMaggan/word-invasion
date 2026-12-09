@@ -1,6 +1,6 @@
 import { ENEMY_EXP } from './experience';
 import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, type BattleState, type Enemy } from './battle';
-import { difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
+import { coopSettings, difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
 import { activatePickup, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from './abilities';
 import { absorbDamage, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
@@ -98,7 +98,7 @@ export interface PlayerInit {
 export function createMatch(mode: MatchMode, level: Level, difficultyLevel: number, players: PlayerInit[], rand: () => number = Math.random): Match {
   const base = difficultySettings(difficultyLevel);
   // Versus is endless: no boss, and the first base to fall decides it.
-  const difficulty = mode === 'versus' ? { ...base, boss: false } : base;
+  const difficulty = mode === 'versus' ? { ...base, boss: false } : coopSettings(base, players.length);
   const matchPlayers: MatchPlayer[] = players.map((p) => {
     const loadout = p.loadout ?? NO_LOADOUT;
     const maxHealth = MATCH_LIVES + loadout.lives;
@@ -284,7 +284,7 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     const { battle, players } = stepCoop(match, before, stepped, dt, rand, world.base.wallRadius);
     let next: Match = { ...match, players: players.map(({ buffs, ...p }) => { const ticked = tickBuffs(buffs, dt); return ticked ? { ...p, buffs: ticked } : p; }), battles: { [TEAM]: battle } };
     next = { ...next, ...stepHeals(next, battle, players, dt, rand) };
-    const quota = enemyQuota(match.difficulty.level, match.level.words.length);
+    const quota = enemyQuota(match.difficulty.level, match.level.words.length, match.difficulty.crowd);
     if (isDefeated(battle)) next = { ...next, over: { winner: null } };
     else if (!match.difficulty.boss && match.slain.length >= quota) next = { ...next, over: { winner: TEAM } };
     return next;

@@ -18,6 +18,17 @@ export interface DifficultySettings {
   bossLives: number;
   /** Every boss, in the order they arrive; each comes once the previous is slain. */
   bosses: BossType[];
+  /** Co-op: how many times more enemies a team faces than one player (already applied to the spawn rate and the enemy cap). */
+  crowd?: number;
+}
+
+/** Every extra co-op player brings this many times more enemies, spawning that much faster. */
+export const COOP_CROWD_PER_PLAYER = 1.2;
+
+/** The settings for a co-op team: more enemies, spawning faster, for every player beyond the first. */
+export function coopSettings(base: DifficultySettings, players: number): DifficultySettings {
+  const crowd = COOP_CROWD_PER_PLAYER ** Math.max(0, players - 1);
+  return { ...base, crowd, spawnInterval: base.spawnInterval / crowd, maxEnemies: Math.ceil(base.maxEnemies * crowd) };
 }
 
 export type BossType = 'boss' | 'overlord' | 'raid' | 'wordcloud';
@@ -71,12 +82,12 @@ export const bossTestMode = (): boolean => import.meta.env.DEV && typeof locatio
 /**
  * Enemies that must be slain to clear a level. Higher difficulties send more of them, so the
  * level's words come back repeatedly: 1x the word count at difficulty 1, +50% per step up to 10, then +25%.
- * Boss levels have none: the boss is the whole level.
+ * `crowd` scales it for co-op teams. Boss levels have none: the boss is the whole level.
  */
-export function enemyQuota(difficulty: number, wordCount: number): number {
+export function enemyQuota(difficulty: number, wordCount: number, crowd = 1): number {
   const d = Math.max(1, Math.min(MAX_DIFFICULTY, Math.round(difficulty)));
   if (BOSS_DIFFICULTIES.includes(d)) return 0;
-  return Math.round(wordCount * (1 + 0.5 * (Math.min(d, 10) - 1) + 0.25 * Math.max(0, d - 10)));
+  return Math.round(wordCount * (1 + 0.5 * (Math.min(d, 10) - 1) + 0.25 * Math.max(0, d - 10)) * crowd);
 }
 
 /** Highest difficulty the player may start: one above the highest cleared. */
