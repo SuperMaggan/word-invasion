@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { upgradePercent } from '../src/core/upgrades';
 import type { PlayerProfile } from '../src/core/types';
 
@@ -59,17 +59,17 @@ export class AccountStore {
   }
 
   /** Logs in, or creates the account when the name is free. A known name with another password is `taken`. */
-  login(rawName: unknown, rawPassword: unknown): LoginResult {
+  async login(rawName: unknown, rawPassword: unknown): Promise<LoginResult> {
     const input = this.validate(rawName, rawPassword);
     if ('error' in input) return input;
     const { name, password } = input;
     const existing = this.read(name);
     if (!existing) {
       const salt = randomBytes(16).toString('hex');
-      this.write(name, { name, salt, hash: hashPassword(password, salt), createdAt: new Date().toISOString() });
+      this.write(name, { name, salt, hash: await hashPassword(password, salt), createdAt: new Date().toISOString() });
       return { status: 'created', name, profile: null, bonusGold: 0 };
     }
-    if (!matches(existing, password)) return { status: 'taken' };
+    if (!(await matches(existing, password))) return { status: 'taken' };
     const bonusGold = existing.pendingGold ?? 0;
     if (bonusGold > 0) {
       const { pendingGold: _claimed, ...rest } = existing;
@@ -79,31 +79,31 @@ export class AccountStore {
   }
 
   /** Stores a player's progress when the credentials are right. */
-  saveProfile(rawName: unknown, rawPassword: unknown, profile: unknown): { ok: true } | { error: string; status: number } {
+  async saveProfile(rawName: unknown, rawPassword: unknown, profile: unknown): Promise<{ ok: true } | { error: string; status: number }> {
     const input = this.validate(rawName, rawPassword);
     if ('error' in input) return { error: input.error, status: 400 };
     const existing = this.read(input.name);
-    if (!existing || !matches(existing, input.password)) return { error: 'Wrong username or password.', status: 403 };
+    if (!existing || !(await matches(existing, input.password))) return { error: 'Wrong username or password.', status: 403 };
     const id = (profile as { id?: unknown } | null)?.id;
     if (typeof profile !== 'object' || profile === null || id !== `user:${input.name.toLowerCase()}`) return { error: 'Invalid profile.', status: 400 };
     this.write(input.name, { ...existing, profile, savedAt: new Date().toISOString() });
     return { ok: true };
   }
 
-  isAdmin(rawName: unknown, rawPassword: unknown): boolean {
+  async isAdmin(rawName: unknown, rawPassword: unknown): Promise<boolean> {
     if (typeof rawName !== 'string' || typeof rawPassword !== 'string' || rawName.trim().toLowerCase() !== this.adminName) return false;
     const existing = this.read(rawName.trim());
-    return !!existing && matches(existing, rawPassword);
+    return !!existing && (await matches(existing, rawPassword));
   }
 
   /** Admin tool: gives an existing account a new password. Returns false when there is no such account. */
-  resetPassword(rawName: unknown, rawPassword: unknown): boolean | { error: string } {
+  async resetPassword(rawName: unknown, rawPassword: unknown): Promise<boolean | { error: string }> {
     const input = this.validate(rawName, rawPassword);
     if ('error' in input) return input;
     const existing = this.read(input.name);
     if (!existing) return false;
     const salt = randomBytes(16).toString('hex');
-    this.write(input.name, { ...existing, salt, hash: hashPassword(input.password, salt) });
+    this.write(input.name, { ...existing, salt, hash: await hashPassword(input.password, salt) });
     return true;
   }
 
@@ -117,11 +117,11 @@ export class AccountStore {
   }
 
   /** The account's canonical name when the credentials are right; never creates an account. */
-  verify(rawName: unknown, rawPassword: unknown): string | null {
+  async verify(rawName: unknown, rawPassword: unknown): Promise<string | null> {
     const input = this.validate(rawName, rawPassword);
     if ('error' in input) return null;
     const existing = this.read(input.name);
-    return existing && matches(existing, input.password) ? existing.name : null;
+    return existing && (await matches(existing, input.password)) ? existing.name : null;
   }
 
   /** Applies a finished versus match: the winner beats every loser. Returns each rated account's net rating change and new rating. */
@@ -213,12 +213,12 @@ export class AccountStore {
   }
 }
 
-function hashPassword(password: string, salt: string): string {
-  return scryptSync(password, salt, 32).toString('hex');
+function hashPassword(password: string, salt: string): Promise<string> {
+  return new Promise((resolve, reject) => scrypt(password, salt, 32, (err, key) => (err ? reject(err) : resolve(key.toString('hex')))));
 }
 
-function matches(account: StoredAccount, password: string): boolean {
+async function matches(account: StoredAccount, password: string): Promise<boolean> {
   const expected = Buffer.from(account.hash, 'hex');
-  const actual = Buffer.from(hashPassword(password, account.salt), 'hex');
+  const actual = Buffer.from(await hashPassword(password, account.salt), 'hex');
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }

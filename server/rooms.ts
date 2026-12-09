@@ -55,16 +55,17 @@ export class RoomManager {
   constructor(
     private readonly levels: Level[],
     private readonly rand: () => number = Math.random,
-    private readonly accounts?: { verify(name: string, password: string): string | null; recordVersus(winner: string, losers: string[]): Map<string, { delta: number; rating: number }> },
+    private readonly accounts?: { recordVersus(winner: string, losers: string[]): Map<string, { delta: number; rating: number }> },
   ) {}
 
-  handle(conn: Connection, msg: ClientMessage): void {
+  /** `account` is the canonical name of a join whose password the caller already verified. */
+  handle(conn: Connection, msg: ClientMessage, account?: string): void {
     switch (msg.t) {
       case 'browse':
         this.browsers.add(conn);
         return conn.send({ t: 'rooms', rooms: this.roomList() });
       case 'join':
-        return this.join(conn, msg);
+        return this.join(conn, msg, account);
       case 'leave':
         return this.disconnect(conn);
       case 'config':
@@ -123,7 +124,7 @@ export class RoomManager {
     }
   }
 
-  private join(conn: Connection, msg: Extract<ClientMessage, { t: 'join' }>): void {
+  private join(conn: Connection, msg: Extract<ClientMessage, { t: 'join' }>, account?: string): void {
     const wasBrowsing = this.browsers.has(conn);
     this.disconnect(conn);
     // A refused join leaves the player on the room list.
@@ -144,7 +145,6 @@ export class RoomManager {
     const id = `p${this.nextId++}`;
     const avatar = typeof msg.avatar === 'string' ? [...msg.avatar].slice(0, 4).join('') : '';
     // Only players who prove they own an account are rated, under that account's name.
-    const account = this.accounts && typeof msg.password === 'string' ? this.accounts.verify(msg.name, msg.password) ?? undefined : undefined;
     room.members.push({ id, name: account ?? name, ...(account ? { account } : {}), ...(avatar ? { avatar } : {}), loadout: sanitizeLoadout(msg.loadout), conn });
     if (!room.host) room.host = id;
     this.byConn.set(conn, { room, id });

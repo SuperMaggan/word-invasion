@@ -58,6 +58,17 @@ function loginLimited(address: string): boolean {
   return false;
 }
 
+const saves = new Map<string, number[]>();
+/** Each profile save costs a password check, so cap them at 60 a minute per address. */
+function saveLimited(address: string): boolean {
+  const now = Date.now();
+  const recent = (saves.get(address) ?? []).filter((t) => now - t < 60_000);
+  saves.set(address, recent);
+  if (recent.length >= 60) return true;
+  recent.push(now);
+  return false;
+}
+
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     'Content-Type': 'application/json',
@@ -88,16 +99,16 @@ const http = createServer((req, res) => {
     const path = (req.url ?? '').split('?')[0] ?? '';
     if (req.method === 'OPTIONS') return send(res, 204, null);
     const edit = /^\/api\/worlds\/([\w-]+)$/.exec(path);
-    const adminHeader = (): boolean => {
+    const adminHeader = async (): Promise<boolean> => {
       const name = req.headers['x-admin-name'];
       const password = req.headers['x-admin-password'];
       if (typeof name !== 'string' || typeof password !== 'string') return false;
       if (loginLimited(clientIp(req))) return false;
-      return accounts.isAdmin(decodeURIComponent(name), decodeURIComponent(password));
+      return await accounts.isAdmin(decodeURIComponent(name), decodeURIComponent(password));
     };
     if (edit && req.method === 'DELETE') {
       const id = edit[1]!;
-      const result = store.remove(id, req.headers['x-edit-key'], adminHeader());
+      const result = store.remove(id, req.headers['x-edit-key'], await adminHeader());
       if ('error' in result) return send(res, result.status, { error: result.error });
       for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
       return send(res, 204, null);
@@ -112,7 +123,7 @@ const http = createServer((req, res) => {
         return send(res, 400, { error: 'Invalid world.' });
       }
       const id = edit[1]!;
-      const result = store.update(id, req.headers['x-edit-key'], input, adminHeader());
+      const result = store.update(id, req.headers['x-edit-key'], input, await adminHeader());
       if ('error' in result) return send(res, result.status, { error: result.error });
       for (let i = levels.length - 1; i >= 0; i--) if (levels[i]!.worldId === id) levels.splice(i, 1);
       levels.push(...result.world.levels.map(prepareLevel));
@@ -127,7 +138,7 @@ const http = createServer((req, res) => {
       } catch {
         return send(res, 400, { error: 'Invalid request.' });
       }
-      if (!accounts.isAdmin(input.name, input.password)) return send(res, 403, { error: 'Admins only.' });
+      if (!(await accounts.isAdmin(input.name, input.password))) return send(res, 403, { error: 'Admins only.' });
       const result = accounts.giveGold(input.user, input.amount);
       if (typeof result === 'object') return send(res, 400, result);
       return result ? send(res, 204, null) : send(res, 404, { error: 'No such user.' });
@@ -141,8 +152,8 @@ const http = createServer((req, res) => {
       } catch {
         return send(res, 400, { error: 'Invalid request.' });
       }
-      if (!accounts.isAdmin(input.name, input.password)) return send(res, 403, { error: 'Admins only.' });
-      const result = accounts.resetPassword(input.user, input.newPassword);
+      if (!(await accounts.isAdmin(input.name, input.password))) return send(res, 403, { error: 'Admins only.' });
+      const result = await accounts.resetPassword(input.user, input.newPassword);
       if (typeof result === 'object') return send(res, 400, result);
       return result ? send(res, 204, null) : send(res, 404, { error: 'No such user.' });
     }
@@ -159,13 +170,13 @@ const http = createServer((req, res) => {
       } catch {
         return send(res, 400, { error: 'Invalid request.' });
       }
-      if (!accounts.isAdmin(input.name, input.password)) return send(res, 403, { error: 'Admins only.' });
+      if (!(await accounts.isAdmin(input.name, input.password))) return send(res, 403, { error: 'Admins only.' });
       return send(res, 200, accounts.listUsers());
     }
     if (path === '/api/accounts/login' || path === '/api/accounts/profile') {
       const wanted = path === '/api/accounts/login' ? 'POST' : 'PUT';
       if (req.method !== wanted) return send(res, 405, { error: 'Method not allowed.' });
-      if (path === '/api/accounts/login' && loginLimited(clientIp(req))) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      if (path === '/api/accounts/login' ? loginLimited(clientIp(req)) : saveLimited(clientIp(req))) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
       const body = await readBody(req);
       let input: { name?: unknown; password?: unknown; profile?: unknown } = {};
       try {
@@ -174,10 +185,10 @@ const http = createServer((req, res) => {
         return send(res, 400, { error: 'Invalid request.' });
       }
       if (path === '/api/accounts/login') {
-        const result = accounts.login(input.name, input.password);
+        const result = await accounts.login(input.name, input.password);
         return send(res, 'error' in result ? 400 : 200, result);
       }
-      const saved = accounts.saveProfile(input.name, input.password, input.profile);
+      const saved = await accounts.saveProfile(input.name, input.password, input.profile);
       return 'error' in saved ? send(res, saved.status, { error: saved.error }) : send(res, 204, null);
     }
     if (path !== '/api/worlds') return send(res, 404, { error: 'Not found.' });
@@ -201,14 +212,25 @@ const http = createServer((req, res) => {
 
 const wss = new WebSocketServer({ server: http });
 
-wss.on('connection', (socket: WebSocket) => {
+wss.on('connection', (socket: WebSocket, req: IncomingMessage) => {
   const conn = { send: (message: unknown) => socket.send(JSON.stringify(message)) };
+  const ip = clientIp(req);
+  // Messages are handled one at a time so a slow password check cannot reorder them.
+  let queue: Promise<void> = Promise.resolve();
   socket.on('message', (data) => {
-    try {
-      rooms.handle(conn, JSON.parse(data.toString()) as ClientMessage);
-    } catch {
-      conn.send({ t: 'error', message: 'Bad message.' });
-    }
+    queue = queue.then(async () => {
+      try {
+        const msg = JSON.parse(data.toString()) as ClientMessage;
+        let account: string | undefined;
+        if (msg.t === 'join' && typeof msg.password === 'string') {
+          if (loginLimited(ip)) return conn.send({ t: 'error', message: 'Too many attempts, try again in a minute.' });
+          account = (await accounts.verify(msg.name, msg.password)) ?? undefined;
+        }
+        rooms.handle(conn, msg, account);
+      } catch {
+        conn.send({ t: 'error', message: 'Bad message.' });
+      }
+    });
   });
   socket.on('close', () => rooms.disconnect(conn));
 });
