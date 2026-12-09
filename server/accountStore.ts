@@ -53,6 +53,8 @@ export type LoginResult =
 /** Accounts kept as one JSON file each; passwords are only stored as salted scrypt hashes. */
 export class AccountStore {
   private readonly adminName: string;
+  /** Parsed account list; the files are only re-read after a write. */
+  private usersCache: UserSummary[] | null = null;
 
   constructor(private readonly dir: string, adminName = '') {
     this.adminName = adminName.toLowerCase();
@@ -164,6 +166,7 @@ export class AccountStore {
 
   /** Every registered account with its saved progress; never includes password data. */
   listUsers(): UserSummary[] {
+    if (this.usersCache) return [...this.usersCache];
     const users: UserSummary[] = [];
     for (const file of readdirSync(this.dir).filter((f) => f.endsWith('.json'))) {
       try {
@@ -173,7 +176,8 @@ export class AccountStore {
         // Skip unreadable files.
       }
     }
-    return users.sort((a, b) => a.name.localeCompare(b.name));
+    this.usersCache = users.sort((a, b) => a.name.localeCompare(b.name));
+    return [...this.usersCache];
   }
 
   /** The best players: highest difficulty beaten first, then the share of upgrades bought. */
@@ -215,6 +219,7 @@ export class AccountStore {
     const temp = `${target}.tmp`;
     writeFileSync(temp, JSON.stringify(account));
     renameSync(temp, target);
+    this.usersCache = null;
   }
 }
 
