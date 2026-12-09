@@ -35,6 +35,8 @@ export function introScene(profile: PlayerProfile, time: number, enemies: boolea
   };
 }
 
+const HOW_TO_PLAY_KEY = 'word-invasion:how-to-play:v1';
+
 /** Shows the player's base behind the menu screen currently in `root`, without enemies. */
 export function showBaseBehind(profile: PlayerProfile): void {
   const screen = root.querySelector<HTMLElement>('.screen');
@@ -219,6 +221,37 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
     root.querySelector('#highscores')!.after(admin);
   }
   root.querySelector('#bestiary')!.addEventListener('click', () => showBestiary(profile));
+
+  const hasPlayed = Object.keys(profile.progress).length > 0 || Object.keys(profile.difficultyCleared).length > 0 || !!profile.stats;
+  const tutorialKey = `${HOW_TO_PLAY_KEY}:${profile.id}`;
+  if (!hasPlayed && window.localStorage.getItem(tutorialKey) !== '1') {
+    const firstLevelId = continueId ?? worldLevels[0]?.id;
+    const tutorial = document.createElement('dialog');
+    tutorial.className = 'first-run-tutorial';
+    tutorial.setAttribute('aria-labelledby', 'tutorial-title');
+    tutorial.innerHTML = `<h2 id="tutorial-title">How to play</h2>
+      <p>Read the word above an enemy, type its translation, then press Enter to fire.</p>
+      <p>Stop enemies from reaching your base!</p>
+      <div class="tutorial-actions"><button type="button" class="tutorial-start"${firstLevelId ? '' : ' disabled'}>Start first level</button><button type="button" class="tutorial-skip">Skip</button></div>`;
+    root.append(tutorial);
+    const dismiss = () => {
+      window.localStorage.setItem(tutorialKey, '1');
+      tutorial.close();
+      tutorial.remove();
+    };
+    tutorial.querySelector('.tutorial-skip')!.addEventListener('click', dismiss);
+    tutorial.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      dismiss();
+    });
+    tutorial.querySelector('.tutorial-start')!.addEventListener('click', () => {
+      if (!firstLevelId) return;
+      const difficulty = unlockedDifficulty(profile.difficultyCleared[firstLevelId] ?? 0);
+      dismiss();
+      void runLevel(profile, firstLevelId, difficulty);
+    });
+    tutorial.showModal();
+  }
 }
 
 export async function switchPlayer(name: string | null): Promise<void> {
@@ -292,7 +325,7 @@ export function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
   login.addEventListener('click', () => {
     const form = document.createElement('form');
     form.className = 'login-form';
-    form.innerHTML = '<input class="login-name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"> <input class="login-password" type="password" maxlength="100" placeholder="Password" aria-label="Password" autocomplete="current-password"> <button>OK</button>';
+    form.innerHTML = '<input class="login-name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"> <input class="login-password" type="password" maxlength="100" placeholder="Password" aria-label="Password" autocomplete="current-password"> <button>Login or create</button>';
     const status = document.createElement('p');
     status.className = 'login-status';
     status.setAttribute('role', 'status');

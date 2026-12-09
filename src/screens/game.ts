@@ -106,7 +106,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   let last = performance.now();
   let frame = 0;
 
-  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><div class="kill-count"></div><p id="hud" class="hint"></p><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
+  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><div class="kill-count"></div><p id="hud" class="hint"></p><button id="hide-answer-hint" class="hide-answer-hint" type="button" hidden>Hide tip</button><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
   const worldName = (await levels.listWorlds()).find((w) => w.id === level.worldId)?.name ?? level.worldId;
   root.querySelector('.game-title-level')!.textContent = `${worldName} – ${level.name} –`;
   const titleSkull = root.querySelector<HTMLElement>('.game-title-skull')!;
@@ -114,6 +114,23 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   titleSkull.innerHTML = skullSvg(settings.level);
   const canvas = root.querySelector('canvas')!;
   const hud = root.querySelector('#hud')!;
+  const hideAnswerHint = root.querySelector<HTMLButtonElement>('#hide-answer-hint')!;
+  const firstAnswerKey = `word-invasion:first-answer:v1:${profile.id}`;
+  let coachFirstAnswer = window.localStorage.getItem(firstAnswerKey) !== '1';
+  let idleHintSeconds = 0;
+  const clearAnswerHint = () => {
+    coachFirstAnswer = false;
+    window.localStorage.setItem(firstAnswerKey, '1');
+    hud.classList.remove('first-answer-coach');
+    hideAnswerHint.hidden = true;
+    hud.textContent = 'Esc to pause';
+    root.querySelector<HTMLInputElement>('.touch-input')?.setAttribute('placeholder', 'Type here, then Enter');
+  };
+  if (coachFirstAnswer) {
+    hud.classList.add('first-answer-coach');
+    hideAnswerHint.hidden = false;
+    hideAnswerHint.addEventListener('click', clearAnswerHint);
+  }
   const killCount = root.querySelector('.kill-count')!;
   // The boss, when there is one, comes on top of the regular quota.
   const totalEnemies = enemyQuota(settings.level, level.words.length) + (settings.boss ? settings.bosses.length : 0);
@@ -182,6 +199,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), shot, undefined, level!.words, Math.random, splashRadius);
     battle = result.state;
     if (result.hit) {
+      if (coachFirstAnswer) clearAnswerHint();
       profile = applyAnswer(profile, level!, result.hit.word, typed);
       for (const { enemy, killed } of result.hits ?? []) {
         if (!killed) continue;
@@ -246,7 +264,14 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       profile = addGold(profile, gold);
       factoryEarned += gold;
     }
-    hud.textContent = 'Esc to pause';
+    if (coachFirstAnswer) {
+      idleHintSeconds = typed ? 0 : idleHintSeconds + dt;
+      hud.textContent = idleHintSeconds >= 6
+        ? 'Hint: read the word above an enemy, type its translation below your base, then press Enter.'
+        : 'Read the word above an enemy and type its translation below your base.';
+    } else {
+      hud.textContent = 'Esc to pause';
+    }
     killCount.textContent = `${settings.boss ? 0 : sessionMastered.length}/${totalEnemies}`;
     renderWorld(canvas, world, {
       battle,
@@ -292,6 +317,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     },
     onPause: togglePause,
   });
+  if (coachFirstAnswer) root.querySelector<HTMLInputElement>('.touch-input')?.setAttribute('placeholder', 'Translate the enemy word, then Enter');
   frame = requestAnimationFrame(tick);
 }
 

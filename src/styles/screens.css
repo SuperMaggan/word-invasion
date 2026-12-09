@@ -73,6 +73,41 @@
   color: #2b2116;
   font-size: 0.9rem;
 }
+.battle .hide-answer-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 34px;
+  z-index: 4;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+}
+.first-run-tutorial {
+  width: min(28rem, calc(100vw - 48px));
+  padding: 24px;
+  border: 2px solid var(--frame, #3a2a16);
+  border-radius: 14px;
+  color: #2b2116;
+  background: linear-gradient(var(--screen-inner, #f8e6bf), var(--screen-outer, #e0bd7d));
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+.first-run-tutorial::backdrop {
+  background: rgba(15, 12, 8, 0.72);
+}
+.first-run-tutorial h2 {
+  margin: 0 0 12px;
+}
+.first-run-tutorial p {
+  margin: 10px 0;
+  line-height: 1.5;
+}
+.tutorial-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
 .paused {
   position: absolute;
   inset: 0;
