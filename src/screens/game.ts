@@ -1,0 +1,348 @@
+import { activatePickup, pickupKindFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
+import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
+import { addGold, applyAnswer } from '../core/game';
+import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle } from '../core/battle';
+import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
+import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
+import type { PlayerProfile } from '../core/types';
+import { dropArtifact, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, upgradeLevel } from '../core/upgrades';
+import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
+import { avatarOf } from '../ui/avatars';
+import { skullSvg } from '../ui/skullIcons';
+import { attachTouchInput } from '../ui/touchInput';
+import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTML, useWorldTheme, DIRECTION_KEY, isReversed, getLevel } from '../app/context';
+import { showBaseBehind, showIntro } from './intro';
+import { showUpgrade } from './upgrades';
+import { showWeekSelect } from './weekSelect';
+
+export async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
+  const level = await getLevel(levelId);
+  if (!level) return;
+  await useWorldTheme(level.worldId);
+  root.innerHTML = `<div class="screen"><h1></h1><p></p><button id="direction" title="Switch translation direction"></button><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
+  const direction = root.querySelector<HTMLButtonElement>('#direction')!;
+  if (level.quiz) direction.remove();
+  direction.textContent = '⇄';
+  direction.setAttribute('aria-label', 'Switch translation direction');
+  direction.addEventListener('click', () => {
+    window.localStorage.setItem(DIRECTION_KEY, isReversed() ? '0' : '1');
+    void startLevel(profile, levelId, difficulty);
+  });
+  root.querySelector('h1')!.textContent = level.name;
+  const info = root.querySelector('p')!;
+  info.textContent = `Difficulty ${difficulty} · ${level.words.length} words · ${difficultySettings(difficulty).boss ? 'boss fight' : `${enemyQuota(difficulty, level.words.length)} enemies`}`;
+  const skull = document.createElement('div');
+  skull.className = 'level-skull';
+  skull.title = `Difficulty ${difficulty}`;
+  skull.innerHTML = skullSvg(difficulty);
+  const badges = document.createElement('div');
+  badges.className = 'level-badges';
+  badges.append(skull);
+  for (const type of enemyTypesAt(difficulty)) {
+    const icon = document.createElement('canvas');
+    icon.className = 'level-enemy';
+    icon.title = ENEMY_INFO.find((i) => i.type === type)?.name ?? type;
+    drawEnemyIcon(icon, type);
+    icon.style.width = icon.style.height = '40px';
+    badges.append(icon);
+  }
+  root.querySelector('h1')!.after(badges);
+  const s = difficultySettings(difficulty);
+  const modifiers = document.createElement('div');
+  modifiers.className = 'level-modifiers';
+  for (const [label, value] of [
+    ['Speed', `×${s.speedMultiplier.toFixed(1)}`],
+    ['Spawn every', `${s.spawnInterval.toFixed(1)}s`],
+    ['Max enemies', String(s.maxEnemies)],
+    ['Gold', `×${s.goldMultiplier.toFixed(1)}`],
+    ...(s.boss ? [['Boss lives', s.bosses.map((b) => bossLivesFor(s.level, b)).join(' + ')]] : []),
+  ] as [string, string][]) {
+    const chip = document.createElement('span');
+    chip.className = 'level-modifier';
+    chip.innerHTML = `${label} <b>${value}</b>`;
+    modifiers.append(chip);
+  }
+  badges.after(modifiers);
+  showBaseBehind(profile);
+  const list = root.querySelector('#words')!;
+  for (const w of level.words) {
+    const li = document.createElement('li');
+    li.textContent = `${w.prompt} → ${w.answers.join(' / ')}`;
+    list.append(li);
+  }
+  root.querySelector('#defend')!.addEventListener('click', () => void runLevel(profile, levelId, difficulty));
+  root.querySelector('#back')!.addEventListener('click', () => void showWeekSelect(profile, level.worldId));
+}
+
+export interface RunSummary {
+  stats: RunStats;
+  killGold: number;
+  factoryGold: number;
+  interest: number;
+  artifact?: ArtifactDef;
+}
+
+export async function runLevel(initial: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
+  const level = await getLevel(levelId);
+  if (!level) return;
+  await useWorldTheme(level.worldId);
+
+  const settings = difficultySettings(difficulty);
+  let profile = initial;
+  let battle = createBattle(maxLives(profile));
+  let typed = '';
+  // Words destroyed in this run; kept separate so a completed level can be replayed.
+  const sessionMastered: string[] = [];
+  const run = emptyRun();
+  let killGold = 0;
+  let factoryEarned = 0;
+  let droppedArtifact: ArtifactDef | undefined;
+  let factoryClock = 0;
+  const pickupSpecs: PickupSpec[] = [];
+  const kind = pickupKindFor(profile.playerClass);
+  if (kind) pickupSpecs.push({ owner: ME, kind });
+  const damage = laserDamage(profile);
+  const freezeFor = freezeSeconds(profile.playerClass === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0);
+  let last = performance.now();
+  let frame = 0;
+
+  root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><div class="kill-count"></div><p id="hud" class="hint"></p><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
+  const worldName = (await levels.listWorlds()).find((w) => w.id === level.worldId)?.name ?? level.worldId;
+  root.querySelector('.game-title-level')!.textContent = `${worldName} – ${level.name} –`;
+  const titleSkull = root.querySelector<HTMLElement>('.game-title-skull')!;
+  titleSkull.title = `Difficulty ${settings.level}`;
+  titleSkull.innerHTML = skullSvg(settings.level);
+  const canvas = root.querySelector('canvas')!;
+  const hud = root.querySelector('#hud')!;
+  const killCount = root.querySelector('.kill-count')!;
+  // The boss, when there is one, comes on top of the regular quota.
+  const totalEnemies = enemyQuota(settings.level, level.words.length) + (settings.boss ? settings.bosses.length : 0);
+  const pausedOverlay = root.querySelector<HTMLElement>('#paused')!;
+  let paused = false;
+
+  function togglePause(): void {
+    paused = !paused;
+    pausedOverlay.hidden = !paused;
+    if (paused) {
+      cancelAnimationFrame(frame);
+    } else {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener('keydown', onKey);
+  };
+
+  const finish = async (message: string, won = false) => {
+    stop();
+    profile = commitRun(profile, levelId, level.words, run, won);
+    let interest = 0;
+    if (won) {
+      const cleared = Math.max(profile.difficultyCleared[levelId] ?? 0, settings.level);
+      interest = interestOn(profile, killGold + factoryEarned);
+      profile = { ...profile, gold: profile.gold + interest, difficultyCleared: { ...profile.difficultyCleared, [levelId]: cleared } };
+    }
+    await repo.save(profile);
+    if (won) {
+      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, factoryGold: factoryEarned, interest, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
+      return;
+    }
+    root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
+    root.querySelector('#again')!.addEventListener('click', () => void startLevel(profile, levelId, settings.level));
+    root.querySelector('#back')!.addEventListener('click', () => void showWeekSelect(profile, level.worldId));
+  };
+
+  function onKey(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      togglePause();
+      e.preventDefault();
+      return;
+    }
+    if (paused) return;
+    if (e.key === 'Enter') {
+      submit();
+      typed = '';
+    } else if (e.key === 'Backspace') {
+      typed = typed.slice(0, -1);
+    } else if (e.key.length === 1) {
+      typed += e.key;
+    } else {
+      return;
+    }
+    e.preventDefault();
+  }
+
+  function submit(): void {
+    const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
+    const shot = profile.playerClass === 'berserker' ? rollCrit(damage, upgradeLevel(profile, 'crit-chance'), upgradeLevel(profile, 'crit-damage')).damage : damage;
+    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), shot, undefined, level!.words, Math.random, splashRadius);
+    battle = result.state;
+    if (result.hit) {
+      profile = applyAnswer(profile, level!, result.hit.word, typed);
+      for (const { enemy, killed } of result.hits ?? []) {
+        if (!killed) continue;
+        const gold = goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier);
+        profile = addGold(profile, gold);
+        killGold += gold;
+        if (!isSummoned(enemy.type)) {
+          sessionMastered.push(enemy.word.id);
+          recordKill(run, enemy.word);
+        }
+        if (!isSummoned(enemy.type) && !isBoss(enemy.type) && !droppedArtifact) {
+          const common = dropArtifact(profile, Math.random, 'common');
+          if (common) {
+            profile = common.profile;
+            droppedArtifact = common.artifact;
+          }
+        }
+      }
+      void repo.save(profile);
+      const bossKill = result.hits?.find(({ enemy, killed }) => killed && isBoss(enemy.type));
+      if (bossKill) {
+        const drop = dropArtifact(profile, Math.random, bossKill.enemy.type === 'raid' ? 'epic' : 'boss');
+        if (drop) {
+          profile = drop.profile;
+          droppedArtifact = drop.artifact;
+        }
+        void repo.save(profile);
+        if (allBossesSlain(battle, settings)) void finish('Boss defeated! Level complete!', true);
+      } else if (!settings.boss && sessionMastered.length >= enemyQuota(settings.level, level!.words.length)) void finish('Level complete!', true);
+      return;
+    }
+    const taken = takePickup(battle, ME, typed);
+    if (taken) {
+      battle = activatePickup(taken.state, taken.pickup, freezeFor);
+      return;
+    }
+    if (typed) {
+      run.wrongEntries++;
+      battle = fireMiss(battle);
+    }
+  }
+
+  const tick = (now: number) => {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    run.seconds += dt;
+    const spread = (side: number, other: number) => Math.min(MAX_FIELD_STRETCH, Math.max(1, side / other));
+    battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings, {
+      spawnStretch: { x: spread(canvas.clientWidth, canvas.clientHeight), y: spread(canvas.clientHeight, canvas.clientWidth) },
+    });
+    for (const e of battle.landed) if (!isSummoned(e.type)) recordMiss(run, e.word);
+    battle = stepPickups(battle, dt, level, pickupSpecs);
+    const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
+    if (seen !== profile) {
+      profile = seen;
+      void repo.save(profile);
+    }
+    factoryClock += dt;
+    while (factoryClock >= FACTORY_SECONDS) {
+      factoryClock -= FACTORY_SECONDS;
+      const gold = factoryGold(profile);
+      profile = addGold(profile, gold);
+      factoryEarned += gold;
+    }
+    hud.textContent = 'Esc to pause';
+    killCount.textContent = `${settings.boss ? 0 : sessionMastered.length}/${totalEnemies}`;
+    renderWorld(canvas, world, {
+      battle,
+      typed,
+      gold: profile.gold,
+      houses: upgradeLevel(profile, 'houses'),
+      refinery: upgradeLevel(profile, 'refinery'),
+      wall: upgradeLevel(profile, 'wall'),
+      laser: upgradeLevel(profile, 'laser'),
+      factory: upgradeLevel(profile, 'factory'),
+      artifacts: equippedArtifacts(profile),
+      ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
+      time: now / 1000,
+    });
+    if (isDefeated(battle)) {
+      void finish('The base has fallen!');
+      return;
+    }
+    frame = requestAnimationFrame(tick);
+  };
+
+  root.querySelector('#abandon')!.addEventListener('click', () => {
+    stop();
+    void repo.save(profile);
+    void showWeekSelect(profile, level.worldId);
+  });
+  root.querySelector('#resume')!.addEventListener('click', togglePause);
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (paused) return;
+    const hit = cloudHit(battle, canvasToWorld(canvas, world.size, ev.clientX, ev.clientY));
+    if (!hit) return;
+    const clicked = clickCloudWord(battle, hit.enemyId, hit.index);
+    battle = clicked.state;
+    if (clicked.result === 'bad') battle = { ...battle, baseHealth: battle.baseHealth - 1 };
+  });
+  document.addEventListener('keydown', onKey);
+  attachTouchInput(root.querySelector<HTMLElement>('.battle')!, {
+    onText: (text) => {
+      if (!paused) typed = text;
+    },
+    onSubmit: () => {
+      if (!paused) submit();
+    },
+    onPause: togglePause,
+  });
+  frame = requestAnimationFrame(tick);
+}
+
+export async function showLevelComplete(profile: PlayerProfile, levelId: string, difficulty: number, summary: RunSummary): Promise<void> {
+  const level = await getLevel(levelId);
+  if (!level) return;
+  await useWorldTheme(level.worldId);
+  const { stats } = summary;
+  const minutes = Math.floor(stats.seconds / 60);
+  const seconds = Math.round(stats.seconds % 60);
+  const total = summary.killGold + summary.factoryGold + summary.interest;
+  const rows: [string, string][] = [
+    ['Enemies destroyed', String(stats.kills)],
+    ['Enemies that reached the wall', String(stats.misses)],
+    ['Wrong entries', String(stats.wrongEntries)],
+    ['Accuracy', `${Math.round(accuracy(stats) * 100)}%`],
+    ['Time', `${minutes}:${String(seconds).padStart(2, '0')}`],
+    ['Gold from kills', String(summary.killGold)],
+    ['Gold from factory', String(summary.factoryGold)],
+    ['Bank interest', String(summary.interest)],
+  ];
+  const list = await levels.list();
+  const index = list.findIndex((l) => l.id === levelId);
+  const nextLevel = difficulty >= MAX_DIFFICULTY ? list[index + 1] : undefined;
+  const canContinue = difficulty < MAX_DIFFICULTY || nextLevel !== undefined;
+
+  root.innerHTML = `<div class="screen"><h1>Level complete!</h1><p></p><table class="stats"></table>
+    <p class="gold total"><span class="coin"></span>+${total} gold</p>
+    <p class="artifact-drop" hidden></p>
+    <div><button id="menu">Menu</button> <button id="upgrades">Upgrades</button> <button id="next"${canContinue ? '' : ' disabled'}>Next</button></div></div>`;
+  root.querySelector('p')!.textContent = `${level.name} · difficulty ${difficulty}`;
+  if (summary.artifact) {
+    const drop = root.querySelector<HTMLElement>('.artifact-drop')!;
+    drop.hidden = false;
+    drop.classList.toggle('epic', !!summary.artifact.epic);
+    drop.classList.toggle('common', !!summary.artifact.common);
+    const source = summary.artifact.epic ? 'The raid boss dropped an EPIC' : summary.artifact.common ? 'An enemy dropped a common' : 'The boss dropped an';
+    drop.textContent = `${source} artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
+  }
+  const table = root.querySelector('table')!;
+  for (const [label, value] of rows) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td>';
+    tr.children[0]!.textContent = label;
+    tr.children[1]!.textContent = value;
+    table.append(tr);
+  }
+  root.querySelector('#menu')!.addEventListener('click', () => void showIntro(profile));
+  root.querySelector('#upgrades')!.addEventListener('click', () => showUpgrade(profile, () => void showLevelComplete(profile, levelId, difficulty, summary)));
+  root.querySelector('#next')!.addEventListener('click', () => {
+    if (difficulty < MAX_DIFFICULTY) void startLevel(profile, levelId, difficulty + 1);
+    else if (nextLevel) void startLevel(profile, nextLevel.id, 1);
+  });
+}
