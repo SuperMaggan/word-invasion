@@ -2,7 +2,7 @@ import type { BattleState } from '../core/battle';
 import { battleKey, type Match, type MatchMode, type Outcome } from '../core/multiplayer';
 import { enemyQuota } from '../core/difficulty';
 import type { ClassId, Word } from '../core/types';
-import type { Loadout } from '../core/upgrades';
+import type { DropRoll, Loadout } from '../core/upgrades';
 
 export const MAX_PLAYERS = 4;
 export const DEFAULT_PORT = 8787;
@@ -77,6 +77,8 @@ export type ServerMessage =
   | { t: 'feedback'; outcome: Outcome; gold: number }
   /** Sent to a logged-in player when a versus match changes their rating. */
   | { t: 'rating'; delta: number; rating: number }
+  /** Sent just before a co-op match ends: the artifact drops the server rolled for this player. */
+  | { t: 'drops'; rolls: DropRoll[] }
   | { t: 'closed' }
   | { t: 'error'; message: string };
 

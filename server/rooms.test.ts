@@ -100,6 +100,20 @@ describe('RoomManager', () => {
     expect(JSON.stringify(states)).toContain('hej');
   });
 
+  it('sends each co-op player their server-rolled drops just before the final state', () => {
+    const rooms = new RoomManager([level], () => 0.5);
+    const a = client();
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(client().conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
+    rooms.handle(a.conn, { t: 'start' });
+    for (let i = 0; i < 6000 && !a.received.some((m) => m.t === 'drops'); i++) rooms.tick(0.1);
+    const at = a.received.findIndex((m) => m.t === 'drops');
+    expect(at).toBeGreaterThan(-1);
+    expect(a.received[at]).toEqual({ t: 'drops', rolls: [] });
+    const next = a.received[at + 1];
+    expect(next && next.t === 'state' && next.snapshot.over).not.toBeNull();
+  });
+
   it('scores an answer and reports the outcome', () => {
     const rooms = new RoomManager([level], () => 0.5);
     const a = client();

@@ -1,7 +1,7 @@
 import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, submitClick, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { Level } from '../src/core/types';
-import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, type Loadout } from '../src/core/upgrades';
+import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, rollCoopDropRolls, type Loadout } from '../src/core/upgrades';
 import { createWorld } from '../src/core/world';
 import { MAX_PLAYERS, snapshotFor, type ClientMessage, type RoomInfo, type ServerMessage } from '../src/net/protocol';
 
@@ -114,6 +114,7 @@ export class RoomManager {
     for (const room of this.rooms.values()) {
       if (!room.match) continue;
       room.match = stepMatch(room.match, dt, world, this.rand);
+      if (room.match.over) this.rollDrops(room, room.match);
       this.broadcastState(room);
       if (room.match.over) {
         this.rate(room, room.match.over.winner);
@@ -196,6 +197,17 @@ export class RoomManager {
     const result = submitClick(entry.room.match, entry.id, Number(enemy), Number(index));
     entry.room.match = result.match;
     if (result.outcome !== 'miss') conn.send({ t: 'feedback', outcome: result.outcome, gold: 0 });
+  }
+
+  /** Co-op artifact drops are rolled here, not on the client, and sent before the final state. */
+  private rollDrops(room: Room, match: Match): void {
+    if (room.mode !== 'coop' || !match.over) return;
+    const won = match.over.winner !== null;
+    const bosses = won && match.difficulty.boss ? match.difficulty.bosses : [];
+    for (const m of room.members) {
+      const kills = match.players.find((p) => p.id === m.id)?.kills ?? 0;
+      m.conn.send({ t: 'drops', rolls: rollCoopDropRolls(bosses, kills, this.rand) });
+    }
   }
 
   /** Updates the ratings of a finished versus match between logged-in players. */

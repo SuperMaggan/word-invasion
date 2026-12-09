@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { ARTIFACTS, artifactSource, dropArtifact, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
+import { ARTIFACTS, artifactSource, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -22,6 +22,18 @@ describe('upgrades', () => {
     expect(text((a) => !a.epic && !a.common)).toContain('20% chance');
     expect(text((a) => !!a.epic)).toContain('raid boss');
     expect(text((a) => !!a.common)).toContain('0.1% chance');
+  });
+
+  it('rolls co-op drops once per boss and per kill, and grants the picked missing artifact', () => {
+    const always = () => 0;
+    expect(rollCoopDropRolls(['wordcloud', 'raid'], 2, always).map((r) => r.tier)).toEqual(['boss', 'epic', 'common', 'common']);
+    expect(rollCoopDropRolls(['raid'], 5, () => 0.9)).toEqual([]);
+    const p = createProfile('p', 'P');
+    const first = grantArtifact(p, { tier: 'boss', pick: 0 })!;
+    expect(first.profile.artifacts).toEqual([first.artifact.id]);
+    const last = grantArtifact(p, { tier: 'boss', pick: 0.999 })!;
+    expect(last.artifact.id).not.toBe(first.artifact.id);
+    expect(grantArtifact({ ...p, artifacts: ARTIFACTS.map((a) => a.id) }, { tier: 'epic', pick: 0 })).toBeNull();
   });
 
   it('drops epic artifacts only from the raid boss', () => {

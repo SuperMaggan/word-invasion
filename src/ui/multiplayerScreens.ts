@@ -4,7 +4,7 @@ import { baseSlots, MATCH_VIEW, type MatchMode } from '../core/multiplayer';
 import { CLOUD_MATCH_SCALE, cloudHit } from '../core/battle';
 import type { PlayerProfile } from '../core/types';
 import { markEnemiesSeen } from '../core/enemies';
-import { dropArtifact, factoryGold, FACTORY_SECONDS, goldForKill, interestOn, loadoutOf, type ArtifactDef, type ArtifactTier } from '../core/upgrades';
+import { factoryGold, FACTORY_SECONDS, goldForKill, grantArtifact, interestOn, loadoutOf, type ArtifactDef, type DropRoll } from '../core/upgrades';
 import type { World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
@@ -99,6 +99,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   };
   /** Summary of the last finished match, shown on the room screen until the next one starts. */
   let lastResult = '';
+  let pendingDrops: DropRoll[] = [];
   let rooms: RoomInfo[] = [];
 
   /** Connects with the logged-in player's name and the saved or default server, then opens the room browser. */
@@ -217,6 +218,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       matchHandlers?.onState(msg.snapshot);
     } else if (msg.t === 'feedback') {
       matchHandlers?.onFeedback(msg.outcome, msg.gold);
+    } else if (msg.t === 'drops') {
+      pendingDrops = msg.rolls;
     } else if (msg.t === 'rating') {
       // The lobby update that follows redraws the room with this line in the result.
       const text = msg.delta === 0 ? `PvP rating ${msg.rating} (unrated: too far apart)` : `PvP rating ${msg.rating} (${msg.delta > 0 ? '+' : ''}${msg.delta})`;
@@ -525,7 +528,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     // Co-op: everyone on the winning team clears it; versus: the survivor does.
     const won = s.mode === 'coop' ? s.over!.winner !== null : winner?.id === lobby?.you;
     const { total, bonus } = commitEarnings(won);
-    const drops = s.mode === 'coop' ? rollCoopDrops(s, won) : [];
+    const drops = s.mode === 'coop' ? applyCoopDrops() : [];
     if (drops.length > 0) deps.saveProfile(profile);
     if (won && lobby?.levelId) {
       const cleared = Math.max(profile.difficultyCleared[lobby.levelId] ?? 0, lobby.difficulty);
@@ -551,19 +554,16 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     if (lobby) void showLobby(lobby);
   }
 
-  /** Co-op earns artifacts like solo play: a chance per boss slain on a win, and a tiny one per kill of your own. */
-  function rollCoopDrops(s: MatchSnapshot, won: boolean): ArtifactDef[] {
+  /** Awards the drops the server rolled for this match; the client never rolls its own. */
+  function applyCoopDrops(): ArtifactDef[] {
     const found: ArtifactDef[] = [];
-    const take = (tier: ArtifactTier) => {
-      const drop = dropArtifact(profile, Math.random, tier);
-      if (!drop) return;
+    for (const roll of pendingDrops) {
+      const drop = grantArtifact(profile, roll);
+      if (!drop) continue;
       profile = drop.profile;
       found.push(drop.artifact);
-    };
-    const settings = difficultySettings(lobby?.difficulty ?? 1);
-    if (won && settings.boss) for (const boss of settings.bosses) take(boss === 'raid' ? 'epic' : 'boss');
-    const kills = s.players.find((p) => p.id === lobby?.you)?.kills ?? 0;
-    for (let i = 0; i < kills; i++) take('common');
+    }
+    pendingDrops = [];
     return found;
   }
 

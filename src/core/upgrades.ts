@@ -80,12 +80,29 @@ export function artifactSource(def: ArtifactDef): string {
   return `${chance} chance each time you defeat a boss.`;
 }
 
-/** Maybe awards a random artifact of the tier the player doesn't own yet; it is equipped when a slot is free. */
-export function dropArtifact(profile: PlayerProfile, rng: () => number, tier: ArtifactTier = 'boss'): { profile: PlayerProfile; artifact: ArtifactDef } | null {
+/** A drop decided by the server for a co-op player: the tier that hit and a 0..1 value that picks among the artifacts still missing. */
+export interface DropRoll {
+  tier: ArtifactTier;
+  pick: number;
+}
+
+/** Rolls every drop a co-op player earns: a chance per boss slain on a win, and a tiny one per kill of their own. */
+export function rollCoopDropRolls(bosses: readonly string[], kills: number, rng: () => number): DropRoll[] {
+  const rolls: DropRoll[] = [];
+  const roll = (tier: ArtifactTier): void => {
+    if (rng() < DROP_CHANCE[tier]) rolls.push({ tier, pick: rng() });
+  };
+  for (const boss of bosses) roll(boss === 'raid' ? 'epic' : 'boss');
+  for (let i = 0; i < kills; i++) roll('common');
+  return rolls;
+}
+
+/** Awards the artifact a roll picked among the ones of its tier the player doesn't own; null when they own them all. */
+export function grantArtifact(profile: PlayerProfile, { tier, pick }: DropRoll): { profile: PlayerProfile; artifact: ArtifactDef } | null {
   const owned = profile.artifacts ?? [];
   const missing = ARTIFACTS.filter((a) => tierOf(a) === tier && !owned.includes(a.id));
-  if (missing.length === 0 || rng() >= DROP_CHANCE[tier]) return null;
-  const artifact = missing[Math.floor(rng() * missing.length)]!;
+  const artifact = missing[Math.min(missing.length - 1, Math.floor(pick * missing.length))];
+  if (!artifact) return null;
   const active = profile.activeArtifacts ?? [];
   return {
     artifact,
@@ -95,6 +112,13 @@ export function dropArtifact(profile: PlayerProfile, rng: () => number, tier: Ar
       activeArtifacts: active.length < MAX_ACTIVE_ARTIFACTS ? [...active, artifact.id] : active,
     },
   };
+}
+
+/** Maybe awards a random artifact of the tier the player doesn't own yet; it is equipped when a slot is free. */
+export function dropArtifact(profile: PlayerProfile, rng: () => number, tier: ArtifactTier = 'boss'): { profile: PlayerProfile; artifact: ArtifactDef } | null {
+  const owned = profile.artifacts ?? [];
+  if (!ARTIFACTS.some((a) => tierOf(a) === tier && !owned.includes(a.id)) || rng() >= DROP_CHANCE[tier]) return null;
+  return grantArtifact(profile, { tier, pick: rng() });
 }
 
 /** Equips or unequips an owned artifact; returns null when all slots are taken. */
