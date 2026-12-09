@@ -31,6 +31,12 @@ for (const custom of store.list()) levels.push(...custom.levels.map(prepareLevel
 const rooms = new RoomManager(levels, Math.random, accounts);
 const port = Number(process.env.PORT) || DEFAULT_PORT;
 
+/** Behind Fly's proxy the socket address is the proxy; the real client is in Fly-Client-IP. */
+function clientIp(req: IncomingMessage): string {
+  const forwarded = req.headers['fly-client-ip'];
+  return (typeof forwarded === 'string' && forwarded) || (req.socket.remoteAddress ?? '');
+}
+
 const publishes = new Map<string, number[]>();
 function rateLimited(address: string): boolean {
   const now = Date.now();
@@ -86,7 +92,7 @@ const http = createServer((req, res) => {
       const name = req.headers['x-admin-name'];
       const password = req.headers['x-admin-password'];
       if (typeof name !== 'string' || typeof password !== 'string') return false;
-      if (loginLimited(req.socket.remoteAddress ?? '')) return false;
+      if (loginLimited(clientIp(req))) return false;
       return accounts.isAdmin(decodeURIComponent(name), decodeURIComponent(password));
     };
     if (edit && req.method === 'DELETE') {
@@ -114,7 +120,7 @@ const http = createServer((req, res) => {
     }
     if (path === '/api/admin/gold') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
-      if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      if (loginLimited(clientIp(req))) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
       let input: { name?: unknown; password?: unknown; user?: unknown; amount?: unknown } = {};
       try {
         input = JSON.parse((await readBody(req)) ?? '') as typeof input;
@@ -128,7 +134,7 @@ const http = createServer((req, res) => {
     }
     if (path === '/api/admin/reset') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
-      if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      if (loginLimited(clientIp(req))) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
       let input: { name?: unknown; password?: unknown; user?: unknown; newPassword?: unknown } = {};
       try {
         input = JSON.parse((await readBody(req)) ?? '') as typeof input;
@@ -146,7 +152,7 @@ const http = createServer((req, res) => {
     }
     if (path === '/api/admin/users') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
-      if (loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      if (loginLimited(clientIp(req))) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
       let input: { name?: unknown; password?: unknown } = {};
       try {
         input = JSON.parse((await readBody(req)) ?? '') as typeof input;
@@ -159,7 +165,7 @@ const http = createServer((req, res) => {
     if (path === '/api/accounts/login' || path === '/api/accounts/profile') {
       const wanted = path === '/api/accounts/login' ? 'POST' : 'PUT';
       if (req.method !== wanted) return send(res, 405, { error: 'Method not allowed.' });
-      if (path === '/api/accounts/login' && loginLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
+      if (path === '/api/accounts/login' && loginLimited(clientIp(req))) return send(res, 429, { error: 'Too many attempts, try again in a minute.' });
       const body = await readBody(req);
       let input: { name?: unknown; password?: unknown; profile?: unknown } = {};
       try {
@@ -177,7 +183,7 @@ const http = createServer((req, res) => {
     if (path !== '/api/worlds') return send(res, 404, { error: 'Not found.' });
     if (req.method === 'GET') return send(res, 200, store.list());
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
-    if (rateLimited(req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'Too many worlds published, try again later.' });
+    if (rateLimited(clientIp(req))) return send(res, 429, { error: 'Too many worlds published, try again later.' });
     const body = await readBody(req);
     if (body === null) return send(res, 413, { error: 'The world is too large.' });
     let input: unknown;
