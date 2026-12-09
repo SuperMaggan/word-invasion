@@ -460,6 +460,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             ...(p.buffs ? { buffs: p.buffs } : {}),
             you: p.id === you,
             ...(p.avatar ? { avatar: p.avatar } : {}),
+            ...(p.playerClass ? { classIcon: CLASS_ICONS[p.playerClass]! } : {}),
             ...(s.mode === 'versus' ? { battle: p.id === you ? s.battle : s.rivals.find((r) => r.id === p.id)?.battle } : {}),
             ...(p.id !== you && p.attack && loadoutOf(profile).missile > 0 ? { attack: p.attack.prompt } : {}),
             ...(p.id !== you && p.spells.length > 0 ? { spells: p.spells.map((sp) => ({ text: sp.prompt, spell: sp.spell })) } : {}),

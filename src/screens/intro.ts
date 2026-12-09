@@ -5,7 +5,7 @@ import { characterName, levelProgress, playerExp, playerLevel, withMinLevel } fr
 const DEV_LEVEL = 20;
 import { MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
 import type { PlayerProfile } from '../core/types';
-import { equippedArtifacts, upgradeLevel, upgradePercent } from '../core/upgrades';
+import { CLASSES, equippedArtifacts, upgradeLevel, upgradePercent } from '../core/upgrades';
 import { httpServerUrl } from '../net/client';
 import { forgetCredentials, loginAccount, readCredentials, rememberCredentials } from '../storage/accountSync';
 import { INTRO_SHOT_CYCLE, renderIntro, type IntroScene } from '../ui/worldRenderer';
@@ -221,7 +221,7 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
   });
   root.querySelector('#upgrade')!.addEventListener('click', () => showUpgrade(profile));
   const progress = levelProgress(playerExp(profile));
-  root.querySelector('.character-name')!.textContent = characterName(profile);
+  root.querySelector('.character-name')!.textContent = [CLASSES.find((c) => c.id === profile.playerClass)?.icon, characterName(profile)].filter(Boolean).join(' ');
   root.querySelector('.character-level')!.textContent = `${playerLevel(profile)}`;
   root.querySelector('.exp-text')!.textContent = `${progress.into} / ${progress.needed}`;
   root.querySelector<HTMLElement>('.exp-fill')!.style.width = `${Math.round((progress.into / progress.needed) * 100)}%`;
@@ -287,7 +287,8 @@ export function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
     who.setAttribute('aria-expanded', 'false');
     who.title = 'Choose icon or log out';
     who.innerHTML = `<span class="avatar"></span> `;
-    who.querySelector('.avatar')!.textContent = avatarOf(profile);
+    const classIcon = CLASSES.find((c) => c.id === profile.playerClass)?.icon;
+    who.querySelector('.avatar')!.textContent = classIcon ? ` ` : avatarOf(profile);
     who.append(profile.name);
     const menu = document.createElement('div');
     menu.className = 'account-menu';

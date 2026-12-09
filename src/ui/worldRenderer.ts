@@ -66,6 +66,8 @@ export interface Overlay {
   artifacts?: string[];
   /** The player's chosen icon, flown on a banner in the base. */
   avatar?: string;
+  /** The player's class icon, shown before their name. */
+  classIcon?: string;
   /** Player names by id, used to label whom a co-op enemy is aiming at. */
   names?: Record<string, string>;
 }
@@ -378,6 +380,8 @@ export interface MatchBaseView {
   you: boolean;
   /** The player's chosen icon, flown on a banner in the base. */
   avatar?: string;
+  /** The player's class icon, shown before their name. */
+  classIcon?: string;
   /** Versus: this base's own battle, in coordinates relative to the base. */
   battle?: BattleState;
   /** Versus: the red attack word shown underneath the base. */
@@ -495,9 +499,10 @@ export function renderMatch(canvas: HTMLCanvasElement, world: World, field: Matc
     const nameY = -world.base.wallRadius / ui - 14;
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(20, 20, 20, 0.85)';
-    ctx.strokeText(b.name, 0, nameY);
+    const label = b.classIcon ? ` ` : b.name;
+    ctx.strokeText(label, 0, nameY);
     ctx.fillStyle = b.you ? '#ffe9a0' : '#fff';
-    ctx.fillText(b.name, 0, nameY);
+    ctx.fillText(label, 0, nameY);
     const belowY = world.base.wallRadius / ui + 28;
     if (b.you) {
       drawTyped(ctx, world, field.typed, belowY);
