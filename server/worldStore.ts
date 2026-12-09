@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { buildCustomWorld, sanitizeDraft, worldDraftError, type CustomWorld } from '../src/core/customWorlds';
 
@@ -65,6 +65,9 @@ export class WorldStore {
   }
 
   private save(world: StoredWorld): void {
-    writeFileSync(`${this.dir}/${world.world.id}.json`, JSON.stringify(world, null, 2));
+    const target = `${this.dir}/${world.world.id}.json`;
+    const temp = `${target}.tmp`;
+    writeFileSync(temp, JSON.stringify(world, null, 2));
+    renameSync(temp, target);
   }
 }

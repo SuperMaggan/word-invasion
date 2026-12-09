@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { upgradePercent } from '../src/core/upgrades';
 import type { PlayerProfile } from '../src/core/types';
@@ -209,7 +209,11 @@ export class AccountStore {
   }
 
   private write(name: string, account: StoredAccount): void {
-    writeFileSync(this.file(name), JSON.stringify(account));
+    const target = this.file(name);
+    // Write beside the file and rename, so a crash mid-write never leaves a half-written account.
+    const temp = `${target}.tmp`;
+    writeFileSync(temp, JSON.stringify(account));
+    renameSync(temp, target);
   }
 }
 
