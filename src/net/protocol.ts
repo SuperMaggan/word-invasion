@@ -91,7 +91,7 @@ export type ServerMessage =
 /** The viewer's abilities; a co-op healer's spells count as available while any teammate has the word up, else the soonest cooldown among them. */
 function abilitiesOf(match: Match, viewer: Match['players'][number]): AbilityStatus[] {
   const coop = match.mode === 'coop';
-  const kinds = pickupKindsFor(viewer.loadout.playerClass, coop, viewer.loadout.healerBuffs, viewer.loadout.doubleSwing, viewer.loadout.chrono);
+  const kinds = pickupKindsFor(viewer.loadout.playerClass, coop, viewer.loadout.healerBuffs, viewer.loadout.doubleSwing, viewer.loadout.chrono, viewer.loadout.berserk, viewer.loadout.tank, viewer.loadout.mage);
   if (!(coop && viewer.loadout.playerClass === 'healer')) return abilityStatuses(match.battles[battleKey(match, viewer.id)]!, viewer.id, kinds);
   const others = match.players.filter((p) => p.id !== viewer.id && p.health > 0);
   return spellsFor(viewer.loadout.healerBuffs).map((spell) => {

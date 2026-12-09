@@ -100,5 +100,11 @@ export function applyHaste(current: PlayerBuffs | undefined, level: number): Pla
   return { ...next, empower: Math.max(hasteBonus(level), next.empowerTtl > 0 ? next.empower : 0), empowerTtl: Math.max(HASTE_SECONDS, next.empowerTtl) };
 }
 
+/** A tank's barrier: absorbs charges hits for seconds; a stronger or longer one already running is kept. */
+export function applyGuard(current: PlayerBuffs | undefined, charges: number, seconds: number): PlayerBuffs {
+  const next = { ...(current ?? NO_BUFFS) };
+  return { ...next, shield: Math.max(charges, next.shieldTtl > 0 ? next.shield : 0), shieldTtl: Math.max(seconds, next.shieldTtl) };
+}
+
 export const empowerBonus = (buffs: PlayerBuffs | undefined): number => (buffs && buffs.empowerTtl > 0 ? buffs.empower : 0);
 export const bulkBonus = (buffs: PlayerBuffs | undefined): number => (buffs && buffs.bulkTtl > 0 ? buffs.bulk : 0);

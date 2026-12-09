@@ -70,7 +70,7 @@ export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = U
     box.classList.add('skill-tree');
     box.append(classCard(profile, classTab, onBack));
   }
-  for (const def of UPGRADES.filter((u) => u.sectionId === section.id)) {
+  for (const def of UPGRADES.filter((u) => u.sectionId === section.id).sort((a, b) => (a.tier ?? 1) - (b.tier ?? 1))) {
     // A class upgrade is only offered to the class it belongs to, and can only be bought once that class is chosen.
     const owner = classOwning(def.id);
     if (classTab ? owner?.id !== classTab.id : owner) continue;

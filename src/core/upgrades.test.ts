@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
 import { playerLevel } from './experience';
-import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
+import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf, planShot, rageBonus, executeThreshold, lastStandMultiplier } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
+
+describe('berserker abilities', () => {
+  const levels = { rage: 5, cleave: 0, execute: 1, rampage: 0, lastStand: 2, bloodbath: 0 };
+  it('scales rage, execute and last stand', () => {
+    expect(rageBonus(5, 3)).toBeCloseTo(0.15);
+    expect(rageBonus(5, 20)).toBeCloseTo(0.25);
+    expect(executeThreshold(1)).toBeCloseTo(0.25);
+    expect(executeThreshold(0)).toBe(0);
+    expect(lastStandMultiplier(2, 1)).toBeCloseTo(1.4);
+    expect(lastStandMultiplier(2, 2)).toBe(1);
+  });
+  it('forces crits while rampage charges last, and heals on a last-stand crit', () => {
+    const plan = planShot(levels, { streak: 0, rampage: 2 }, 1, 2, 0, 0, () => 0.99);
+    expect(plan.crit).toBe(true);
+    expect(plan.fury.rampage).toBe(1);
+    expect(plan.heal).toBe(1);
+    expect(planShot(levels, { streak: 0, rampage: 0 }, 5, 2, 0, 0, () => 0.99).crit).toBe(false);
+  });
+});
 
 describe('upgrades', () => {
   it('limits equipped artifacts to 3, only drops unowned ones and only applies equipped ones', () => {

@@ -156,7 +156,7 @@ export function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds:
   ctx.restore();
 }
 
-const CLASS_PICKUPS: Record<string, [string, string] | undefined> = { whirlwind: ['🌀', '#c4412c'], rewind: ['⏪', '#2f8fa8'], haste: ['💨', '#d9922b'], stasis: ['🧊', '#5fb4e6'] };
+const CLASS_PICKUPS: Record<string, [string, string] | undefined> = { whirlwind: ['🌀', '#c4412c'], rampage: ['🔥', '#d9722b'], fireball: ['☄', '#e8602c'], nova: ['❄', '#6cc4ff'], missiles: ['✨', '#b66cff'], meteor: ['🌠', '#8a5a2b'], fortify: ['🛡', '#3b79d8'], bash: ['💫', '#e0b83a'], quake: ['🌋', '#8a5a2b'], bloodbath: ['🩸', '#a8142a'], rewind: ['⏪', '#2f8fa8'], haste: ['💨', '#d9922b'], stasis: ['🧊', '#5fb4e6'] };
 
 /** A clock flying past or a shield on the field; its word must be typed to use it. */
 export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {

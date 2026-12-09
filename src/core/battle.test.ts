@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { type BattleState, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, STARTING_HEALTH, stepBattle } from './battle';
+import { type BattleState, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, cleave, bloodbath, bash, quake, strike, scorch, nova, missiles, meteor, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -160,7 +160,7 @@ describe('battle', () => {
     expect(after.freeze).toBeCloseTo(3);
   });
 
-  it('chronomancer tools: rewind, stasis, slow field and time warp', () => {
+  it('chronomancer tools: rewind, stasis, cleave, bloodbath, bash, quake, strike, scorch, nova, missiles, meteor, slow field and time warp', () => {
     const crawler = { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 300, y: 0 }, lives: 3, maxLives: 3 };
     const boss = { id: 2, type: 'boss' as const, word: level.words[1]!, pos: { x: 0, y: 200 }, lives: 5, maxLives: 5 };
     const base = { ...createBattle(), enemies: [crawler, boss], bossSpawned: true, spawnTimer: 0 };
@@ -302,4 +302,30 @@ describe('battle', () => {
     expect(hit.killed).toBe(false);
     expect(hit.state.enemies[0]!.lives).toBe(1);
     expect(fire(s, 'hus', undefined, 3).killed).toBe(true);
+  });  it('bloodbath kills weak regular enemies and cleave hits the nearest other one', () => {
+    const base = createBattle();
+    const mk = (id: number, x: number, lives: number) => ({ id, type: 'walker', pos: { x, y: 0 }, lives, maxLives: 3, word: { id: `w${id}`, text: 'a', translation: 'a' } }) as unknown as BattleState['enemies'][number];
+    const state = { ...base, enemies: [mk(1, 0, 1), mk(2, 10, 2), mk(3, 50, 3)] };
+    const bath = bloodbath(state);
+    expect(bath.state.enemies.map((e) => e.id)).toEqual([3]);
+    const cleft = cleave(state, { x: 0, y: 0 }, 1);
+    expect(cleft.hits[0]!.enemy.id).toBe(2);
+    expect(cleft.state.enemies.find((e) => e.id === 2)!.lives).toBe(1);
+  });
+  it('tank bash stuns nearby enemies, strike hits the nearest and quake damages all', () => {
+    const mk = (id: number, x: number, lives: number) => ({ id, type: 'walker', pos: { x, y: 0 }, lives, maxLives: 3, word: { id: `w${id}`, text: 'a', translation: 'a' } }) as unknown as BattleState['enemies'][number];
+    const state = { ...createBattle(), enemies: [mk(1, 100, 2), mk(2, 900, 3)] };
+    const bashed = bash(state, 3, 300);
+    expect(bashed.enemies.map((e) => e.stasis)).toEqual([3, undefined]);
+    expect(strike(state, 1, 1, { x: 0, y: 0 }).hits.map((h) => h.enemy.id)).toEqual([1]);
+    expect(quake(state, 50).state.enemies.map((e) => e.lives)).toEqual([1, 2]);
+  });  it('mage spells: scorch by radius, nova slows, missiles pick the weakest, meteor hits around the toughest', () => {
+    const mk = (id: number, x: number, lives: number) => ({ id, type: 'walker', pos: { x, y: 0 }, lives, maxLives: 5, word: { id: `w${id}`, text: 'a', translation: 'a' } }) as unknown as BattleState['enemies'][number];
+    const state = { ...createBattle(), enemies: [mk(1, 100, 1), mk(2, 120, 4), mk(3, 900, 2)] };
+    expect(scorch(state, { x: 0, y: 0 }, 400, 1).hits.map((h) => h.enemy.id)).toEqual([1, 2]);
+    expect(nova(state, 4, 0.5)).toMatchObject({ slowTtl: 4, slowFactor: 0.5 });
+    expect(missiles(state, 2).hits.map((h) => h.enemy.id).sort()).toEqual([1, 3]);
+    const hit = meteor(state, 3, 100);
+    expect(hit.hits.map((h) => h.enemy.id).sort()).toEqual([1, 2]);
+    expect(hit.state.enemies.map((e) => e.id)).toEqual([2, 3]);
   });});

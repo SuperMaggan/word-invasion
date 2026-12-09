@@ -1,14 +1,14 @@
 import { createAbilityBar } from '../ui/abilityBar';
-import { abilityStatuses, activatePickup, bankTime, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
+import { abilityStatuses, castMage, mageFollowups, lastBreath, activatePickup, bankTime, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
 import { empowerBonus } from '../core/buffs';
 import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
 import { addGold, applyAnswer } from '../core/game';
-import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing } from '../core/battle';
+import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing, cleave, bloodbath, strike, quake } from '../core/battle';
 import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
 import type { PlayerProfile } from '../core/types';
-import { dropArtifact, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, swingDamage, upgradeLevel } from '../core/upgrades';
+import { dropArtifact, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
@@ -104,8 +104,12 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   let droppedArtifact: ArtifactDef | undefined;
   let factoryClock = 0;
   let drainCarry = 0;
+  let fury: Fury = NO_FURY;
+  let breathSpent = false;
+  const mage = profile.playerClass === 'mage' ? mageLevelsOf(profile) : undefined;
+  const tank = profile.playerClass === 'tank' ? tankLevelsOf(profile) : undefined;
   const pickupSpecs: PickupSpec[] = [];
-  for (const kind of pickupKindsFor(profile.playerClass, false, loadoutOf(profile).healerBuffs, loadoutOf(profile).doubleSwing, loadoutOf(profile).chrono)) pickupSpecs.push({ owner: ME, kind, levels: loadoutOf(profile).healerBuffs });
+  for (const kind of pickupKindsFor(profile.playerClass, false, loadoutOf(profile).healerBuffs, loadoutOf(profile).doubleSwing, loadoutOf(profile).chrono, loadoutOf(profile).berserk, tank, mage)) pickupSpecs.push({ owner: ME, kind, levels: loadoutOf(profile).healerBuffs });
   const baseDamage = laserDamage(profile);
   const freezeFor = freezeSeconds(profile.playerClass === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0);
   let last = performance.now();
@@ -201,29 +205,66 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   }
 
   function submit(): void {
-    const damage = baseDamage + empowerBonus(battle.buffs);
+    const surged = surgeBonus(mage?.surge ?? 0, fury.streak);
+    const damage = baseDamage + empowerBonus(battle.buffs) + surged;
     const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
     const berserker = profile.playerClass === 'berserker';
-    const roll = rollCrit(damage, berserker ? upgradeLevel(profile, 'crit-chance') : 0, berserker ? upgradeLevel(profile, 'crit-damage') : 0);
-    const result = fire(battle, typed, (g) => goldForKill(profile, g, settings.goldMultiplier), roll.damage, undefined, level!.words, Math.random, splashRadius, roll.crit);
+    const berserk = berserker ? berserkLevelsOf(profile) : undefined;
+    const plan = planShot(berserk, fury, battle.baseHealth, damage, berserker ? upgradeLevel(profile, 'crit-chance') : 0, berserker ? upgradeLevel(profile, 'crit-damage') : 0);
+    const roll = berserker ? plan : rollCrit(damage, 0, 0);
+    const goldFor = (g: number) => goldForKill(profile, g, settings.goldMultiplier);
+    const result = fire(battle, typed, goldFor, roll.damage, undefined, level!.words, Math.random, splashRadius, roll.crit, berserker ? plan.execute : 0, focusBonus(mage?.focus ?? 0));
     battle = result.state;
     if (result.hit) {
       if (coachFirstAnswer) clearAnswerHint();
       profile = applyAnswer(profile, level!, result.hit.word, typed);
-      settleKills(result.hits ?? []);
+      const hits = [...(result.hits ?? [])];
+      if (berserker) {
+        fury = plan.fury;
+        if (plan.heal > 0) battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + plan.heal) };
+        if (berserk && Math.random() < cleaveChance(berserk.cleave)) {
+          const cleft = cleave(battle, result.hit.pos, result.hit.id, goldFor, undefined, level!.words);
+          battle = cleft.state;
+          hits.push(...cleft.hits);
+        }
+      }
+      if (mage) {
+        if (surged > 0) fury = { ...fury, streak: 0 };
+        const follow = mageFollowups(battle, hits, mage, upgradeLevel(profile, 'mage-power'), goldFor, undefined, level!.words);
+        battle = follow.state;
+        hits.push(...follow.hits);
+      }
+      settleKills(hits);
       return;
     }
     const taken = takePickup(battle, ME, typed);
     if (taken) {
-      battle = activatePickup(taken.state, taken.pickup, freezeFor, { amount: healAmount(upgradeLevel(profile, 'healer-power')), levels: loadoutOf(profile).healerBuffs }, { levels: loadoutOf(profile).chrono });
+      battle = activatePickup(taken.state, taken.pickup, freezeFor, { amount: healAmount(upgradeLevel(profile, 'healer-power')), levels: loadoutOf(profile).healerBuffs }, { levels: loadoutOf(profile).chrono, tank, tauntLevel: upgradeLevel(profile, 'tank-power') });
+      const cast = mage ? castMage(battle, taken.pickup.kind, mage, goldFor, undefined, level!.words) : null;
+      if (cast) {
+        battle = cast.state;
+        settleKills(cast.hits);
+        return;
+      }
       if (taken.pickup.kind === 'whirlwind') {
         const swung = swing(battle, 2, swingDamage(damage, upgradeLevel(profile, 'double-swing')), (g) => goldForKill(profile, g, settings.goldMultiplier), undefined, level!.words);
         battle = swung.state;
         settleKills(swung.hits);
+      } else if (taken.pickup.kind === 'rampage') {
+        fury = { ...fury, rampage: rampageShots(berserkLevelsOf(profile).rampage) };
+      } else if (taken.pickup.kind === 'quake') {
+        const shaken = quake(battle, quakeDistance(tank?.quake ?? 0), goldFor, undefined, level!.words);
+        battle = shaken.state;
+        settleKills(shaken.hits);
+      } else if (taken.pickup.kind === 'bloodbath') {
+        const bathed = bloodbath(battle, goldFor, undefined, level!.words);
+        battle = bathed.state;
+        settleKills(bathed.hits);
       }
       return;
     }
     if (typed) {
+      fury = { ...fury, streak: 0 };
       run.wrongEntries++;
       battle = fireMiss(battle);
     }
@@ -234,6 +275,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     {
       for (const { enemy, killed } of hits) {
         if (!killed) continue;
+        fury = { ...fury, streak: fury.streak + 1 };
         if (profile.playerClass === 'chronomancer') battle = bankTime(battle, 1, upgradeLevel(profile, 'chrono-bank'));
         if (profile.playerClass === 'berserker') {
           const drained = drainHeal(drainCarry, enemy.maxLives, upgradeLevel(profile, 'drain'));
@@ -278,8 +320,23 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     const spread = (side: number, other: number) => Math.min(MAX_FIELD_STRETCH, Math.max(1, side / other));
     battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings, {
       spawnStretch: { x: spread(canvas.clientWidth, canvas.clientHeight), y: spread(canvas.clientHeight, canvas.clientWidth) },
+      ...(tank ? { tauntBlock: bulwarkChance(tank.bulwark) } : {}),
     });
+    if (tank) {
+      const revived = lastBreath(battle.baseHealth, tank.unbreakable, breathSpent, battle.landed);
+      if (revived !== null) {
+        breathSpent = true;
+        battle = { ...battle, baseHealth: Math.min(battle.maxHealth, revived) };
+      }
+      for (const _ of battle.landed) {
+        if (Math.random() >= retaliateChance(tank.retaliate)) continue;
+        const struck = strike(battle, 2, 1, { x: 0, y: 0 }, (g) => goldForKill(profile, g, settings.goldMultiplier), undefined, level!.words);
+        battle = struck.state;
+        settleKills(struck.hits);
+      }
+    }
     for (const e of battle.landed) if (!isSummoned(e.type)) recordMiss(run, e.word);
+    if (battle.landed.length > 0) fury = { ...fury, streak: 0 };
     battle = stepPickups(battle, dt, level, pickupSpecs);
     const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
     if (seen !== profile) {

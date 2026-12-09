@@ -1,11 +1,11 @@
 import { ENEMY_EXP } from './experience';
-import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, swing, type BattleState, type Enemy } from './battle';
+import { allBossesSlain, clickCloudWord, createBattle, damageTaken, ENEMY_GOLD, fire, isBoss, isDefeated, isSummoned, LETHAL_DAMAGE, stepBattle, swing, cleave, bloodbath, strike, quake, type BattleState, type Enemy } from './battle';
 import { coopSettings, difficultySettings, enemyQuota, type DifficultySettings } from './difficulty';
-import { activatePickup, bankTime, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from './abilities';
-import { absorbDamage, applyHaste, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
+import { activatePickup, bankTime, castMage, mageFollowups, lastBreath, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from './abilities';
+import { absorbDamage, applyGuard, applyHaste, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import { drainHeal, freezeSeconds, healAmount, mageAreaRadius, rollCrit, swingDamage, type Loadout } from './upgrades';
+import { focusBonus, surgeBonus, bulwarkChance, fortifyCharges, FORTIFY_SECONDS, quakeDistance, RALLY_SECONDS, retaliateChance, cleaveChance, drainHeal, freezeSeconds, healAmount, mageAreaRadius, planShot, rampageShots, swingDamage, type Fury, type Loadout } from './upgrades';
 import type { Point, World } from './world';
 
 export type MatchMode = 'coop' | 'versus';
@@ -57,6 +57,10 @@ export interface MatchPlayer {
   buffs?: PlayerBuffs;
   /** Fraction of a health point Drain has banked so far. */
   drainCarry?: number;
+  /** Berserker streak and Rampage charges. */
+  fury?: Fury;
+  /** Tank: whether Unbreakable has been used. */
+  breathSpent?: boolean;
 }
 
 /** A word shown at the bottom of a base; whoever types it launches a missile at that base. */
@@ -103,7 +107,7 @@ export function createMatch(mode: MatchMode, level: Level, difficultyLevel: numb
   const difficulty = mode === 'versus' ? { ...base, boss: false } : coopSettings(base, players.length);
   const matchPlayers: MatchPlayer[] = players.map((p) => {
     const loadout = p.loadout ?? NO_LOADOUT;
-    const maxHealth = MATCH_LIVES + loadout.lives;
+    const maxHealth = MATCH_LIVES + loadout.lives + (loadout.tank?.skin ?? 0);
     return { id: p.id, name: p.name, ...(p.avatar ? { avatar: p.avatar } : {}), kills: 0, missilesSent: 0, loadout, health: maxHealth, maxHealth };
   });
   const battles: Record<string, BattleState> = {};
@@ -159,7 +163,7 @@ export function forfeit(match: Match, playerId: string): Match {
 function pickupSpecs(players: readonly MatchPlayer[], coop: boolean): PickupSpec[] {
   const specs: PickupSpec[] = [];
   for (const p of players) {
-    if (p.health > 0) for (const kind of pickupKindsFor(p.loadout.playerClass, coop, p.loadout.healerBuffs, p.loadout.doubleSwing, p.loadout.chrono)) specs.push({ owner: p.id, kind, ...(p.loadout.healerBuffs ? { levels: p.loadout.healerBuffs } : {}) });
+    if (p.health > 0) for (const kind of pickupKindsFor(p.loadout.playerClass, coop, p.loadout.healerBuffs, p.loadout.doubleSwing, p.loadout.chrono, p.loadout.berserk, p.loadout.tank, p.loadout.mage)) specs.push({ owner: p.id, kind, ...(p.loadout.healerBuffs ? { levels: p.loadout.healerBuffs } : {}) });
   }
   return specs;
 }
@@ -187,8 +191,9 @@ function firstBaseOnPath(from: Point, targetId: string, living: readonly MatchPl
 }
 
 /** Co-op: applies wall hits to the players the landed enemies were aiming at, then re-aims the survivors. */
-function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: number, rand: () => number, wallRadius: number): { battle: BattleState; players: MatchPlayer[] } {
+function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: number, rand: () => number, wallRadius: number): { battle: BattleState; players: MatchPlayer[]; hurt: Record<string, number> } {
   const players = match.players.map((p) => ({ ...p }));
+  const hurt: Record<string, number> = {};
   const alive = () => players.filter((p) => p.health > 0);
   for (const e of stepped.landed) {
     const target = players.find((p) => p.id === e.target && p.health > 0) ?? alive()[0];
@@ -196,9 +201,17 @@ function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: n
     const bulk = bulkBonus(target.buffs);
     let damage = damageTaken(e.type, target.loadout.wall + bulk, e.damage);
     if (before.taunt > 0 && before.tauntBy === target.id && damage < LETHAL_DAMAGE) damage = Math.max(1, Math.ceil(damage / 2));
-    const left = damageAfterBuffs(target, damage);
+    const tauntBlocked = before.taunt > 0 && before.tauntBy === target.id && damage < LETHAL_DAMAGE && rand() < bulwarkChance(target.loadout.tank?.bulwark ?? 0);
+    const left = tauntBlocked ? { damage: 0, buffs: undefined } : damageAfterBuffs(target, damage);
     if (left.buffs) target.buffs = left.buffs;
     target.health = Math.max(0, target.health - left.damage);
+    const breath = lastBreath(target.health, target.loadout.tank?.unbreakable ?? 0, target.breathSpent ?? false, [e]);
+    if (breath !== null) {
+      target.health = Math.min(target.maxHealth, breath);
+      target.breathSpent = true;
+    }
+    hurt[target.id] = (hurt[target.id] ?? 0) + 1;
+    if (target.fury) target.fury = { ...target.fury, streak: 0 };
   }
   let battle = stepPickups(stepped, dt, match.level, pickupSpecs(players, true), rand, anchorsOf(match));
   const living = alive();
@@ -211,7 +224,23 @@ function stepCoop(match: Match, before: BattleState, stepped: BattleState, dt: n
     return target === e.target ? e : { ...e, target };
   });
   battle = { ...battle, enemies, baseHealth: players.reduce((s, p) => s + p.health, 0) };
-  return { battle, players };
+  return { battle, players, hurt };
+}
+
+/** Tank Retaliation: each hit a tank took may strike back at the 2 nearest enemies. Kills count for the tank, but earn no gold. */
+function retaliate(match: Match, hurt: Record<string, number>, rand: () => number): Match {
+  let next = match;
+  for (const [id, count] of Object.entries(hurt)) {
+    const chance = retaliateChance(player(next, id)?.loadout.tank?.retaliate ?? 0);
+    if (chance <= 0) continue;
+    for (let i = 0; i < count; i++) {
+      if (rand() >= chance) continue;
+      const key = battleKey(next, id);
+      const struck = strike(next.battles[key]!, 2, 1, anchorsOf(next)[id] ?? { x: 0, y: 0 }, undefined, anchorsOf(next)[id], next.level.words, rand);
+      next = settleHits(next, id, struck.state, struck.hits).match;
+    }
+  }
+  return next;
 }
 
 /** Versus: while a tank's shield is active every other base's enemies are redirected into the tank's battle. */
@@ -283,9 +312,10 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     const before = match.battles[TEAM]!;
     // Per-player walls are applied in stepCoop, so the shared battle has none.
     const stepped = stepBattle(before, dt, match.level, match.slain, world, rand, 0, match.difficulty, { anchors: anchorsOf(match), spawnRadius: COOP_SPAWN_RADIUS });
-    const { battle, players } = stepCoop(match, before, stepped, dt, rand, world.base.wallRadius);
+    const { battle, players, hurt } = stepCoop(match, before, stepped, dt, rand, world.base.wallRadius);
     let next: Match = { ...match, players: players.map(({ buffs, ...p }) => { const ticked = tickBuffs(buffs, dt); return ticked ? { ...p, buffs: ticked } : p; }), battles: { [TEAM]: battle } };
     next = { ...next, ...stepHeals(next, battle, players, dt, rand) };
+    next = retaliate(next, hurt, rand);
     const quota = enemyQuota(match.difficulty.level, match.level.words.length, match.difficulty.crowd);
     if (isDefeated(battle)) next = { ...next, over: { winner: null } };
     else if (!match.difficulty.boss && match.slain.length >= quota) next = { ...next, over: { winner: TEAM } };
@@ -293,6 +323,8 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
   }
 
   let battles: Record<string, BattleState> = {};
+  const spent = new Set<string>();
+  const hurt: Record<string, number> = {};
   for (const p of match.players) {
     const battle = match.battles[p.id]!;
     if (isDefeated(battle)) {
@@ -300,11 +332,15 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
       continue;
     }
     // Versus battles are endless, so no slain list is passed and the quota never runs out.
-    const stepped = stepBattle(battle, dt, match.level, [], world, rand, p.loadout.wall, match.difficulty);
-    battles[p.id] = stepPickups(stepped, dt, match.level, pickupSpecs([p], false), rand);
+    const block = p.loadout.tank?.bulwark ?? 0;
+    const stepped = stepBattle(battle, dt, match.level, [], world, rand, p.loadout.wall, match.difficulty, block > 0 ? { tauntBlock: bulwarkChance(block) } : undefined);
+    const breath = lastBreath(stepped.baseHealth, p.loadout.tank?.unbreakable ?? 0, p.breathSpent ?? false, stepped.landed);
+    if (breath !== null) spent.add(p.id);
+    if (stepped.landed.length > 0) hurt[p.id] = stepped.landed.length;
+    battles[p.id] = stepPickups(breath !== null ? { ...stepped, baseHealth: Math.min(p.maxHealth, breath) } : stepped, dt, match.level, pickupSpecs([p], false), rand);
   }
   battles = redirectToTank(battles, match.players, rand);
-  const players = match.players.map((p) => ({ ...p, health: Math.max(0, battles[p.id]!.baseHealth) }));
+  const players = match.players.map((p) => ({ ...p, ...(spent.has(p.id) ? { breathSpent: true } : {}), health: Math.max(0, battles[p.id]!.baseHealth), ...(p.fury && battles[p.id]!.landed.length > 0 ? { fury: { ...p.fury, streak: 0 } } : {}) }));
   let next: Match = { ...match, battles, players };
 
   const attacks = { ...match.attacks };
@@ -330,13 +366,14 @@ export function stepMatch(match: Match, dt: number, world: World, rand: () => nu
     }
   }
   next = { ...next, attacks, attackTimers };
+  next = retaliate(next, hurt, rand);
 
   const alive = match.players.filter((p) => !isDefeated(battles[p.id]!));
   if (alive.length <= 1) next = { ...next, over: { winner: alive[0]?.id ?? null } };
   return next;
 }
 
-export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'swing' | 'chrono' | 'share' | 'cloud' | 'cloudbad';
+export type Outcome = 'miss' | 'hit' | 'kill' | 'missile' | 'freeze' | 'taunt' | 'heal' | 'swing' | 'spell' | 'guard' | 'rampage' | 'chrono' | 'share' | 'cloud' | 'cloudbad';
 
 export interface SubmitResult {
   match: Match;
@@ -381,7 +418,7 @@ function settleHits(match: Match, playerId: string, state: BattleState, hits: { 
   if (kills.length === 0) return { match: next, gold, exp };
   next = {
     ...next,
-    players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + killed.length } : p)),
+    players: next.players.map((p) => (p.id === playerId ? { ...p, kills: p.kills + killed.length, ...(p.loadout.playerClass === 'berserker' || p.loadout.playerClass === 'mage' ? { fury: { rampage: 0, ...p.fury, streak: (p.fury?.streak ?? 0) + kills.length } } : {}) } : p)),
     slain: match.mode === 'coop' ? [...match.slain, ...killed.map(({ enemy }) => enemy.word.id)] : match.slain,
   };
   const me = player(next, playerId)!;
@@ -409,6 +446,28 @@ function settleHits(match: Match, playerId: string, state: BattleState, hits: { 
  * finally, in versus, the attack words shown on opponents' bases.
  */
 export function submitAnswer(match: Match, playerId: string, typed: string, rand: () => number = Math.random): SubmitResult {
+  const result = answer(match, playerId, typed, rand);
+  const me = player(match, playerId);
+  // A wrong word ends a berserker's kill streak.
+  if (result.outcome !== 'miss' || !typed || !me?.fury?.streak) return result;
+  return { ...result, match: patchPlayer(result.match, playerId, { fury: { ...me.fury, streak: 0 } }) };
+}
+
+function patchPlayer(match: Match, playerId: string, patch: Partial<MatchPlayer>): Match {
+  return { ...match, players: match.players.map((p) => (p.id === playerId ? { ...p, ...patch } : p)) };
+}
+
+/** Last stand: gives the player mount health back, in the shared pool for co-op. */
+function healPlayer(match: Match, playerId: string, amount: number): Match {
+  const players = match.players.map((p) => (p.id === playerId && p.health > 0 ? { ...p, health: Math.min(p.maxHealth, p.health + amount) } : p));
+  const key = battleKey(match, playerId);
+  const battle = match.battles[key]!;
+  const me = players.find((p) => p.id === playerId)!;
+  const baseHealth = match.mode === 'coop' ? players.reduce((s, p) => s + p.health, 0) : Math.min(me.maxHealth, battle.baseHealth + amount);
+  return { ...match, players, battles: { ...match.battles, [key]: { ...battle, baseHealth } } };
+}
+
+function answer(match: Match, playerId: string, typed: string, rand: () => number): SubmitResult {
   const miss: SubmitResult = { match, outcome: 'miss', gold: 0 };
   const me = player(match, playerId);
   if (match.over || !me || isEliminated(match, playerId)) return miss;
@@ -416,28 +475,73 @@ export function submitAnswer(match: Match, playerId: string, typed: string, rand
   const key = battleKey(match, playerId);
   const origin = match.mode === 'coop' ? anchorsOf(match)[playerId] : undefined;
   const splashRadius = me.loadout.playerClass === 'mage' ? mageAreaRadius(me.loadout.classPower) : 0;
-  const baseDamage = 1 + me.loadout.laser + empowerBonus(me.buffs ?? match.battles[key]!.buffs);
+  const surged = surgeBonus(me.loadout.mage?.surge ?? 0, me.fury?.streak ?? 0);
+  const baseDamage = 1 + me.loadout.laser + empowerBonus(me.buffs ?? match.battles[key]!.buffs) + surged;
   const berserker = me.loadout.playerClass === 'berserker';
-  const roll = rollCrit(baseDamage, berserker ? me.loadout.classPower : 0, berserker ? me.loadout.critDamage ?? 0 : 0, rand);
-  const result = fire(match.battles[key]!, typed, undefined, roll.damage, origin, match.level.words, rand, splashRadius, roll.crit);
+  const berserk = berserker ? me.loadout.berserk : undefined;
+  const plan = planShot(berserk, me.fury ?? { streak: 0, rampage: 0 }, me.health, baseDamage, berserker ? me.loadout.classPower : 0, berserker ? me.loadout.critDamage ?? 0 : 0, rand);
+  const result = fire(match.battles[key]!, typed, undefined, plan.damage, origin, match.level.words, rand, splashRadius, plan.crit, plan.execute, focusBonus(me.loadout.mage?.focus ?? 0));
   if (result.hit) {
-    const settled = settleHits(match, playerId, result.state, result.hits ?? []);
-    return { match: settled.match, outcome: (result.hits ?? []).some((hit) => hit.killed) ? 'kill' : 'hit', gold: settled.gold, exp: settled.exp };
+    let state = result.state;
+    const hits = [...(result.hits ?? [])];
+    if (berserk && rand() < cleaveChance(berserk.cleave)) {
+      const cleft = cleave(state, result.hit.pos, result.hit.id, undefined, origin, match.level.words, rand);
+      state = cleft.state;
+      hits.push(...cleft.hits);
+    }
+    if (me.loadout.mage) {
+      const follow = mageFollowups(state, hits, me.loadout.mage, me.loadout.classPower, undefined, origin, match.level.words, rand);
+      state = follow.state;
+      hits.push(...follow.hits);
+    }
+    let from = match;
+    if (berserker) from = patchPlayer(from, playerId, { fury: plan.fury });
+    else if (surged > 0) from = patchPlayer(from, playerId, { fury: { streak: 0, rampage: 0 } });
+    let settled = settleHits(from, playerId, state, hits);
+    if (plan.heal > 0) settled = { ...settled, match: healPlayer(settled.match, playerId, plan.heal) };
+    return { match: settled.match, outcome: hits.some((hit) => hit.killed) ? 'kill' : 'hit', gold: settled.gold, exp: settled.exp };
   }
 
   const taken = takePickup(match.battles[key]!, playerId, typed);
   if (taken) {
-    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower), { amount: healAmount(me.loadout.classPower), levels: me.loadout.healerBuffs }, { levels: me.loadout.chrono, anchors: anchorsOf(match), ...(match.mode === 'coop' ? { spawnRadius: COOP_SPAWN_RADIUS } : {}) });
+    const battle = activatePickup(taken.state, taken.pickup, freezeSeconds(me.loadout.classPower), { amount: healAmount(me.loadout.classPower), levels: me.loadout.healerBuffs }, { levels: me.loadout.chrono, tank: me.loadout.tank, tauntLevel: me.loadout.classPower, anchors: anchorsOf(match), ...(match.mode === 'coop' ? { spawnRadius: COOP_SPAWN_RADIUS } : {}) });
     if (taken.pickup.kind === 'haste' && match.mode === 'coop') {
       const players = match.players.map((p) => (p.id === playerId ? { ...p, buffs: applyHaste(p.buffs, me.loadout.chrono?.haste ?? 0) } : p));
       return { match: { ...match, players, battles: { ...match.battles, [key]: battle } }, outcome: 'chrono', gold: 0 };
+    }
+    const cast = me.loadout.mage ? castMage(battle, taken.pickup.kind, me.loadout.mage, undefined, origin, match.level.words, rand) : null;
+    if (cast) {
+      const settled = settleHits(match, playerId, cast.state, cast.hits);
+      return { match: settled.match, outcome: 'spell', gold: settled.gold, exp: settled.exp };
+    }
+    if (taken.pickup.kind === 'fortify' && match.mode === 'coop') {
+      const guard = fortifyCharges(me.loadout.tank?.fortify ?? 0);
+      const players = match.players.map((p) => (p.id === playerId ? { ...p, buffs: applyGuard(p.buffs, guard, FORTIFY_SECONDS) } : p));
+      return { match: { ...match, players, battles: { ...match.battles, [key]: taken.state } }, outcome: 'guard', gold: 0 };
+    }
+    if (taken.pickup.kind === 'shield' && match.mode === 'coop' && (me.loadout.tank?.rally ?? 0) > 0) {
+      const players = match.players.map((p) => (p.id !== playerId && p.health > 0 ? { ...p, buffs: applyGuard(p.buffs, me.loadout.tank!.rally, RALLY_SECONDS) } : p));
+      return { match: { ...match, players, battles: { ...match.battles, [key]: battle } }, outcome: 'taunt', gold: 0 };
+    }
+    if (taken.pickup.kind === 'quake') {
+      const shaken = quake(battle, quakeDistance(me.loadout.tank?.quake ?? 0), undefined, origin, match.level.words, rand, anchorsOf(match), match.mode === 'coop' ? COOP_SPAWN_RADIUS : undefined);
+      const settled = settleHits(match, playerId, shaken.state, shaken.hits);
+      return { match: settled.match, outcome: 'swing', gold: settled.gold, exp: settled.exp };
     }
     if (taken.pickup.kind === 'whirlwind') {
       const swung = swing(battle, 2, swingDamage(baseDamage, me.loadout.doubleSwing ?? 0), undefined, origin, match.level.words, rand);
       const settled = settleHits(match, playerId, swung.state, swung.hits);
       return { match: settled.match, outcome: 'swing', gold: settled.gold, exp: settled.exp };
     }
-    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'rewind' || taken.pickup.kind === 'haste' || taken.pickup.kind === 'stasis' ? 'chrono' : taken.pickup.kind === 'clock' ? 'freeze' : taken.pickup.kind === 'shield' ? 'taunt' : 'heal', gold: 0 };
+    if (taken.pickup.kind === 'rampage') {
+      return { match: patchPlayer({ ...match, battles: { ...match.battles, [key]: battle } }, playerId, { fury: { streak: me.fury?.streak ?? 0, rampage: rampageShots(me.loadout.berserk?.rampage ?? 0) } }), outcome: 'rampage', gold: 0 };
+    }
+    if (taken.pickup.kind === 'bloodbath') {
+      const bathed = bloodbath(battle, undefined, origin, match.level.words, rand);
+      const settled = settleHits(match, playerId, bathed.state, bathed.hits);
+      return { match: settled.match, outcome: 'swing', gold: settled.gold, exp: settled.exp };
+    }
+    return { match: { ...match, battles: { ...match.battles, [key]: battle } }, outcome: taken.pickup.kind === 'rewind' || taken.pickup.kind === 'haste' || taken.pickup.kind === 'stasis' ? 'chrono' : taken.pickup.kind === 'clock' ? 'freeze' : taken.pickup.kind === 'shield' ? 'taunt' : taken.pickup.kind === 'fortify' || taken.pickup.kind === 'bash' ? 'guard' : 'heal', gold: 0 };
   }
 
   if (match.mode === 'coop') {

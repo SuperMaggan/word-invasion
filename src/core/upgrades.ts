@@ -174,14 +174,17 @@ export const CLASSES: ClassDef[] = [
     id: 'tank',
     name: 'Tank',
     icon: '🛡',
-    description: 'A shield appears on the field. Type its word and every enemy and projectile, even other players\u2019, comes for you.',
+    description: 'A shield appears on the field. Type its word and every enemy and projectile, even other players\u2019, comes for you. Later tiers add toughness, retaliation, stuns and a shockwave.',
+    upgradeId: 'tank-power',
+    extraUpgradeIds: ['tank-skin', 'tank-retaliate', 'tank-fortify', 'tank-bulwark', 'tank-bash', 'tank-rally', 'tank-unbreakable', 'tank-quake'],
   },
   {
     id: 'mage',
     name: 'Mage',
     icon: '🧙',
-    description: 'Your shots damage nearby enemies too. Upgrade Mage power to increase the blast radius.',
+    description: 'Your shots damage nearby enemies too. Upgrade Mage power to increase the blast radius. Later tiers add chain lightning, area spells and meteors.',
     upgradeId: 'mage-power',
+    extraUpgradeIds: ['mage-focus', 'mage-chain', 'mage-fireball', 'mage-nova', 'mage-surge', 'mage-missiles', 'mage-meteor', 'mage-overload', 'mage-echo'],
   },
   {
     id: 'berserker',
@@ -189,7 +192,7 @@ export const CLASSES: ClassDef[] = [
     icon: '🪓',
     description: 'Your shots sometimes crit for extra damage. Later tiers add a Double swing word that hits two enemies, and Drain that heals you on kills.',
     upgradeId: 'crit-chance',
-    extraUpgradeIds: ['crit-damage', 'double-swing', 'drain'],
+    extraUpgradeIds: ['crit-damage', 'double-swing', 'drain', 'berserk-rage', 'berserk-cleave', 'berserk-execute', 'berserk-rampage', 'berserk-last-stand', 'berserk-bloodbath'],
   },
 ];
 
@@ -372,6 +375,245 @@ export const UPGRADES: UpgradeDef[] = [
     baseCost: 100,
     growth: 1.5,
   },  {
+    id: 'berserk-rage',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Blood rage',
+    description: 'Passive: every kill in a row adds 1% crit chance per level, up to 5 kills. The streak ends when you type a wrong word or take damage.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'berserk-cleave',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Cleave',
+    description: 'Passive: each shot has a 10% chance per level to also hit the nearest other enemy for 1 damage.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'berserk-execute',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Execute',
+    description: 'Passive: a hit on a regular enemy with 25% health or less (plus 5% per level after the first) kills it outright. Bosses are immune.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'berserk-rampage',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Rampage',
+    description: 'A rampage word appears now and then. Type it and your next 3 shots (plus 1 per level) are guaranteed crits.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'berserk-last-stand',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Last stand',
+    description: 'Passive: with only 1 health left your damage is 20% higher per level, and your crits heal you for 1.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'berserk-bloodbath',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Bloodbath',
+    description: 'A rare bloodbath word appears. Type it to kill every regular enemy with 1 or 2 health left.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },  {
+    id: 'tank-power',
+    sectionId: 'classes',
+    tier: 1,
+    name: 'Taunt duration',
+    description: 'The shield taunt lasts 8 seconds, plus 1 second per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-skin',
+    sectionId: 'classes',
+    tier: 1,
+    name: 'Thick skin',
+    description: 'Each level adds 1 maximum health.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-retaliate',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Retaliation',
+    description: 'Passive: each time an enemy hits your base there is a 10% chance per level that the 2 nearest enemies take 1 damage.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-fortify',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Fortify',
+    description: 'A fortify word appears now and then. Type it for a barrier that absorbs the next hits (1 plus 1 per level) for 30 seconds.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-bulwark',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Bulwark',
+    description: 'Passive: while taunting, each hit has a 10% chance per level to be blocked completely.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-bash',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Shield bash',
+    description: 'A bash word appears now and then. Type it to stun every enemy near your base for 2 seconds, plus 0.5 per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-rally',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Rally',
+    description: 'Co-op: typing the shield word also gives your teammates a barrier that absorbs 1 hit per level for 10 seconds.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-unbreakable',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Unbreakable',
+    description: 'Passive: once per battle a lethal hit leaves you on 1 health per level instead. Bosses still defeat you.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'tank-quake',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Earthquake',
+    description: 'A rare earthquake word appears. Type it to deal 1 damage to every regular enemy and push them all back, farther per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-focus',
+    sectionId: 'classes',
+    tier: 1,
+    name: 'Arcane focus',
+    description: 'The splash around your target does extra damage: +1 at levels 1-2, +2 at levels 3-4, +3 at level 5.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-chain',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Chain lightning',
+    description: 'Passive: each kill has a 10% chance per level to arc to the nearest enemy for 1 damage.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-fireball',
+    sectionId: 'classes',
+    tier: 2,
+    name: 'Fireball',
+    description: 'A fireball word appears now and then. Type it to scorch every enemy near your base: 1 damage, plus 1 per two levels.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-nova',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Frost nova',
+    description: 'A nova word appears now and then. Type it to slow every enemy by half for 3 seconds, plus 1 per level.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-surge',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Mana surge',
+    description: 'Passive: after 5 kills in a row your next shot (and its splash) gets +1 damage per level. A wrong word or a hit on your base ends the streak.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-missiles',
+    sectionId: 'classes',
+    tier: 3,
+    name: 'Arcane missiles',
+    description: 'A missiles word appears now and then. Type it to fire bolts at the weakest enemies: 2 bolts, plus 1 per level, 1 damage each.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-meteor',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Meteor',
+    description: 'A rare meteor word appears. Type it to drop a meteor on the toughest enemy, damaging everything around it for 3 plus 1 per level. It hurts bosses too.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-overload',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Overload',
+    description: 'Passive: each kill has a 20% chance per level to explode, hitting every enemy within your blast radius for 1 damage.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
+    id: 'mage-echo',
+    sectionId: 'classes',
+    tier: 4,
+    name: 'Spell echo',
+    description: 'Passive: each spell word you type has a 10% chance per level to be cast a second time for free.',
+    maxLevel: 5,
+    baseCost: 100,
+    growth: 1.5,
+  },
+  {
     id: 'mage-power',
     sectionId: 'classes',
     name: 'Mage power',
@@ -460,7 +702,7 @@ export const UPGRADES: UpgradeDef[] = [
 
 /** Starting lives for a battle: 3 plus 1 per Lives level. */
 export function maxLives(profile: PlayerProfile): number {
-  return STARTING_HEALTH + upgradeLevel(profile, 'lives') + (hasArtifact(profile, 'heart-amulet') ? 2 : 0) + (hasArtifact(profile, 'clover') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'phoenix-feather') ? 5 : 0);
+  return STARTING_HEALTH + upgradeLevel(profile, 'lives') + (profile.playerClass === 'tank' ? upgradeLevel(profile, 'tank-skin') : 0) + (hasArtifact(profile, 'heart-amulet') ? 2 : 0) + (hasArtifact(profile, 'clover') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'phoenix-feather') ? 5 : 0);
 }
 
 /** Gold awarded for a kill: base reward plus 1 per refinery level, scaled by difficulty. */
@@ -515,8 +757,8 @@ export function mageAreaRadius(level: number): number {
 export const BASE_CRIT_CHANCE = 0.03;
 
 /** Crits: 3% base chance plus 6% per Berserker Crit chance level; a crit deals 200% damage plus 20% per Crit damage level (at least 1 extra). */
-export function rollCrit(damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random): { damage: number; crit: boolean } {
-  if (rng() >= BASE_CRIT_CHANCE + Math.max(0, chanceLevel) * 0.06) return { damage, crit: false };
+export function rollCrit(damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random, bonusChance = 0, force = false): { damage: number; crit: boolean } {
+  if (!force && rng() >= BASE_CRIT_CHANCE + Math.max(0, chanceLevel) * 0.06 + bonusChance) return { damage, crit: false };
   return { damage: Math.max(damage + 1, Math.round(damage * (2 + 0.2 * damageLevel))), crit: true };
 }
 
@@ -536,6 +778,44 @@ export const slowAmount = (level: number): number => 0.1 * level;
 export const warpSeconds = (level: number): number => 2 * level;
 export const MAX_TIME_BANK = 10;
 
+/** Levels (0-5) of the Berserker's tier 2-4 upgrades. */
+export interface BerserkLevels {
+  rage: number;
+  cleave: number;
+  execute: number;
+  rampage: number;
+  lastStand: number;
+  bloodbath: number;
+}
+
+/** A berserker's running state: the kills in a row (Blood rage) and the guaranteed crits left (Rampage). */
+export interface Fury {
+  streak: number;
+  rampage: number;
+}
+
+export const NO_FURY: Fury = { streak: 0, rampage: 0 };
+export const RAGE_MAX_KILLS = 5;
+export const rageBonus = (level: number, streak: number): number => Math.min(streak, RAGE_MAX_KILLS) * level * 0.01;
+export const cleaveChance = (level: number): number => 0.1 * level;
+export const executeThreshold = (level: number): number => (level > 0 ? 0.2 + 0.05 * level : 0);
+export const rampageShots = (level: number): number => 3 + level;
+export const lastStandMultiplier = (level: number, health: number): number => (level > 0 && health <= 1 ? 1 + 0.2 * level : 1);
+
+/** Everything a berserker's shot needs: the damage (Last stand, crits), whether it crit, the Execute threshold, and the new state. `heal` is what Last stand gives back. */
+export function planShot(levels: BerserkLevels | undefined, fury: Fury, health: number, damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random): { damage: number; crit: boolean; execute: number; fury: Fury; heal: number } {
+  const boosted = Math.max(damage, Math.round(damage * lastStandMultiplier(levels?.lastStand ?? 0, health)));
+  const force = fury.rampage > 0;
+  const roll = rollCrit(boosted, chanceLevel, damageLevel, rng, rageBonus(levels?.rage ?? 0, fury.streak), force);
+  return {
+    damage: roll.damage,
+    crit: roll.crit,
+    execute: executeThreshold(levels?.execute ?? 0),
+    fury: force ? { ...fury, rampage: fury.rampage - 1 } : fury,
+    heal: roll.crit && (levels?.lastStand ?? 0) > 0 && health <= 1 ? 1 : 0,
+  };
+}
+
 /** Damage of the whirlwind: normal damage at level 1, 20% more per level after that. */
 export function swingDamage(damage: number, level: number): number {
   return Math.max(1, Math.round(damage * (1 + 0.2 * Math.max(0, level - 1))));
@@ -547,6 +827,55 @@ export function drainHeal(carry: number, enemyHealth: number, level: number): { 
   const heal = Math.floor(total + 1e-9);
   return { heal, carry: Math.max(0, total - heal) };
 }
+
+/** Levels (0-5) of the Tank's upgrades; Taunt duration is the loadout's classPower. */
+export interface TankLevels {
+  skin: number;
+  retaliate: number;
+  fortify: number;
+  bulwark: number;
+  bash: number;
+  rally: number;
+  unbreakable: number;
+  quake: number;
+}
+
+export const tauntSeconds = (level: number): number => 8 + Math.max(0, level);
+export const retaliateChance = (level: number): number => 0.1 * level;
+export const FORTIFY_SECONDS = 30;
+export const fortifyCharges = (level: number): number => 1 + level;
+export const bulwarkChance = (level: number): number => 0.1 * level;
+export const bashSeconds = (level: number): number => 2 + 0.5 * level;
+export const BASH_RADIUS = 300;
+export const RALLY_SECONDS = 10;
+export const quakeDistance = (level: number): number => 60 + 40 * level;
+
+/** Levels (0-5) of the Mage's upgrades; Mage power is the loadout's classPower. */
+export interface MageLevels {
+  focus: number;
+  chain: number;
+  fireball: number;
+  nova: number;
+  surge: number;
+  missiles: number;
+  meteor: number;
+  overload: number;
+  echo: number;
+}
+
+export const focusBonus = (level: number): number => Math.ceil(Math.max(0, level) / 2);
+export const chainChance = (level: number): number => 0.1 * level;
+export const FIREBALL_RADIUS = 400;
+export const fireballDamage = (level: number): number => 1 + Math.floor(level / 2);
+export const novaSeconds = (level: number): number => 3 + level;
+export const NOVA_SLOW = 0.5;
+export const SURGE_KILLS = 5;
+export const surgeBonus = (level: number, streak: number): number => (level > 0 && streak >= SURGE_KILLS ? level : 0);
+export const missileBolts = (level: number): number => 2 + level;
+export const meteorDamage = (level: number): number => 3 + level;
+export const METEOR_RADIUS = 260;
+export const overloadChance = (level: number): number => 0.2 * level;
+export const echoChance = (level: number): number => 0.1 * level;
 
 /** The loadout the server needs for a multiplayer match. */
 export interface Loadout {
@@ -566,8 +895,14 @@ export interface Loadout {
   /** Berserker only: levels of Double swing and Drain. */
   doubleSwing?: number;
   drain?: number;
+  /** Berserker only: levels of the tier 2-4 upgrades. */
+  berserk?: BerserkLevels;
   /** Chronomancer only: levels of the tier 2-4 upgrades (classPower is Time freeze). */
   chrono?: ChronoLevels;
+  /** Tank only: levels of the tier 1-4 upgrades (classPower is Taunt duration). */
+  tank?: TankLevels;
+  /** Mage only: levels of the tier 1-4 upgrades (classPower is Mage power). */
+  mage?: MageLevels;
   /** Healer only: levels of Empower, Bulk up, Shield and Divine protection. */
   healerBuffs?: HealerBuffLevels;
 }
@@ -581,10 +916,22 @@ const SPELL_OF_UPGRADE: Record<string, Spell> = { 'healer-power': 'heal', 'heale
 
 /** Seconds before the spell an upgrade belongs to can be cast again, if it is a spell. */
 export function upgradeCooldown(profile: PlayerProfile, upgradeId: string): number | string | null {
-  const delay = PICKUP_DELAYS[({ 'double-swing': 'whirlwind', 'chrono-rewind': 'rewind', 'chrono-haste': 'haste', 'chrono-stasis': 'stasis' } as Record<string, string>)[upgradeId] ?? ''];
+  const delay = PICKUP_DELAYS[({ 'double-swing': 'whirlwind', 'chrono-rewind': 'rewind', 'chrono-haste': 'haste', 'chrono-stasis': 'stasis', 'berserk-rampage': 'rampage', 'berserk-bloodbath': 'bloodbath', 'tank-fortify': 'fortify', 'tank-bash': 'bash', 'tank-quake': 'quake', 'mage-fireball': 'fireball', 'mage-nova': 'nova', 'mage-missiles': 'missiles', 'mage-meteor': 'meteor' } as Record<string, string>)[upgradeId] ?? ''];
   if (delay) return `${delay[0]}–${delay[1]}`;
   const spell = SPELL_OF_UPGRADE[upgradeId];
   return spell ? spellCooldown(spell, loadoutOf(profile).healerBuffs ?? { empower: 0, bulk: 0, shield: 0, divine: 0, swiftness: upgradeLevel(profile, 'healer-swiftness') }) : null;
+}
+
+export function berserkLevelsOf(profile: PlayerProfile): BerserkLevels {
+  return { rage: upgradeLevel(profile, 'berserk-rage'), cleave: upgradeLevel(profile, 'berserk-cleave'), execute: upgradeLevel(profile, 'berserk-execute'), rampage: upgradeLevel(profile, 'berserk-rampage'), lastStand: upgradeLevel(profile, 'berserk-last-stand'), bloodbath: upgradeLevel(profile, 'berserk-bloodbath') };
+}
+
+export function tankLevelsOf(profile: PlayerProfile): TankLevels {
+  return { skin: upgradeLevel(profile, 'tank-skin'), retaliate: upgradeLevel(profile, 'tank-retaliate'), fortify: upgradeLevel(profile, 'tank-fortify'), bulwark: upgradeLevel(profile, 'tank-bulwark'), bash: upgradeLevel(profile, 'tank-bash'), rally: upgradeLevel(profile, 'tank-rally'), unbreakable: upgradeLevel(profile, 'tank-unbreakable'), quake: upgradeLevel(profile, 'tank-quake') };
+}
+
+export function mageLevelsOf(profile: PlayerProfile): MageLevels {
+  return { focus: upgradeLevel(profile, 'mage-focus'), chain: upgradeLevel(profile, 'mage-chain'), fireball: upgradeLevel(profile, 'mage-fireball'), nova: upgradeLevel(profile, 'mage-nova'), surge: upgradeLevel(profile, 'mage-surge'), missiles: upgradeLevel(profile, 'mage-missiles'), meteor: upgradeLevel(profile, 'mage-meteor'), overload: upgradeLevel(profile, 'mage-overload'), echo: upgradeLevel(profile, 'mage-echo') };
 }
 
 export function chronoLevelsOf(profile: PlayerProfile): ChronoLevels {
@@ -610,9 +957,14 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
             ? upgradeLevel(profile, 'mage-power')
             : cls === 'berserker'
               ? upgradeLevel(profile, 'crit-chance')
-              : 0,
+              : cls === 'tank'
+                ? upgradeLevel(profile, 'tank-power')
+                : 0,
     ...(cls === 'berserker' ? { critDamage: upgradeLevel(profile, 'crit-damage'), doubleSwing: upgradeLevel(profile, 'double-swing'), drain: upgradeLevel(profile, 'drain') } : {}),
     ...(cls === 'chronomancer' ? { chrono: chronoLevelsOf(profile) } : {}),
+    ...(cls === 'berserker' ? { berserk: berserkLevelsOf(profile) } : {}),
+    ...(cls === 'tank' ? { tank: tankLevelsOf(profile) } : {}),
+    ...(cls === 'mage' ? { mage: mageLevelsOf(profile) } : {}),
     ...(cls === 'healer' ? { healerBuffs: { empower: upgradeLevel(profile, 'healer-empower'), bulk: upgradeLevel(profile, 'healer-bulk'), shield: upgradeLevel(profile, 'healer-shield'), divine: upgradeLevel(profile, 'healer-divine'), swiftness: upgradeLevel(profile, 'healer-swiftness') } } : {}),
   };
 }

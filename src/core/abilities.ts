@@ -3,17 +3,16 @@ import { isCorrect } from './game';
 import type { BattleState, Pickup, PickupKind } from './battle';
 import type { Level, Word } from './types';
 import type { Point } from './world';
-import { applyHaste } from './buffs';
-import { MAX_TIME_BANK, rewindDistance, slowAmount, stasisSeconds, warpSeconds, type ChronoLevels } from './upgrades';
-import { rewind, stasis } from './battle';
+import { applyGuard, applyHaste } from './buffs';
+import { MAX_TIME_BANK, rewindDistance, slowAmount, stasisSeconds, warpSeconds, type BerserkLevels, type ChronoLevels, type TankLevels, type MageLevels, chainChance, echoChance, FIREBALL_RADIUS, fireballDamage, mageAreaRadius, meteorDamage, METEOR_RADIUS, missileBolts, NOVA_SLOW, novaSeconds, overloadChance, tauntSeconds, fortifyCharges, FORTIFY_SECONDS, bashSeconds, BASH_RADIUS } from './upgrades';
+import { isBoss as isBossType, bash, cleave, meteor, missiles, nova, rewind, scorch, stasis, type Enemy } from './battle';
 
-export const SHIELD_TAUNT_SECONDS = 8;
 const CLOCK_SPEED = 80;
 const CLOCK_SECONDS = 13;
 const SHIELD_SECONDS = 9;
 const PICKUP_DELAY: readonly [number, number] = [18, 30];
 /** Seconds between a class pickup's appearances, where it differs from the usual 18-30. */
-export const PICKUP_DELAYS: Record<string, readonly [number, number]> = { clock: PICKUP_DELAY, shield: PICKUP_DELAY, whirlwind: PICKUP_DELAY, rewind: [25, 40], haste: [25, 40], stasis: [50, 70] };
+export const PICKUP_DELAYS: Record<string, readonly [number, number]> = { clock: PICKUP_DELAY, shield: PICKUP_DELAY, whirlwind: PICKUP_DELAY, rampage: [25, 40], bloodbath: [60, 80], fireball: [25, 40], nova: [30, 45], missiles: [30, 45], meteor: [60, 80], rewind: [25, 40], haste: [25, 40], stasis: [50, 70], fortify: [25, 40], bash: [30, 45], quake: [60, 80] };
 
 export interface PickupSpec {
   owner: string;
@@ -23,10 +22,11 @@ export interface PickupSpec {
 }
 
 /** The pickups a class gets: chronomancers see clocks, tanks see shields, berserkers with Double swing see whirlwinds, healers one word per spell to cast on themselves (in co-op they cast on each other instead). */
-export function pickupKindsFor(playerClass: string | null | undefined, coop = false, healerLevels?: HealerBuffLevels, swingLevel = 0, chrono?: ChronoLevels): PickupKind[] {
+export function pickupKindsFor(playerClass: string | null | undefined, coop = false, healerLevels?: HealerBuffLevels, swingLevel = 0, chrono?: ChronoLevels, berserk?: BerserkLevels, tank?: TankLevels, mage?: MageLevels): PickupKind[] {
   if (playerClass === 'chronomancer') return ['clock', ...(chrono?.rewind ? (['rewind'] as const) : []), ...(chrono?.haste ? (['haste'] as const) : []), ...(chrono?.stasis ? (['stasis'] as const) : [])];
-  if (playerClass === 'tank') return ['shield'];
-  if (playerClass === 'berserker') return swingLevel > 0 ? ['whirlwind'] : [];
+  if (playerClass === 'tank') return ['shield', ...(tank?.fortify ? (['fortify'] as const) : []), ...(tank?.bash ? (['bash'] as const) : []), ...(tank?.quake ? (['quake'] as const) : [])];
+  if (playerClass === 'mage') return [...(mage?.fireball ? (['fireball'] as const) : []), ...(mage?.nova ? (['nova'] as const) : []), ...(mage?.missiles ? (['missiles'] as const) : []), ...(mage?.meteor ? (['meteor'] as const) : [])];
+  if (playerClass === 'berserker') return [...(swingLevel > 0 ? (['whirlwind'] as const) : []), ...(berserk?.rampage ? (['rampage'] as const) : []), ...(berserk?.bloodbath ? (['bloodbath'] as const) : [])];
   return playerClass === 'healer' && !coop ? spellsFor(healerLevels) : [];
 }
 
@@ -85,6 +85,9 @@ export interface ChronoContext {
   levels?: ChronoLevels;
   anchors?: Record<string, Point>;
   spawnRadius?: number;
+  tank?: TankLevels;
+  /** The Taunt duration level. */
+  tauntLevel?: number;
 }
 
 /** Adds the seconds a kill banks for the next freeze (Time bank). */
@@ -99,14 +102,57 @@ export function activatePickup(state: BattleState, pickup: Pickup, freezeSeconds
   if (pickup.kind === 'rewind') return rewind(state, rewindDistance(levels?.rewind ?? 0), chrono.anchors, chrono.spawnRadius);
   if (pickup.kind === 'stasis') return stasis(state, stasisSeconds(levels?.stasis ?? 0), chrono.anchors);
   if (pickup.kind === 'haste') return { ...state, buffs: applyHaste(state.buffs, levels?.haste ?? 0) };
-  if (pickup.kind === 'whirlwind') return state;
+  if (pickup.kind === 'whirlwind' || pickup.kind === 'rampage' || pickup.kind === 'bloodbath' || pickup.kind === 'quake' || pickup.kind === 'fireball' || pickup.kind === 'nova' || pickup.kind === 'missiles' || pickup.kind === 'meteor') return state;
+  if (pickup.kind === 'fortify') return { ...state, buffs: applyGuard(state.buffs, fortifyCharges(chrono.tank?.fortify ?? 0), FORTIFY_SECONDS) };
+  if (pickup.kind === 'bash') return bash(state, bashSeconds(chrono.tank?.bash ?? 0), BASH_RADIUS, chrono.anchors);
   if (isSpell(pickup.kind)) {
     const pickupTimers = { ...state.pickupTimers, [`${pickup.owner}:${pickup.kind}`]: spellCooldown(pickup.kind, selfHeal?.levels) };
     if (pickup.kind === 'heal') return { ...state, pickupTimers, baseHealth: Math.min(state.maxHealth, state.baseHealth + (selfHeal?.amount ?? 0)) };
     const buffs = applySpell(state.buffs, pickup.kind, selfHeal?.levels);
     return { ...state, pickupTimers, ...(buffs ? { buffs } : {}) };
   }
-  return { ...state, taunt: SHIELD_TAUNT_SECONDS, tauntBy: pickup.owner };
+  return { ...state, taunt: tauntSeconds(chrono.tauntLevel ?? 0), tauntBy: pickup.owner };
+}
+
+/** Tank Unbreakable: the health a lethal hit leaves instead, or null if it doesn't apply (spent, not owned, or a boss landed). */
+export function lastBreath(health: number, level: number, spent: boolean, landed: readonly Enemy[]): number | null {
+  if (health > 0 || level <= 0 || spent || landed.some((e) => isBossType(e.type))) return null;
+  return level;
+}
+
+/** Casts a mage's spell word (twice with Spell echo); null if kind isn't one. power is the Mage power level. */
+export function castMage(state: BattleState, kind: PickupKind, levels: MageLevels, goldFor: (baseGold: number) => number = (g) => g, origin: Point = { x: 0, y: 0 }, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } | null {
+  const once = (s: BattleState): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } => {
+    if (kind === 'fireball') return scorch(s, origin, FIREBALL_RADIUS, fireballDamage(levels.fireball), -1, goldFor, origin, words, rng);
+    if (kind === 'nova') return { state: nova(s, novaSeconds(levels.nova), NOVA_SLOW), hits: [] };
+    if (kind === 'missiles') return missiles(s, missileBolts(levels.missiles), goldFor, origin, words, rng);
+    return meteor(s, meteorDamage(levels.meteor), METEOR_RADIUS, goldFor, origin, words, rng);
+  };
+  if (kind !== 'fireball' && kind !== 'nova' && kind !== 'missiles' && kind !== 'meteor') return null;
+  const first = once(state);
+  if (rng() >= echoChance(levels.echo)) return first;
+  const second = once(first.state);
+  return { state: second.state, hits: [...first.hits, ...second.hits] };
+}
+
+/** Chain lightning and Overload: every kill may arc to the nearest enemy or explode in the blast radius. */
+export function mageFollowups(state: BattleState, hits: { enemy: Enemy; killed: boolean }[], levels: MageLevels, power: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = { x: 0, y: 0 }, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  let next = state;
+  const extra: { enemy: Enemy; killed: boolean }[] = [];
+  for (const { enemy, killed } of hits) {
+    if (!killed) continue;
+    if (rng() < chainChance(levels.chain)) {
+      const arc = cleave(next, enemy.pos, enemy.id, goldFor, origin, words, rng);
+      next = arc.state;
+      extra.push(...arc.hits);
+    }
+    if (rng() < overloadChance(levels.overload)) {
+      const boom = scorch(next, enemy.pos, mageAreaRadius(power), 1, enemy.id, goldFor, origin, words, rng);
+      next = boom.state;
+      extra.push(...boom.hits);
+    }
+  }
+  return { state: next, hits: extra };
 }
 
 export type { Word };

@@ -225,7 +225,7 @@ export function clickCloudWord(state: BattleState, enemyId: number, index: numbe
   return { state: { ...state, enemies }, result: word.correct ? 'ok' : 'bad', cleared };
 }
 
-export type PickupKind = 'clock' | 'shield' | 'whirlwind' | 'rewind' | 'haste' | 'stasis' | Spell;
+export type PickupKind = 'clock' | 'shield' | 'whirlwind' | 'rampage' | 'bloodbath' | 'fortify' | 'bash' | 'quake' | 'fireball' | 'nova' | 'missiles' | 'meteor' | 'rewind' | 'haste' | 'stasis' | Spell;
 
 /** A word-carrying item only its owner can claim: a clock flying past (chronomancer) or a shield (tank). */
 export interface Pickup {
@@ -357,6 +357,8 @@ export interface BattleField {
   spawnRadius?: number;
   /** Stretches the spawn ring into an ellipse, so a tall or wide screen is used in full. */
   spawnStretch?: Point;
+  /** Tank Bulwark: chance that a hit is blocked completely while taunting. */
+  tauntBlock?: number;
 }
 
 const ORIGIN: Point = { x: 0, y: 0 };
@@ -461,7 +463,8 @@ export function stepBattle(
     const next = dist - travel;
     if (next <= world.base.wallRadius) {
       const damage = damageTaken(e.type, wallLevel + bulkBonus(buffs), e.damage);
-      const absorbed = absorbDamage(buffs, taunt > 0 && damage < LETHAL_DAMAGE ? Math.max(1, Math.ceil(damage / 2)) : damage);
+      const blocked = taunt > 0 && damage < LETHAL_DAMAGE && (field?.tauntBlock ?? 0) > 0 && rand() < field!.tauntBlock!;
+      const absorbed = blocked ? { damage: 0, buffs } : absorbDamage(buffs, taunt > 0 && damage < LETHAL_DAMAGE ? Math.max(1, Math.ceil(damage / 2)) : damage);
       buffs = absorbed.buffs;
       baseHealth -= absorbed.damage;
       landed.push(e);
@@ -605,8 +608,10 @@ export function fire(
   rng: () => number = Math.random,
   splashRadius = 0,
   crit = false,
+  execute = 0,
+  splashBonus = 0,
 ): FireResult {
-  const direct = fireDirect(state, typed, goldFor, damage, origin, words, rng, crit);
+  const direct = fireDirect(state, typed, goldFor, damage, origin, words, rng, crit, execute);
   const hits = direct.hit ? [{ enemy: direct.hit, killed: direct.killed }] : [];
   if (!direct.hit || splashRadius <= 0) return { ...direct, hits };
   const blast: Blast = { pos: direct.hit.pos, radius: splashRadius, ttl: BLAST_SECONDS };
@@ -619,9 +624,10 @@ export function fire(
   const splashHits: { enemy: Enemy; killed: boolean }[] = [];
   const enemies = direct.state.enemies.map((enemy) => {
     if (!nearby.some((e) => e.id === enemy.id)) return enemy;
-    const killed = enemy.lives <= damage;
+    const splash = damage + splashBonus;
+    const killed = enemy.lives <= splash;
     splashHits.push({ enemy, killed });
-    popups.push(damagePopup(enemy.pos, damage, crit));
+    popups.push(damagePopup(enemy.pos, splash, crit));
     if (killed) {
       popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS });
       return null;
@@ -631,7 +637,7 @@ export function fire(
       const free = words.filter((w) => !taken.has(w.id));
       if (free.length > 0) word = free[Math.floor(rng() * free.length)]!;
     }
-    return { ...enemy, word, lives: enemy.lives - damage };
+    return { ...enemy, word, lives: enemy.lives - splash };
   }).filter((enemy): enemy is Enemy => enemy !== null);
   return {
     ...direct,
@@ -642,7 +648,22 @@ export function fire(
 
 /** The berserker's whirlwind: hits up to `count` random enemies that can be hurt for `damage` each. */
 export function swing(state: BattleState, count: number, damage: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
-  const targets = shuffled(state.enemies.filter((e) => !isShielded(e)), rng).slice(0, count);
+  return hurt(state, shuffled(state.enemies.filter((e) => !isShielded(e)), rng).slice(0, count), damage, goldFor, origin, words, rng);
+}
+
+/** Berserker Cleave: 1 damage to the enemy nearest t, other than xceptId. */
+export function cleave(state: BattleState, at: Point, exceptId: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  const near = state.enemies.filter((e) => e.id !== exceptId && !isShielded(e)).sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y))[0];
+  return near ? hurt(state, [near], 1, goldFor, origin, words, rng) : { state, hits: [] };
+}
+
+/** Berserker Bloodbath: kills every regular enemy with 1 or 2 lives left. */
+export function bloodbath(state: BattleState, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  return hurt(state, state.enemies.filter((e) => e.lives <= 2 && !isBoss(e.type) && !isShielded(e)), 2, goldFor, origin, words, rng);
+}
+
+/** Deals damage to each of 	argets, with beams, popups and gold for kills. */
+function hurt(state: BattleState, targets: Enemy[], damage: number, goldFor: (baseGold: number) => number, origin: Point, words: Word[], rng: () => number): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
   if (targets.length === 0) return { state, hits: [] };
   const taken = new Set(state.enemies.map((e) => e.word.id));
   const popups: BattleState['popups'] = [];
@@ -666,6 +687,57 @@ export function swing(state: BattleState, count: number, damage: number, goldFor
     return { ...enemy, word, lives: enemy.lives - damage };
   }).filter((enemy): enemy is Enemy => enemy !== null);
   return { state: { ...state, enemies, popups: [...state.popups, ...popups], beams: [...state.beams, ...beams] }, hits };
+}
+
+/** Tank Retaliation: the count enemies nearest t take damage. */
+export function strike(state: BattleState, count: number, damage: number, at: Point, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  const near = state.enemies.filter((e) => !isShielded(e)).sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y)).slice(0, count);
+  return hurt(state, near, damage, goldFor, origin, words, rng);
+}
+
+/** Tank Shield bash: every enemy within adius of its base is stunned for seconds. */
+export function bash(state: BattleState, seconds: number, radius: number, anchors: Record<string, Point> = {}): BattleState {
+  return {
+    ...state,
+    enemies: state.enemies.map((e) => {
+      const anchor = (e.target && anchors[e.target]) || ORIGIN;
+      return !isShielded(e) && Math.hypot(e.pos.x - anchor.x, e.pos.y - anchor.y) <= radius ? { ...e, stasis: Math.max(seconds, e.stasis ?? 0) } : e;
+    }),
+  };
+}
+
+/** Tank Earthquake: 1 damage to every regular enemy, then all enemies are pushed back distance. */
+export function quake(state: BattleState, distance: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random, anchors: Record<string, Point> = {}, spawnRadius = SPAWN_RADIUS): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  const hurted = hurt(state, state.enemies.filter((e) => !isBoss(e.type) && !isShielded(e)), 1, goldFor, origin, words, rng);
+  return { state: rewind(hurted.state, distance, anchors, spawnRadius), hits: hurted.hits };
+}
+
+type Hits = { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] };
+const within = (state: BattleState, at: Point, radius: number, except = -1): Enemy[] => state.enemies.filter((e) => e.id !== except && !isShielded(e) && Math.hypot(e.pos.x - at.x, e.pos.y - at.y) <= radius);
+
+/** Mage Fireball and Overload: damage to every enemy within adius of t, apart from xceptId. */
+export function scorch(state: BattleState, at: Point, radius: number, damage: number, exceptId = -1, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): Hits {
+  const hurted = hurt(state, within(state, at, radius, exceptId), damage, goldFor, origin, words, rng);
+  return { ...hurted, state: { ...hurted.state, blasts: [...(hurted.state.blasts ?? []), { pos: at, radius, ttl: BLAST_SECONDS }] } };
+}
+
+/** Mage Frost nova: every enemy moves at slow less speed for seconds. */
+export function nova(state: BattleState, seconds: number, slow: number): BattleState {
+  return { ...state, slowTtl: Math.max(state.slowTtl ?? 0, seconds), slowFactor: 1 - slow };
+}
+
+/** Mage Arcane missiles: count bolts of 1 damage at the weakest enemies. */
+export function missiles(state: BattleState, count: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): Hits {
+  const weakest = state.enemies.filter((e) => !isShielded(e)).sort((a, b) => a.lives - b.lives).slice(0, count);
+  return hurt(state, weakest, 1, goldFor, origin, words, rng);
+}
+
+/** Mage Meteor: lands on the toughest enemy and hits everything within adius of it. */
+export function meteor(state: BattleState, damage: number, radius: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): Hits {
+  const target = state.enemies.filter((e) => !isShielded(e)).sort((a, b) => b.lives - a.lives)[0];
+  if (!target) return { state, hits: [] };
+  const hurted = hurt(state, within(state, target.pos, radius), damage, goldFor, origin, words, rng);
+  return { ...hurted, state: { ...hurted.state, blasts: [...(hurted.state.blasts ?? []), { pos: target.pos, radius, ttl: BLAST_SECONDS }] } };
 }
 
 /** Chronomancer Rewind: pushes every enemy distance back towards where it spawned. */
@@ -710,11 +782,13 @@ export function fireMiss(state: BattleState, rng: () => number = Math.random, or
 
 /** Fires the turret at the enemy closest to the base whose word matches `typed`. */
 /** `goldFor` turns an enemy's base gold into what the player actually earns; `damage` is the laser strength. */
-function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random, crit = false): Omit<FireResult, 'hits'> {
+function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: number) => number = (g) => g, damage = 1, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random, crit = false, execute = 0): Omit<FireResult, 'hits'> {
   const away = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
   const matches = state.enemies.filter((e) => !isShielded(e) && isCorrect(e.word, typed)).sort((a, b) => away(a.pos) - away(b.pos));
   const hit = matches[0];
   if (!hit) return { state, hit: null, killed: false };
+  // Berserker Execute: a hit on a weakened regular enemy kills it outright.
+  if (execute > 0 && !isBoss(hit.type) && hit.lives / hit.maxLives <= execute) damage = Math.max(damage, hit.lives);
   const killed = hit.lives <= damage;
   const base = {
     ...state,
