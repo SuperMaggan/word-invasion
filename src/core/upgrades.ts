@@ -69,6 +69,17 @@ export function hasArtifact(profile: PlayerProfile, id: string): boolean {
 const tierOf = (a: ArtifactDef): ArtifactTier => (a.epic ? 'epic' : a.common ? 'common' : 'boss');
 const DROP_CHANCE: Record<ArtifactTier, number> = { common: COMMON_DROP_CHANCE, boss: ARTIFACT_DROP_CHANCE, epic: EPIC_DROP_CHANCE };
 
+const percent = (chance: number): string => `${+(chance * 100).toFixed(2)}%`;
+
+/** Where an artifact comes from and how likely each kill is to drop one of its tier (a missing one is picked at random). */
+export function artifactSource(def: ArtifactDef): string {
+  const tier = tierOf(def);
+  const chance = percent(DROP_CHANCE[tier]);
+  if (tier === 'epic') return `Epic: ${chance} chance each time you defeat a raid boss (difficulty 10 or 20).`;
+  if (tier === 'common') return `Common: ${chance} chance each time any enemy is defeated.`;
+  return `${chance} chance each time you defeat a boss.`;
+}
+
 /** Maybe awards a random artifact of the tier the player doesn't own yet; it is equipped when a slot is free. */
 export function dropArtifact(profile: PlayerProfile, rng: () => number, tier: ArtifactTier = 'boss'): { profile: PlayerProfile; artifact: ArtifactDef } | null {
   const owned = profile.artifacts ?? [];

@@ -1,5 +1,5 @@
 import type { PlayerProfile } from '../core/types';
-import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
+import { ARTIFACTS, artifactSource, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
 import { drawUpgradeIcon } from '../ui/worldRenderer';
 import { repo, root } from '../app/context';
 import { showIntro } from './intro';
@@ -74,7 +74,8 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
     const def = ARTIFACTS.find((a) => a.id === active[i]);
     return `<span class="slot${def ? ' filled' : ''}    ${def?.epic ? ' epic' : ''}${def?.common ? ' common' : ''}">${def ? def.icon : ''}</span>`;
   }).join('');
-      panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}</div><div class="artifact-grid"></div><p class="desc artifact-detail">Bosses sometimes drop artifacts, and any enemy can very rarely drop a common one. Tap one to equip it.</p>`;
+  const found = ARTIFACTS.filter((a) => owned.includes(a.id)).length;
+  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}<span class="artifact-found">Found ${found}/${ARTIFACTS.length}</span></div><div class="artifact-grid"></div><p class="desc artifact-detail">Tap an owned artifact to equip it, or point at a "?" to see how it drops.</p><p class="desc artifact-rates">Drop chances per kill: ${[ARTIFACTS.find((a) => !a.epic && !a.common), ARTIFACTS.find((a) => a.epic), ARTIFACTS.find((a) => a.common)].map((a) => (a ? artifactSource(a) : '')).join(' ')}</p>`;
   const grid = panel.querySelector('.artifact-grid')!;
   const detail = panel.querySelector<HTMLElement>('.artifact-detail')!;
   for (const def of ARTIFACTS) {
@@ -83,7 +84,7 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
     const tile = document.createElement('button');
     tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}${def.epic ? ' epic' : ''}${def.common ? ' common' : ''}`;
     tile.innerHTML = isOwned ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span>` : `<span class="a-icon">?</span><span class="a-name">Not found</span>`;
-    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : def.epic ? 'Epic artifact. Only the raid boss (difficulty 10 or 20) can drop it.' : def.common ? 'Common artifact. Any enemy has a tiny chance to drop it.' : 'Not found yet. Defeat a boss for a chance to get it.';
+    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : `Not found yet. ${artifactSource(def)}`;
     tile.title = text;
     tile.disabled = !isOwned || (!isActive && active.length >= MAX_ACTIVE_ARTIFACTS);
     tile.addEventListener('mouseenter', () => (detail.textContent = text));

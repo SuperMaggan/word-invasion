@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
-import { ARTIFACTS, dropArtifact, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
+import { ARTIFACTS, artifactSource, dropArtifact, buyUpgrade, chooseClass, rollCrit, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -15,6 +15,13 @@ describe('upgrades', () => {
     expect(toggleArtifact(p, p.artifacts![3]!)).toBeNull();
     expect(goldForKill(p, 2)).toBe(3);
     expect(goldForKill(toggleArtifact(p, 'lucky-coin')!, 2)).toBe(2);
+  });
+
+  it('describes where each artifact tier drops, with its chance', () => {
+    const text = (pick: (a: (typeof ARTIFACTS)[number]) => boolean) => artifactSource(ARTIFACTS.find(pick)!);
+    expect(text((a) => !a.epic && !a.common)).toContain('20% chance');
+    expect(text((a) => !!a.epic)).toContain('raid boss');
+    expect(text((a) => !!a.common)).toContain('0.1% chance');
   });
 
   it('drops epic artifacts only from the raid boss', () => {
