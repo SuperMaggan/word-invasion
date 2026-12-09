@@ -7,6 +7,7 @@ import type { Level } from '../src/core/types';
 import { DEFAULT_PORT, type ClientMessage } from '../src/net/protocol';
 import { RoomManager } from './rooms';
 import { AccountStore } from './accountStore';
+import { backupData } from './backup';
 
 const ADMIN_NAME = 'Supermagnus';
 import { WorldStore } from './worldStore';
@@ -246,4 +247,17 @@ wss.on('connection', (socket: WebSocket, req: IncomingMessage) => {
 });
 
 setInterval(() => rooms.tick(1 / TICK_HZ), 1000 / TICK_HZ);
+
+// Daily snapshots next to the data (on Fly, the same volume); checked hourly so a restart never skips a day.
+const backupDir = process.env.BACKUP_DIR ?? `${accountsDir}/../backups`;
+function backup(): void {
+  try {
+    const made = backupData({ accounts: accountsDir, worlds: worldsDir }, backupDir);
+    if (made) console.log(`Backed up accounts and worlds to ${backupDir}/${made}`);
+  } catch (error) {
+    console.error('Backup failed', error);
+  }
+}
+backup();
+setInterval(backup, 3_600_000);
 http.listen(port, () => console.log(`Word Invasion server listening on http://localhost:${port} (ws and /api/worlds)`));
