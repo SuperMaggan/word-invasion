@@ -1,0 +1,299 @@
+.screen .buy {
+  width: auto;
+  padding: 6px 14px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.upgrade {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  margin: 10px 0;
+}
+.upgrade .info {
+  flex: 1;
+}
+.upgrade .desc {
+  font-size: 0.8em;
+  font-style: italic;
+  margin: 2px 0 6px;
+}
+.buyrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.buyrow .pills {
+  margin: 0;
+}
+.pills {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 8px 0;
+}
+.pill {
+  width: 22px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(43, 33, 22, 0.25);
+}
+.pill.on {
+  background: #3fae49;
+}
+.upgrade-section h2,
+.upgrade h3 {
+  margin: 4px 0;
+}
+.upgrade-head {
+  position: sticky;
+  top: -16px;
+  z-index: 5;
+  align-self: stretch;
+  margin-top: -16px !important;
+  padding: 12px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--screen-inner, #c4ad88);
+  border-bottom: 2px solid rgba(43, 33, 22, 0.25);
+  box-shadow: 0 4px 8px rgba(43, 33, 22, 0.15);
+}
+.upgrade-head h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+.upgrade-stats {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: bold;
+}
+.upgrade-stats .gold,
+.upgrade-stats .upgrade-percent {
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+.upgrade-stats .upgrade-percent {
+  color: #9be58a;
+}
+.upgrade-head .tabs {
+  margin-bottom: 0;
+}
+.sections {
+  width: 100%;
+  max-width: 580px;
+  padding: 0 12px 80px;
+  box-sizing: border-box;
+}
+.upgrade-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.upgrade-section > p {
+  grid-column: 1 / -1;
+}
+.upgrade-section .upgrade {
+  margin: 0;
+  gap: 8px;
+  padding: 8px;
+  align-items: flex-start;
+}
+.upgrade .icon {
+  width: 44px !important;
+  height: 44px !important;
+  flex: none;
+}
+.upgrade h3 {
+  font-size: 0.95rem;
+}
+.upgrade .desc {
+  font-size: 0.7em;
+  margin: 2px 0 4px;
+}
+.upgrade .buyrow {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.upgrade .buyrow .pills {
+  gap: 3px;
+}
+.upgrade .pill {
+  width: 11px;
+  height: 8px;
+}
+.upgrade .buy {
+  width: 96px;
+  padding: 5px 8px;
+  font-size: 0.95rem;
+}
+.upgrade {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid transparent;
+}
+.upgrade.affordable {
+  border-color: rgba(63, 174, 73, 0.7);
+}
+.upgrade.maxed {
+  opacity: 0.75;
+}
+.upgrade .buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.screen .tab {
+  width: auto;
+  padding: 8px 22px;
+  font-size: 1.05rem;
+  opacity: 0.7;
+}
+.screen .tab.selected {
+  opacity: 1;
+  font-weight: bold;
+  outline: 3px solid #3fae49;
+}
+.artifact-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.artifact-slots .slot {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  border-radius: 8px;
+  border: 2px dashed rgba(0, 0, 0, 0.3);
+}
+.artifact-slots .slot.filled {
+  border: 2px solid #3fae49;
+  background: rgba(63, 174, 73, 0.2);
+}
+.artifact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 84px);
+  gap: 6px;
+  justify-content: center;
+}
+.screen .artifact-grid .artifact {
+  width: 84px;
+  height: 84px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.7rem;
+  line-height: 1.1;
+  border-radius: 10px;
+}
+.artifact .a-icon {
+  font-size: 28px;
+  line-height: 1.1;
+}
+.artifact .a-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.artifact:not(.owned) {
+  opacity: 0.7;
+}
+.artifact.active {
+  outline: 3px solid #3fae49;
+}
+.artifact.epic.owned {
+  background: linear-gradient(160deg, #8e3fd6, #5a1f9a);
+  color: #fff;
+  border-color: #c58bff;
+}
+.artifact.epic:not(.owned) {
+  border-color: #8e3fd6;
+}
+.artifact-slots .slot.filled.epic {
+  border-color: #a95cf0;
+  background: rgba(169, 92, 240, 0.3);
+}
+.epic {
+  color: #a95cf0;
+}
+.artifact.epic.owned .a-name {
+  color: #fff;
+}
+.artifact.common.owned {
+  background: linear-gradient(160deg, #b5b5b5, #7d7d7d);
+  color: #222;
+  border-color: #d8d8d8;
+}
+.artifact.common:not(.owned) {
+  border-color: #8a8a8a;
+}
+.artifact-slots .slot.filled.common {
+  border-color: #9a9a9a;
+  background: rgba(150, 150, 150, 0.35);
+}
+.artifact-detail {
+  text-align: center;
+  min-height: 2.4em;
+}
+.upgrade.class .buy {
+  width: auto;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.upgrade.class .class-icon {
+  width: 44px;
+  flex: none;
+  text-align: center;
+  font-size: 32px;
+}
+.upgrade.class.chosen {
+  background: rgba(63, 174, 73, 0.2);
+  border-radius: 8px;
+}
+.mp-card .heal {
+  margin-top: 4px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #2e9e4a;
+  font-weight: bold;
+  font-size: 15px;
+}
+table.stats {
+  margin: 8px auto;
+  border-collapse: collapse;
+  text-align: left;
+}
+table.stats th,
+table.stats td {
+  padding: 4px 14px;
+}
+table.stats th {
+  border-bottom: 2px solid rgba(43, 33, 22, 0.4);
+}
+.gold.total {
+  font-size: 1.4rem;
+  font-weight: bold;
+}

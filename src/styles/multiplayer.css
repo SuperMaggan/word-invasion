@@ -1,0 +1,184 @@
+.mp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  width: 300px;
+}
+.mp-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: bold;
+  text-align: left;
+}
+.mp-form input,
+.mp-form select {
+  padding: 8px;
+  font-size: 1rem;
+  border-radius: 6px;
+  border: 2px solid #6b5436;
+  background: #f3e6c8;
+}
+.mp-form .level-select-row {
+  position: relative;
+  width: 100%;
+}
+.screen .mp-form .level-select-row > .mp-level-toggle {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.screen .mp-form .world-select-toggle {
+  width: 54px;
+}
+.screen .mp-form .world-option {
+  width: 72px;
+}
+.mp-form .world-options {
+  left: 0;
+  transform: none;
+}
+.mp-level-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 2px solid rgba(43, 33, 22, 0.6);
+  border-radius: 10px;
+  background: rgba(43, 33, 22, 0.9);
+}
+.mp-level-options[hidden] {
+  display: none;
+}
+.mp-level-options button.selected {
+  outline: 3px solid #ffe27a;
+}
+.screen .mp-form .difficulty-toggle {
+  width: 54px;
+  height: 54px;
+  padding: 5px;
+}
+.screen .mp-form .skull {
+  width: 44px;
+  height: 48px;
+  padding: 3px;
+}
+.mp-form button,
+.mp-form .modes {
+  width: 100%;
+}
+.screen .mp-form button {
+  width: 100%;
+}
+.modes {
+  display: flex;
+  gap: 8px;
+}
+.screen .modes button {
+  width: 50%;
+}
+.modes button.selected {
+  outline: 3px solid #ffe27a;
+}
+.error {
+  color: #8b1a1a;
+  min-height: 1.2em;
+  margin: 0;
+}
+.result {
+  text-align: center;
+}
+.result h2 {
+  margin: 0;
+}
+.players,
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+.rooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(420px, 90%);
+  max-height: 30%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rooms li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(43, 33, 22, 0.12);
+}
+.rooms li.empty {
+  justify-content: center;
+  font-style: italic;
+}
+.mp-hud {
+  position: absolute;
+  top: 60px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.mp-card {
+  min-width: 110px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(20, 20, 20, 0.7);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}
+.mp-card.you {
+  outline: 2px solid #ffe27a;
+}
+.mp-card.out {
+  opacity: 0.45;
+}
+.mp-card .hearts {
+  color: #ff5a5a;
+}
+.mp-card .attack {
+  margin-top: 4px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #c0392b;
+  font-weight: bold;
+  font-size: 15px;
+}
+.mp-toast {
+  position: absolute;
+  bottom: 40px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 6px #000;
+  pointer-events: none;
+}

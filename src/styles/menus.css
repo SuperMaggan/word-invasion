@@ -1,0 +1,250 @@
+.screen h1 {
+  font-size: 3rem;
+  margin: 0 0 24px;
+}
+.screen button {
+  width: 240px;
+  padding: 12px;
+  font-size: 1.2rem;
+}
+.screen #back {
+  position: absolute;
+  bottom: 32px;
+  left: 12px;
+  z-index: 6;
+  width: auto;
+  padding: 6px 12px;
+  font-size: 1rem;
+}
+.screen #back::before {
+  content: '← ';
+}
+.screen h1.world-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  line-height: 1;
+}
+.world-title-icon {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 48px;
+}
+.week-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.screen .week-row > button:first-child {
+  width: 178px;
+}
+.difficulty-picker {
+  position: relative;
+}
+.continue-title,
+.continue-description {
+  display: block;
+}
+.continue-description {
+  font-size: 0.85em;
+  font-weight: normal;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+.continue-play {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.3em;
+}
+.screen #continue {
+  position: relative;
+  padding-left: 44px;
+  padding-right: 44px;
+}
+.continue-skull {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+}
+.screen .difficulty-toggle {
+  width: 54px;
+  height: 54px;
+  padding: 5px;
+}
+.difficulty-toggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.difficulty-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
+  gap: 6px;
+  padding: 8px;
+  border: 2px solid rgba(43, 33, 22, 0.6);
+  border-radius: 10px;
+  background: rgba(43, 33, 22, 0.9);
+}
+.difficulty-options[hidden] {
+  display: none;
+}
+.screen .skull {
+  width: 44px;
+  height: 48px;
+  padding: 3px;
+  border-radius: 6px;
+  font-size: 1rem;
+  position: relative;
+}
+.skull.selected {
+  outline: 3px solid #ffe27a;
+}
+.skull svg {
+  display: block;
+}
+.skull:disabled {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+.skull.cleared::after {
+  content: '✓';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  font-size: 11px;
+  line-height: 1;
+  color: #7dff8a;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+.level-select-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+}
+.screen .level-select-row > #select {
+  width: 178px;
+}
+.world-picker {
+  position: relative;
+}
+.screen .world-select-toggle {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 4px;
+  font-size: 2rem;
+}
+.world-select-toggle svg {
+  width: 40px;
+  height: 28px;
+}
+.world-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 8px;
+  padding: 8px;
+  transform: translateX(-50%);
+  border: 2px solid rgba(43, 33, 22, 0.6);
+  border-radius: 10px;
+  background: rgba(43, 33, 22, 0.9);
+}
+.world-options[hidden] {
+  display: none;
+}
+.screen .world-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  aspect-ratio: 1;
+}
+.world-option-icon {
+  display: block;
+  width: 48px;
+  height: 32px;
+  font-size: 1.8rem;
+  line-height: 32px;
+}
+.world-option-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.65rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.world-option.selected {
+  outline: 3px solid #ffe27a;
+}
+.world-add .world-option-icon {
+  font-size: 2.2rem;
+  font-weight: bold;
+  text-align: center;
+}
+.world-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 240px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: rgba(43, 33, 22, 0.15);
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.world-check input {
+  width: 20px;
+  height: 20px;
+}
+.world-check-icon {
+  display: block;
+  width: 40px;
+  height: 28px;
+}
+.world-check-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen .world-edit { width: 32px; height: 32px; padding: 0; flex: none; font-size: 16px; }
+.screen.editor { align-items: stretch; justify-content: flex-start; padding: 16px max(16px, calc((100% - 600px) / 2)); gap: 8px; }
+.editor h1 { text-align: center; margin: 0; }
+.editor input[type='text'], .editor input:not([type]), .editor textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; }
+.editor input[type='checkbox'] { width: auto; }
+.editor-head { display: flex; gap: 8px; align-items: center; }
+.editor-head input { flex: 1; min-width: 0; height: 48px; }
+.screen .editor-pick { width: 48px; height: 48px; padding: 0; font-size: 24px; flex: none; }
+.editor-head .difficulty-picker { flex: none; }
+.editor-options { position: absolute; top: calc(100% + 8px); left: 0; z-index: 6; display: grid; grid-template-columns: repeat(6, 48px); max-height: 260px; overflow-x: hidden; overflow-y: auto; gap: 6px; padding: 8px; border: 2px solid rgba(43, 33, 22, 0.6); border-radius: 10px; background: rgba(43, 33, 22, 0.9); }
+.editor-pick svg { display: block; width: 34px; height: 24px; margin: auto; }
+.editor-options.right { left: auto; right: 0; }
+.editor-options[hidden] { display: none; }
+.editor-label { font-weight: bold; text-align: left; }
+.editor-pick.selected { outline: 3px solid #ffe27a; }
+.editor-level { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px; margin-bottom: 8px; background: rgba(0, 0, 0, 0.25); border-radius: 8px; }
+.editor-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.screen .editor-level .lremove { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; font-size: 12px; border-radius: 50%; line-height: 1; }
+.editor-level .lname { padding-right: 24px; }
+.editor > button, .editor > div > button { align-self: center; }
+.editor > div:last-child { text-align: center; }
+.editor-error { min-height: 1.2em; color: #7a1010; text-align: center; }

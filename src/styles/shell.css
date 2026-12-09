@@ -1,0 +1,248 @@
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #2a241c;
+  font-family: system-ui, sans-serif;
+}
+/* Every screen, including the game, lives in this same centred square. */
+#app {
+  --stage: min(100vw, 100vh);
+  width: var(--stage);
+  height: var(--stage);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 6px solid var(--frame, #6b5436);
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #1c1812, 0 8px 30px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #3a2d1c;
+}
+#app,
+#footer {
+  grid-area: 1 / 1;
+}
+#footer {
+  --stage: min(100vw, 100vh);
+  width: var(--stage);
+  height: var(--stage);
+  position: relative;
+  pointer-events: none;
+  z-index: 10;
+}
+.version,
+.author {
+  position: absolute;
+  bottom: 8px;
+  z-index: 5;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 3px #000;
+}
+.version {
+  left: 10px;
+}
+.author {
+  right: 10px;
+}
+.account {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account button {
+  width: auto;
+}
+.corner-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  width: auto;
+  font-size: 18px;
+  line-height: 1;
+}
+.bestiary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 120px);
+  gap: 8px;
+  justify-content: center;
+}
+.screen .bestiary-tile {
+  width: 120px;
+  height: 110px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.bestiary-tile.selected {
+  outline: 3px solid #3fae49;
+}
+.bestiary-tile.unseen {
+  filter: grayscale(1) brightness(0.5);
+  opacity: 0.6;
+}
+.bestiary-detail {
+  max-width: 420px;
+  margin-top: 12px;
+  text-align: center;
+}
+.bestiary-detail h2 {
+  margin: 0 0 4px;
+}
+.bestiary-stats {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.bestiary-stats div {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.75rem;
+}
+.bestiary-stats b {
+  font-size: 1.2rem;
+}
+#stats svg {
+  display: block;
+}
+.account-menu-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account .dev-toggle {
+  display: inline-flex;
+  flex: none;
+  width: auto !important;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(43, 33, 22, 0.85);
+  color: #ffe9b8;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.account .dev-toggle input {
+  flex: none;
+  width: 12px !important;
+  height: 12px;
+  margin: 0;
+}
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid rgba(43, 33, 22, 0.6);
+  border-radius: 10px;
+  background: rgba(43, 33, 22, 0.92);
+}
+.account-menu[hidden] {
+  display: none;
+}
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 38px);
+  gap: 4px;
+}
+.account .avatar-option {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+.avatar-option.selected {
+  outline: 3px solid #ffe27a;
+}
+.account .account-logout {
+  width: 100%;
+}
+.admin-users {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+.highscores[hidden] {
+  display: none;
+}
+.highscores {
+  border-collapse: collapse;
+  min-width: 320px;
+}
+.highscores th,
+.highscores td {
+  padding: 6px 14px;
+  text-align: left;
+}
+.admin-dialog {
+  background: var(--screen-inner, #c4ad88);
+  color: #2b2116;
+  border: 3px solid #6b5436;
+  border-radius: 10px;
+  padding: 18px 22px;
+  max-width: min(92vw, 480px);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.admin-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.admin-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.admin-users table[hidden],
+.admin-reset[hidden] {
+  display: none;
+}
+.account .login-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: min(90vw, 480px);
+}
+.login-status {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: right;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+.account input {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 2px solid #6b5436;
+  background: #f3e6c8;
+  width: 130px;
+}
+.account button {
+  padding: 6px 12px;
+  font-size: 14px;
+}

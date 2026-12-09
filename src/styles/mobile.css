@@ -1,0 +1,65 @@
+/* Phones and tablets: an input field brings up the keyboard, and the game sits at the top so the keyboard doesn't cover it. */
+.touch-input,
+.touch-pause {
+  display: none;
+}
+@media (pointer: coarse) {
+  body {
+    place-items: start center;
+    touch-action: manipulation;
+    position: fixed;
+    inset: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #app,
+  #footer {
+    width: 100vw;
+    height: var(--vvh, 100dvh);
+  }
+  .touch-input {
+    display: block;
+    position: absolute;
+    left: 8px;
+    right: 56px;
+    bottom: 8px;
+    z-index: 8;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 12px;
+    font: 18px system-ui, sans-serif;
+    border: 2px solid #4a3320;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.9);
+  }
+  .battle .hint {
+    display: none;
+  }
+  .touch-pause {
+    display: block;
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 8;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font-size: 18px;
+  }
+  .screen h1 {
+    font-size: 2.2rem;
+    margin-bottom: 16px;
+  }
+  .screen .items,
+  .screen .mp-form {
+    max-width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .screen.editor {
+    padding: 12px;
+  }
+  .screen.intro h1 {
+    letter-spacing: 1px;
+  }
+}
