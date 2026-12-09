@@ -1,0 +1,192 @@
+import { BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
+import { type World } from '../core/world';
+import { laserLook } from './defense';
+
+export function drawBlasts(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+  ctx.save();
+  for (const b of battle.blasts ?? []) {
+    const t = 1 - b.ttl / BLAST_SECONDS;
+    const r = b.radius * (0.4 + 0.6 * Math.min(1, t * 2.5));
+    ctx.globalAlpha = 1 - t;
+    const g = ctx.createRadialGradient(b.pos.x, b.pos.y, 0, b.pos.x, b.pos.y, r);
+    g.addColorStop(0, 'rgba(190, 130, 255, 0.5)');
+    g.addColorStop(1, 'rgba(120, 80, 255, 0.15)');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#d9b3ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(b.pos.x, b.pos.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawExplosions(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+  ctx.save();
+  for (const x of battle.explosions) {
+    const t = 1 - x.ttl / EXPLOSION_SECONDS;
+    const r = 15 + t * 55;
+    ctx.globalAlpha = 1 - t;
+    const g = ctx.createRadialGradient(x.pos.x, x.pos.y, 0, x.pos.x, x.pos.y, r);
+    g.addColorStop(0, '#fffbd0');
+    g.addColorStop(0.4, '#ffb030');
+    g.addColorStop(0.8, '#e0401a');
+    g.addColorStop(1, 'rgba(224, 64, 26, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x.pos.x, x.pos.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    // Debris sparks flying outwards.
+    ctx.fillStyle = '#ffd34d';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      const d = r * 1.2;
+      ctx.beginPath();
+      ctx.arc(x.pos.x + Math.cos(a) * d, x.pos.y + Math.sin(a) * d, 3 * (1 - t) + 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function drawMissedAnswers(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+  ctx.save();
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const m of battle.missed) {
+    const t = 1 - m.ttl / MISSED_ANSWER_SECONDS;
+    const dist = 30 + t * 70;
+    const x = m.pos.x + m.drift.x * dist;
+    const y = m.pos.y + m.drift.y * dist;
+    ctx.globalAlpha = Math.min(1, m.ttl / (MISSED_ANSWER_SECONDS * 0.4));
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(60, 10, 10, 0.9)';
+    ctx.strokeText(m.text, x, y);
+    ctx.fillStyle = '#ffe9a0';
+    ctx.fillText(m.text, x, y);
+  }
+  ctx.restore();
+}
+
+export function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+  ctx.save();
+  ctx.font = 'bold 26px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const p of battle.popups) {
+    const t = 1 - p.ttl / POPUP_SECONDS;
+    const y = p.pos.y - 50 - t * 40;
+    ctx.globalAlpha = Math.min(1, p.ttl / (POPUP_SECONDS * 0.5));
+    const text = p.label ?? `+${p.amount}`;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = p.label ? '#3a1010' : '#5a3d00';
+    ctx.strokeText(text, p.pos.x, y);
+    ctx.fillStyle = p.label ? '#ff8a8a' : '#ffd34d';
+    ctx.fillText(text, p.pos.x, y);
+  }
+  ctx.restore();
+}
+
+export function drawBeams(ctx: CanvasRenderingContext2D, battle: BattleState, laserOf: number | ((b: Beam) => number) = 0): void {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const b of battle.beams) {
+    const laser = typeof laserOf === 'number' ? laserOf : laserOf(b);
+    const look = laserLook(laser);
+    const alpha = Math.min(1, b.ttl / 0.2);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(b.from?.x ?? 0, b.from?.y ?? 0);
+    ctx.lineTo(b.target.x, b.target.y);
+    ctx.strokeStyle = look.glow;
+    ctx.lineWidth = 14 + laser * 1.6;
+    ctx.stroke();
+    ctx.strokeStyle = look.core;
+    ctx.lineWidth = 4 + laser * 0.5;
+    ctx.stroke();
+    if (b.miss) continue;
+    ctx.beginPath();
+    ctx.arc(b.target.x, b.target.y, 30 * (1.5 - alpha), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 240, 180, 0.8)';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds: number, viewHalfW = 0, viewHalfH = 0): void {
+  const halfW = Math.max(world.size / 2, viewHalfW);
+  const halfH = Math.max(world.size / 2, viewHalfH);
+  ctx.save();
+  ctx.fillStyle = 'rgba(120, 190, 255, 0.2)';
+  ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
+  ctx.font = 'bold 44px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#d6efff';
+  ctx.strokeStyle = 'rgba(20, 60, 110, 0.9)';
+  ctx.lineWidth = 7;
+  const text = `⏱ Time frozen ${seconds.toFixed(1)}s`;
+  ctx.strokeText(text, 0, -halfH + 100);
+  ctx.fillText(text, 0, -halfH + 100);
+  ctx.restore();
+}
+
+/** A clock flying past or a shield on the field; its word must be typed to use it. */
+export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
+  ctx.save();
+  ctx.translate(p.pos.x, p.pos.y);
+  if (p.kind === 'clock') {
+    ctx.fillStyle = '#f4f1e6';
+    ctx.strokeStyle = '#b8892b';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -16);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(11, 4);
+    ctx.stroke();
+    // wings
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(s * 34, -6, 14, 7, s * -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = '#3b79d8';
+    ctx.strokeStyle = '#d9e8ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-22, -22);
+    ctx.lineTo(22, -22);
+    ctx.lineTo(22, 4);
+    ctx.quadraticCurveTo(22, 22, 0, 30);
+    ctx.quadraticCurveTo(-22, 22, -22, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d9e8ff';
+    ctx.fillRect(-3, -14, 6, 30);
+    ctx.fillRect(-12, -4, 24, 6);
+  }
+  ctx.font = 'bold 20px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = ctx.measureText(p.word.prompt).width + 16;
+  ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : 'rgba(20, 40, 100, 0.9)';
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -64, w, 26, 6);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.fillText(p.word.prompt, 0, -51);
+  ctx.restore();
+}
