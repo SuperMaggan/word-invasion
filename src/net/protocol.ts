@@ -6,6 +6,8 @@ import type { Loadout } from '../core/upgrades';
 
 export const MAX_PLAYERS = 4;
 export const DEFAULT_PORT = 8787;
+/** The one account with admin powers; shared so the client and server agree. */
+export const ADMIN_NAME = 'Supermagnus';
 
 export interface RoomPlayer {
   id: string;

@@ -6,13 +6,14 @@ import { createWorld } from '../core/world';
 import { LocalStoragePlayerRepository } from '../storage/localStoragePlayerRepository';
 import { WorldCatalog } from '../levels/worldCatalog';
 import { httpServerUrl } from '../net/client';
+import { ADMIN_NAME } from '../net/protocol';
 import { AccountSyncRepository, readCredentials } from '../storage/accountSync';
 import { setGroundTheme } from '../ui/worldRenderer';
 
 export const PLAYER_ID = 'local-player';
 /** Owner id for the single player's class pickups. */
 export const ME = 'me';
-export const ADMIN_NAME = 'Supermagnus';
+export { ADMIN_NAME };
 export const DEV_KEY = 'word-invasion:dev';
 /** The admin's Dev tickbox lets them play any difficulty. */
 export function devMode(profile: PlayerProfile): boolean {
