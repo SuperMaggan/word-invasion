@@ -1,0 +1,21 @@
+{
+  "id": "geografi-week-2",
+  "name": "Vecka 2 – Länder och huvudstäder",
+  "worldId": "geografi",
+  "week": 2,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vilket land har huvudstaden Stockholm?", "answers": ["Sverige"] },
+    { "id": "q2", "prompt": "Vilket land har huvudstaden Köpenhamn?", "answers": ["Danmark"] },
+    { "id": "q3", "prompt": "Vilket land har huvudstaden Helsingfors?", "answers": ["Finland"] },
+    { "id": "q4", "prompt": "Vilket land har huvudstaden Oslo?", "answers": ["Norge"] },
+    { "id": "q5", "prompt": "Vilket land har huvudstaden Reykjavik?", "answers": ["Island"] },
+    { "id": "q6", "prompt": "I vilket nordiskt land ligger Stockholm?", "answers": ["Sverige"] },
+    { "id": "q7", "prompt": "I vilket nordiskt land ligger Köpenhamn?", "answers": ["Danmark"] },
+    { "id": "q8", "prompt": "I vilket nordiskt land ligger Helsingfors?", "answers": ["Finland"] },
+    { "id": "q9", "prompt": "I vilket nordiskt land ligger Oslo?", "answers": ["Norge"] },
+    { "id": "q10", "prompt": "I vilket nordiskt land ligger Reykjavik?", "answers": ["Island"] }
+  ]
+}

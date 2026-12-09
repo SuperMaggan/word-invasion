@@ -1,0 +1,23 @@
+{
+  "id": "geografi-week-3",
+  "name": "Vecka 3 – Invånare och språk",
+  "worldId": "geografi",
+  "week": 3,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Hur många invånare har Sverige?", "answers": ["Ca 10,6 miljoner", "10,6 miljoner"] },
+    { "id": "q2", "prompt": "Hur många invånare har Danmark?", "answers": ["Ca 6 miljoner", "6 miljoner"] },
+    { "id": "q3", "prompt": "Hur många invånare har Finland?", "answers": ["Ca 5,6 miljoner", "5,6 miljoner"] },
+    { "id": "q4", "prompt": "Hur många invånare har Norge?", "answers": ["Ca 5,6 miljoner", "5,6 miljoner"] },
+    { "id": "q5", "prompt": "Hur många invånare har Island?", "answers": ["Ca 400 000", "400 000"] },
+    { "id": "q6", "prompt": "Vilket språk talas främst i Sverige?", "answers": ["Svenska"] },
+    { "id": "q7", "prompt": "Vilket språk talas främst i Danmark?", "answers": ["Danska"] },
+    { "id": "q8", "prompt": "Vilket språk talas främst i Finland?", "answers": ["Finska och svenska", "Finska"] },
+    { "id": "q9", "prompt": "Vilket språk talas främst i Norge?", "answers": ["Norska"] },
+    { "id": "q10", "prompt": "Vilket språk talas främst på Island?", "answers": ["Isländska"] },
+    { "id": "q11", "prompt": "Vilket nordiskt land har flest invånare?", "answers": ["Sverige"] },
+    { "id": "q12", "prompt": "Vilket nordiskt land har minst invånare?", "answers": ["Island"] }
+  ]
+}

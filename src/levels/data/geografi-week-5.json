@@ -1,0 +1,18 @@
+{
+  "id": "geografi-week-5",
+  "name": "Vecka 5 – Hav, sjöar och grannar",
+  "worldId": "geografi",
+  "week": 5,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vilken är Sveriges största sjö?", "answers": ["Vänern"] },
+    { "id": "q2", "prompt": "Vilken är Europas största sjö?", "answers": ["Ladoga", "Ladogasjön"] },
+    { "id": "q3", "prompt": "Vilket hav ligger mellan Sverige och Finland?", "answers": ["Östersjön"] },
+    { "id": "q4", "prompt": "Vilket hav ligger väster om Norge?", "answers": ["Norska havet"] },
+    { "id": "q5", "prompt": "Vilket land ligger öster om Sverige?", "answers": ["Finland"] },
+    { "id": "q6", "prompt": "Vilket land ligger väster om Sverige?", "answers": ["Norge"] },
+    { "id": "q7", "prompt": "Vilket land ligger söder om Sverige?", "answers": ["Danmark"] }
+  ]
+}

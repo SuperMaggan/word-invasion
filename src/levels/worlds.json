@@ -11,5 +11,6 @@
       "button": ["#e24a3a", "#a82a1e", "#5a1510"],
       "frame": "#a82a1e"
     }
-  }
+  },
+  { "id": "geografi", "name": "Geografi" }
 ]

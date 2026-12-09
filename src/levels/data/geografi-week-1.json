@@ -1,0 +1,22 @@
+{
+  "id": "geografi-week-1",
+  "name": "Vecka 1 – Norden och huvudstäder",
+  "worldId": "geografi",
+  "week": 1,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vilka länder ingår i Norden?", "answers": ["Sverige, Danmark, Finland, Norge och Island", "Sverige Danmark Finland Norge Island"] },
+    { "id": "q2", "prompt": "Vad är Sveriges huvudstad?", "answers": ["Stockholm"] },
+    { "id": "q3", "prompt": "Vad är Danmarks huvudstad?", "answers": ["Köpenhamn"] },
+    { "id": "q4", "prompt": "Vad är Finlands huvudstad?", "answers": ["Helsingfors"] },
+    { "id": "q5", "prompt": "Vad är Norges huvudstad?", "answers": ["Oslo"] },
+    { "id": "q6", "prompt": "Vad är Islands huvudstad?", "answers": ["Reykjavik"] },
+    { "id": "q7", "prompt": "Sverige → ?", "answers": ["Stockholm"] },
+    { "id": "q8", "prompt": "Danmark → ?", "answers": ["Köpenhamn"] },
+    { "id": "q9", "prompt": "Finland → ?", "answers": ["Helsingfors"] },
+    { "id": "q10", "prompt": "Norge → ?", "answers": ["Oslo"] },
+    { "id": "q11", "prompt": "Island → ?", "answers": ["Reykjavik"] }
+  ]
+}

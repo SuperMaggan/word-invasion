@@ -1,0 +1,355 @@
+{
+  "id": "geografi-week-6",
+  "name": "Vecka 6 – Allt",
+  "worldId": "geografi",
+  "week": 6,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    {
+      "id": "w1-q1",
+      "prompt": "Vilka länder ingår i Norden?",
+      "answers": [
+        "Sverige, Danmark, Finland, Norge och Island",
+        "Sverige Danmark Finland Norge Island"
+      ]
+    },
+    {
+      "id": "w1-q2",
+      "prompt": "Vad är Sveriges huvudstad?",
+      "answers": [
+        "Stockholm"
+      ]
+    },
+    {
+      "id": "w1-q3",
+      "prompt": "Vad är Danmarks huvudstad?",
+      "answers": [
+        "Köpenhamn"
+      ]
+    },
+    {
+      "id": "w1-q4",
+      "prompt": "Vad är Finlands huvudstad?",
+      "answers": [
+        "Helsingfors"
+      ]
+    },
+    {
+      "id": "w1-q5",
+      "prompt": "Vad är Norges huvudstad?",
+      "answers": [
+        "Oslo"
+      ]
+    },
+    {
+      "id": "w1-q6",
+      "prompt": "Vad är Islands huvudstad?",
+      "answers": [
+        "Reykjavik"
+      ]
+    },
+    {
+      "id": "w1-q7",
+      "prompt": "Sverige → ?",
+      "answers": [
+        "Stockholm"
+      ]
+    },
+    {
+      "id": "w1-q8",
+      "prompt": "Danmark → ?",
+      "answers": [
+        "Köpenhamn"
+      ]
+    },
+    {
+      "id": "w1-q9",
+      "prompt": "Finland → ?",
+      "answers": [
+        "Helsingfors"
+      ]
+    },
+    {
+      "id": "w1-q10",
+      "prompt": "Norge → ?",
+      "answers": [
+        "Oslo"
+      ]
+    },
+    {
+      "id": "w1-q11",
+      "prompt": "Island → ?",
+      "answers": [
+        "Reykjavik"
+      ]
+    },
+    {
+      "id": "w2-q1",
+      "prompt": "Vilket land har huvudstaden Stockholm?",
+      "answers": [
+        "Sverige"
+      ]
+    },
+    {
+      "id": "w2-q2",
+      "prompt": "Vilket land har huvudstaden Köpenhamn?",
+      "answers": [
+        "Danmark"
+      ]
+    },
+    {
+      "id": "w2-q3",
+      "prompt": "Vilket land har huvudstaden Helsingfors?",
+      "answers": [
+        "Finland"
+      ]
+    },
+    {
+      "id": "w2-q4",
+      "prompt": "Vilket land har huvudstaden Oslo?",
+      "answers": [
+        "Norge"
+      ]
+    },
+    {
+      "id": "w2-q5",
+      "prompt": "Vilket land har huvudstaden Reykjavik?",
+      "answers": [
+        "Island"
+      ]
+    },
+    {
+      "id": "w2-q6",
+      "prompt": "I vilket nordiskt land ligger Stockholm?",
+      "answers": [
+        "Sverige"
+      ]
+    },
+    {
+      "id": "w2-q7",
+      "prompt": "I vilket nordiskt land ligger Köpenhamn?",
+      "answers": [
+        "Danmark"
+      ]
+    },
+    {
+      "id": "w2-q8",
+      "prompt": "I vilket nordiskt land ligger Helsingfors?",
+      "answers": [
+        "Finland"
+      ]
+    },
+    {
+      "id": "w2-q9",
+      "prompt": "I vilket nordiskt land ligger Oslo?",
+      "answers": [
+        "Norge"
+      ]
+    },
+    {
+      "id": "w2-q10",
+      "prompt": "I vilket nordiskt land ligger Reykjavik?",
+      "answers": [
+        "Island"
+      ]
+    },
+    {
+      "id": "w3-q1",
+      "prompt": "Hur många invånare har Sverige?",
+      "answers": [
+        "Ca 10,6 miljoner",
+        "10,6 miljoner"
+      ]
+    },
+    {
+      "id": "w3-q2",
+      "prompt": "Hur många invånare har Danmark?",
+      "answers": [
+        "Ca 6 miljoner",
+        "6 miljoner"
+      ]
+    },
+    {
+      "id": "w3-q3",
+      "prompt": "Hur många invånare har Finland?",
+      "answers": [
+        "Ca 5,6 miljoner",
+        "5,6 miljoner"
+      ]
+    },
+    {
+      "id": "w3-q4",
+      "prompt": "Hur många invånare har Norge?",
+      "answers": [
+        "Ca 5,6 miljoner",
+        "5,6 miljoner"
+      ]
+    },
+    {
+      "id": "w3-q5",
+      "prompt": "Hur många invånare har Island?",
+      "answers": [
+        "Ca 400 000",
+        "400 000"
+      ]
+    },
+    {
+      "id": "w3-q6",
+      "prompt": "Vilket språk talas främst i Sverige?",
+      "answers": [
+        "Svenska"
+      ]
+    },
+    {
+      "id": "w3-q7",
+      "prompt": "Vilket språk talas främst i Danmark?",
+      "answers": [
+        "Danska"
+      ]
+    },
+    {
+      "id": "w3-q8",
+      "prompt": "Vilket språk talas främst i Finland?",
+      "answers": [
+        "Finska och svenska",
+        "Finska"
+      ]
+    },
+    {
+      "id": "w3-q9",
+      "prompt": "Vilket språk talas främst i Norge?",
+      "answers": [
+        "Norska"
+      ]
+    },
+    {
+      "id": "w3-q10",
+      "prompt": "Vilket språk talas främst på Island?",
+      "answers": [
+        "Isländska"
+      ]
+    },
+    {
+      "id": "w3-q11",
+      "prompt": "Vilket nordiskt land har flest invånare?",
+      "answers": [
+        "Sverige"
+      ]
+    },
+    {
+      "id": "w3-q12",
+      "prompt": "Vilket nordiskt land har minst invånare?",
+      "answers": [
+        "Island"
+      ]
+    },
+    {
+      "id": "w4-q1",
+      "prompt": "Vad heter riktningen uppåt på en karta?",
+      "answers": [
+        "Norr"
+      ]
+    },
+    {
+      "id": "w4-q2",
+      "prompt": "Vad heter riktningen nedåt på en karta?",
+      "answers": [
+        "Söder"
+      ]
+    },
+    {
+      "id": "w4-q3",
+      "prompt": "Vad heter riktningen åt höger på en karta?",
+      "answers": [
+        "Öster"
+      ]
+    },
+    {
+      "id": "w4-q4",
+      "prompt": "Vad heter riktningen åt vänster på en karta?",
+      "answers": [
+        "Väster"
+      ]
+    },
+    {
+      "id": "w4-q5",
+      "prompt": "Vad ligger mellan norr och öster?",
+      "answers": [
+        "Nordost"
+      ]
+    },
+    {
+      "id": "w4-q6",
+      "prompt": "Vad ligger mellan norr och väster?",
+      "answers": [
+        "Nordväst"
+      ]
+    },
+    {
+      "id": "w4-q7",
+      "prompt": "Vad ligger mellan söder och öster?",
+      "answers": [
+        "Sydost"
+      ]
+    },
+    {
+      "id": "w4-q8",
+      "prompt": "Vad ligger mellan söder och väster?",
+      "answers": [
+        "Sydväst"
+      ]
+    },
+    {
+      "id": "w5-q1",
+      "prompt": "Vilken är Sveriges största sjö?",
+      "answers": [
+        "Vänern"
+      ]
+    },
+    {
+      "id": "w5-q2",
+      "prompt": "Vilken är Europas största sjö?",
+      "answers": [
+        "Ladoga",
+        "Ladogasjön"
+      ]
+    },
+    {
+      "id": "w5-q3",
+      "prompt": "Vilket hav ligger mellan Sverige och Finland?",
+      "answers": [
+        "Östersjön"
+      ]
+    },
+    {
+      "id": "w5-q4",
+      "prompt": "Vilket hav ligger väster om Norge?",
+      "answers": [
+        "Norska havet"
+      ]
+    },
+    {
+      "id": "w5-q5",
+      "prompt": "Vilket land ligger öster om Sverige?",
+      "answers": [
+        "Finland"
+      ]
+    },
+    {
+      "id": "w5-q6",
+      "prompt": "Vilket land ligger väster om Sverige?",
+      "answers": [
+        "Norge"
+      ]
+    },
+    {
+      "id": "w5-q7",
+      "prompt": "Vilket land ligger söder om Sverige?",
+      "answers": [
+        "Danmark"
+      ]
+    }
+  ]
+}

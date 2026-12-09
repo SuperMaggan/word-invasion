@@ -1,0 +1,19 @@
+{
+  "id": "geografi-week-4",
+  "name": "Vecka 4 – Kartan och väderstreck",
+  "worldId": "geografi",
+  "week": 4,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vad heter riktningen uppåt på en karta?", "answers": ["Norr"] },
+    { "id": "q2", "prompt": "Vad heter riktningen nedåt på en karta?", "answers": ["Söder"] },
+    { "id": "q3", "prompt": "Vad heter riktningen åt höger på en karta?", "answers": ["Öster"] },
+    { "id": "q4", "prompt": "Vad heter riktningen åt vänster på en karta?", "answers": ["Väster"] },
+    { "id": "q5", "prompt": "Vad ligger mellan norr och öster?", "answers": ["Nordost"] },
+    { "id": "q6", "prompt": "Vad ligger mellan norr och väster?", "answers": ["Nordväst"] },
+    { "id": "q7", "prompt": "Vad ligger mellan söder och öster?", "answers": ["Sydost"] },
+    { "id": "q8", "prompt": "Vad ligger mellan söder och väster?", "answers": ["Sydväst"] }
+  ]
+}
