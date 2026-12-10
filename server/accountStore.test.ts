@@ -32,9 +32,10 @@ describe('AccountStore', () => {
   it('clamps a forged profile to what the game can produce', async () => {
     const accounts = store();
     await accounts.login('Anna', '1');
-    await accounts.saveProfile('Anna', '1', { id: 'user:anna', gold: 1e15, upgrades: { lives: 99, cheat: 5 }, difficultyCleared: { w1: 500 }, artifacts: ['clover', 'nope'], activeArtifacts: ['clover', 'void-core'], extra: 1 });
+    await accounts.saveProfile('Anna', '1', { id: 'user:anna', gold: 1e15, upgrades: { lives: 99, cheat: 5 }, difficultyCleared: { w1: 500 }, difficultyRewards: { w1: [1, 21, 'invalid'] }, artifacts: ['clover', 'nope'], activeArtifacts: ['clover', 'void-core'], extra: 1 });
     const saved = (await accounts.login('Anna', '1')) as { profile: Record<string, unknown> };
-    expect(saved.profile).toMatchObject({ gold: 1_000_000_000, upgrades: { lives: 10 }, difficultyCleared: { w1: 20 }, artifacts: ['clover'], activeArtifacts: ['clover'] });
+    expect(saved.profile).toMatchObject({ gold: 1_000_000_000, upgrades: { lives: 20 }, difficultyCleared: { w1: 20 }, artifacts: ['clover'], activeArtifacts: ['clover'] });
+    expect(saved.profile.difficultyRewards).toEqual({ w1: [1, 20] });
     expect(saved.profile).not.toHaveProperty('extra');
   });
 

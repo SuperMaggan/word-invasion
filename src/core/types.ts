@@ -94,8 +94,10 @@ export interface PlayerProfile {
   /** Purchased level per upgrade id (see core/upgrades.ts). */
   upgrades: Record<string, number>;
   progress: Record<string, LevelProgress>;
-  /** Highest difficulty (1-10) cleared per level id. */
+  /** Highest difficulty cleared per level id. */
   difficultyCleared: Record<string, number>;
+  /** Difficulties whose first-clear gold has been claimed per level id. */
+  difficultyRewards?: Record<string, number[]>;
   /** Total experience earned by slaying enemies; it sets the player's level. */
   exp?: number;
   /** The one class the player has bought, if any. */

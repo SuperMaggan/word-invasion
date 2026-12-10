@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Level } from '../src/core/types';
 import type { ServerMessage } from '../src/net/protocol';
-import { RoomManager } from './rooms';
+import { RoomManager, sanitizeLoadout } from './rooms';
 
 const level: Level = {
   id: 'l1',
@@ -19,6 +19,16 @@ function client() {
 }
 
 describe('RoomManager', () => {
+  it('accepts base loadout upgrades through level 20 while keeping other limits', () => {
+    expect(sanitizeLoadout({ wall: 25, lives: 19, houses: 11, laser: 20, missile: 20 })).toMatchObject({
+      wall: 20,
+      lives: 19,
+      houses: 10,
+      laser: 20,
+      missile: 10,
+    });
+  });
+
   it('lets players join a room by name and makes the first the host', () => {
     const rooms = new RoomManager([level]);
     const a = client();

@@ -18,6 +18,8 @@ export interface UpgradeDef {
   /** Cost of the first level; each further level costs `growth` times more. */
   baseCost: number;
   growth: number;
+  /** Cost growth for upgrades beyond level 10. */
+  lateGrowth?: number;
   /** Class upgrades only: tier in the class's tree (default 1). */
   tier?: number;
 }
@@ -225,27 +227,30 @@ export const UPGRADES: UpgradeDef[] = [
     sectionId: 'base',
     name: 'Factory',
     description: 'Each level produces 1 gold every 5 seconds while you defend.',
-    maxLevel: 10,
+    maxLevel: 20,
     baseCost: 50,
     growth: 1.5,
+    lateGrowth: 2,
   },
   {
     id: 'laser',
     sectionId: 'base',
     name: 'Laser beam',
     description: 'Each level adds 1 laser damage and gives the turret a new look.',
-    maxLevel: 10,
+    maxLevel: 20,
     baseCost: 150,
     growth: 1.5,
+    lateGrowth: 2,
   },
   {
     id: 'bank',
     sectionId: 'base',
     name: 'Bank',
-    description: 'Pays a bonus on the gold you win in a round when you win it: 5%, then +5% per level (50% at level 10).',
-    maxLevel: 10,
+    description: 'Pays a bonus on the gold you win in a round when you win it: 5%, then +5% per level (100% at level 20).',
+    maxLevel: 20,
     baseCost: 100,
     growth: 1.5,
+    lateGrowth: 2,
   },
   {
     id: 'healer-power',
@@ -666,7 +671,7 @@ export const UPGRADES: UpgradeDef[] = [
     id: 'houses',
     sectionId: 'base',
     name: 'Houses',
-    description: 'Inhabitants yell out clues to incoming words.',
+    description: 'Each level adds a house (up to 10) whose inhabitants yell out clues to incoming words. Higher levels reveal more of each word\'s first letters, about 1/12 of the word per level.',
     maxLevel: 10,
     baseCost: 10,
     growth: 1.5,
@@ -676,27 +681,30 @@ export const UPGRADES: UpgradeDef[] = [
     sectionId: 'base',
     name: 'Refinery',
     description: 'Each level gives 1 more gold per enemy.',
-    maxLevel: 10,
+    maxLevel: 20,
     baseCost: 20,
     growth: 1.5,
+    lateGrowth: 2,
   },
   {
     id: 'wall',
     sectionId: 'base',
     name: 'Wall',
     description: 'Each level reduces damage taken by 1 (never below 1).',
-    maxLevel: 10,
+    maxLevel: 20,
     baseCost: 20,
     growth: 1.5,
+    lateGrowth: 2,
   },
   {
     id: 'lives',
     sectionId: 'base',
     name: 'Lives',
     description: 'Each level gives the base 1 extra life.',
-    maxLevel: 10,
+    maxLevel: 20,
     baseCost: 15,
     growth: 1.5,
+    lateGrowth: 2,
   },
 ];
 
@@ -727,7 +735,7 @@ export function laserDamage(profile: PlayerProfile): number {
   return 1 + upgradeLevel(profile, 'laser') + (hasArtifact(profile, 'sharp-lens') ? 1 : 0) + (hasArtifact(profile, 'void-core') ? 3 : 0);
 }
 
-/** Share of the gold won in a round that the bank pays on top: 5% at bank level 1, +5% per level (50% at level 10). */
+/** Share of the gold won in a round that the bank pays on top: 5% at bank level 1, +5% per level (100% at level 20). */
 export function interestRate(bankLevel: number): number {
   return bankLevel <= 0 ? 0 : 0.05 * bankLevel;
 }
@@ -972,7 +980,9 @@ export function loadoutOf(profile: PlayerProfile): Loadout {
 /** Gold needed for the next level, or null when the upgrade is maxed out. */
 export function nextUpgradeCost(def: UpgradeDef, currentLevel: number): number | null {
   if (currentLevel >= def.maxLevel) return null;
-  return Math.round(def.baseCost * def.growth ** currentLevel);
+  const earlyLevels = Math.min(currentLevel, 9);
+  const lateLevels = Math.max(0, currentLevel - 9);
+  return Math.round(def.baseCost * def.growth ** earlyLevels * (def.lateGrowth ?? def.growth) ** lateLevels);
 }
 
 /** Returns the profile with the next level bought, or null if maxed or unaffordable. Class upgrades cost a class point instead of gold. */

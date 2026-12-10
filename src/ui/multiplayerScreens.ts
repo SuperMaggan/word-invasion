@@ -1,6 +1,6 @@
 import type { LevelProvider } from '../levels/levelProvider';
 import { createAbilityBar } from './abilityBar';
-import { difficultySettings, MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
+import { difficultySettings, MAX_DIFFICULTY } from '../core/difficulty';
 import { baseSlots, MATCH_VIEW, type MatchMode } from '../core/multiplayer';
 import { CLOUD_MATCH_SCALE, cloudHit } from '../core/battle';
 import type { PlayerProfile } from '../core/types';
@@ -15,7 +15,7 @@ import { attachTouchInput } from './touchInput';
 import { skullSvg } from './skullIcons';
 import { avatarOf } from './avatars';
 import { worldIconHtml } from './worldIcons';
-import { availableWorldIds, completeLevel } from '../core/game';
+import { availableWorldIds, clearDifficulty, completeLevel, unlockedDifficultyForProfile } from '../core/game';
 
 export interface MultiplayerDeps {
   root: HTMLElement;
@@ -282,8 +282,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       const options = config.querySelector<HTMLElement>('.difficulty-options')!;
       let levelId = l.levelId ?? list.find((x) => x.worldId === worldId)?.id ?? '';
       let difficulty = l.difficulty;
-      // The host may pick any difficulty already cleared on the chosen level, or the easiest if none.
-      const allowedFor = () => unlockedDifficulty(profile.difficultyCleared[levelId] ?? 0);
+      // The host may pick any difficulty unlocked across the profile.
+      const allowedFor = () => unlockedDifficultyForProfile(profile);
       const send = () => client.send({ t: 'config', levelId, difficulty });
       const closeAll = () => {
         for (const [btn, panel] of [[worldToggle, worldOptions], [levelToggle, levelOptions], [toggle, options]] as const) {
@@ -542,12 +542,15 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const winner = s.players.find((p) => p.id === s.over!.winner);
     // Co-op: everyone on the winning team clears it; versus: the survivor does.
     const won = s.mode === 'coop' ? s.over!.winner !== null : winner?.id === lobby?.you;
-    const { total, bonus } = commitEarnings(won);
+    let { total, bonus } = commitEarnings(won);
+    let firstClearGold = 0;
     const drops = s.mode === 'coop' ? applyCoopDrops() : [];
     if (drops.length > 0) deps.saveProfile(profile);
     if (won && lobby?.levelId) {
-      const cleared = Math.max(profile.difficultyCleared[lobby.levelId] ?? 0, lobby.difficulty);
-      profile = { ...profile, difficultyCleared: { ...profile.difficultyCleared, [lobby.levelId]: cleared } };
+      const cleared = clearDifficulty(profile, lobby.levelId, lobby.difficulty);
+      profile = cleared.profile;
+      firstClearGold = cleared.goldReward;
+      total += firstClearGold;
       deps.saveProfile(profile);
       const levelId = lobby.levelId;
       void levels.get(levelId).then((played) => {
@@ -561,7 +564,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
         ? s.over!.winner ? 'Victory! The base held.' : 'The base has fallen!'
         : winner ? (winner.id === lobby?.you ? 'You win!' : `${winner.name} wins!`) : 'Everyone fell!';
     const rows = s.players.map((p) => `<li>${escapeHtml(p.name)}: ${p.kills} kills${s.mode === 'versus' ? `, ${p.missilesSent} missiles` : ''}</li>`).join('');
-    const goldLine = `<p class="gold"><span class="coin"></span>+${total} gold${bonus > 0 ? ` (incl. ${bonus} interest)` : ''}</p>`;
+    const earningNotes = [bonus > 0 ? `${bonus} interest` : '', firstClearGold > 0 ? `${firstClearGold} first-clear bonus` : ''].filter(Boolean);
+    const goldLine = `<p class="gold"><span class="coin"></span>+${total} gold${earningNotes.length ? ` (incl. ${earningNotes.join(', ')})` : ''}</p>`;
     // The room screen shows the result so the host can start the next game straight away.
     const dropLines = drops.map((a) => `<p class="artifact-drop${a.epic ? ' epic' : a.common ? ' common' : ''}">Artifact found: ${a.icon} ${escapeHtml(a.name)}! ${escapeHtml(a.description)}</p>`).join('');
     lastResult = `<div class="result"><h2>${message}</h2>${goldLine}${dropLines}<ul class="results">${rows}</ul></div>`;

@@ -27,8 +27,8 @@ export function drawGear(ctx: CanvasRenderingContext2D, x: number, y: number, r:
 export function drawRefinery(ctx: CanvasRenderingContext2D, level: number, time: number, cy = 52, cx = 0): void {
   if (level <= 0) return;
   const gold = level >= 10;
-  const metal = gold ? '#e0b63a' : level >= 7 ? '#9aa3ab' : '#7a6a58';
-  const dark = gold ? '#a47c12' : '#4a4038';
+  const metal = level >= 18 ? '#f5dc8c' : gold ? '#e0b63a' : level >= 7 ? '#9aa3ab' : '#7a6a58';
+  const dark = level >= 18 ? '#795d1c' : gold ? '#a47c12' : '#4a4038';
   ctx.save();
   ctx.translate(cx, cy);
 
@@ -74,10 +74,18 @@ export function drawRefinery(ctx: CanvasRenderingContext2D, level: number, time:
   }
   if (gold) {
     ctx.fillStyle = `rgba(255,230,120,${0.5 + 0.4 * Math.sin(time * 6)})`;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3 + Math.floor(Math.max(0, level - 10) / 2); i++) {
       const a = time * 3 + i * 2.1;
       ctx.beginPath();
       ctx.arc(Math.cos(a) * 24, Math.sin(a) * 18, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (level > 10) {
+    ctx.fillStyle = '#fff3bf';
+    for (let i = 0; i < level - 10; i++) {
+      ctx.beginPath();
+      ctx.arc(-16 + i * 3.5, -11, 1.1, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -85,7 +93,7 @@ export function drawRefinery(ctx: CanvasRenderingContext2D, level: number, time:
 }
 
 export function drawHouse(ctx: CanvasRenderingContext2D, x: number, y: number, level = 3): void {
-  const lv = Math.max(1, Math.min(10, Math.round(level)));
+  const lv = Math.max(1, Math.min(20, Math.round(level)));
   const rect = (color: string, dx: number, dy: number, w: number, h: number) => {
     ctx.fillStyle = color;
     ctx.fillRect(x + dx, y + dy, w, h);
@@ -190,6 +198,13 @@ export function drawHouse(ctx: CanvasRenderingContext2D, x: number, y: number, l
     rect('#f2d98a', 12, -19, 5, 5);
     flag(0, -36);
   }
+
+  if (lv > 10) {
+    const accents = lv - 10;
+    for (let i = 0; i < accents; i++) {
+      rect(i % 2 === 0 ? '#f2d98a' : '#8dd8e8', -17 + (i % 5) * 8, 3 + Math.floor(i / 5) * 4, 3, 2);
+    }
+  }
 }
 
 /** A launcher rack of missiles pointing up; it holds more missiles as the level grows. */
@@ -247,6 +262,12 @@ export function drawBank(ctx: CanvasRenderingContext2D, level: number): void {
     ctx.fill();
     ctx.stroke();
   }
+  for (let i = 0; i < Math.max(0, level - 10); i++) {
+    ctx.beginPath();
+    ctx.ellipse(-20 + (i % 5) * 10, i < 5 ? 8 : 12, 2.5, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
 /** A workshop whose chimneys, ingot stack and gold trim grow with the level. */
@@ -293,6 +314,10 @@ export function drawFactory(ctx: CanvasRenderingContext2D, level: number, time: 
   ctx.fillRect(12, 2, 6, 10);
   ctx.fillStyle = '#ffd34d';
   for (let i = 0; i < Math.min(level, 6); i++) ctx.fillRect(-18 + i * 6, 14, 5, 3);
+  if (level > 10) {
+    ctx.fillStyle = '#fff3bf';
+    for (let i = 0; i < level - 10; i++) ctx.fillRect(-16 + i * 3.5, 5, 2, 2);
+  }
   ctx.restore();
 }
 

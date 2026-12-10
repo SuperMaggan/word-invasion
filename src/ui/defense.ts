@@ -156,14 +156,14 @@ export function drawWallRing(ctx: CanvasRenderingContext2D, wallRadius: number, 
   const wl = wallLevel;
   const thickness = 12 + wl * 2.4;
   const mid = wallRadius + (thickness - 12) / 2;
-  const body = wl >= 10 ? '#4a4f57' : wl >= 7 ? '#5d646d' : wl >= 4 ? '#6b6155' : '#5b5348';
+  const body = wl >= 18 ? '#55476b' : wl >= 10 ? '#4a4f57' : wl >= 7 ? '#5d646d' : wl >= 4 ? '#6b6155' : '#5b5348';
   ctx.beginPath();
   ctx.arc(0, 0, mid, 0, Math.PI * 2);
   ctx.lineWidth = thickness;
   ctx.strokeStyle = body;
   ctx.stroke();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = wl >= 10 ? '#e0b63a' : '#8a7f70';
+  ctx.strokeStyle = wl >= 18 ? '#caaaff' : wl >= 10 ? '#e0b63a' : '#8a7f70';
   ctx.beginPath();
   ctx.arc(0, 0, mid + thickness / 2 + 1, 0, Math.PI * 2);
   ctx.stroke();
@@ -183,14 +183,14 @@ export function drawWallRing(ctx: CanvasRenderingContext2D, wallRadius: number, 
       ctx.save();
       ctx.translate(Math.cos(a) * mid, Math.sin(a) * mid);
       ctx.rotate(a);
-      ctx.fillStyle = wl >= 10 ? '#8c8f94' : wl >= 7 ? '#7a828c' : '#8a7f70';
+      ctx.fillStyle = wl >= 18 ? '#b9a2df' : wl >= 10 ? '#8c8f94' : wl >= 7 ? '#7a828c' : '#8a7f70';
       ctx.fillRect(-size / 2, -size / 2, size, size);
-      ctx.strokeStyle = wl >= 10 ? '#e0b63a' : '#2e2a24';
+      ctx.strokeStyle = wl >= 18 ? '#caaaff' : wl >= 10 ? '#e0b63a' : '#2e2a24';
       ctx.lineWidth = 2;
       ctx.strokeRect(-size / 2, -size / 2, size, size);
       if (wl >= 7) {
         // outward spike
-        ctx.fillStyle = wl >= 10 ? '#e0b63a' : '#c9ced4';
+        ctx.fillStyle = wl >= 18 ? '#caaaff' : wl >= 10 ? '#e0b63a' : '#c9ced4';
         ctx.beginPath();
         ctx.moveTo(size / 2, -3);
         ctx.lineTo(size / 2 + 8, 0);
@@ -215,18 +215,28 @@ export const LASER_COLORS: readonly (readonly [number, number, number])[] = [
   [70, 110, 255],
   [190, 235, 255],
   [255, 215, 90],
+  [255, 186, 80],
+  [255, 144, 64],
+  [255, 104, 48],
+  [255, 72, 48],
+  [245, 54, 76],
+  [230, 48, 115],
+  [210, 50, 157],
+  [190, 60, 195],
+  [165, 75, 225],
+  [135, 85, 255],
 ];
 
 /** Every laser level has its own colour; barrels and spikes are added as it grows. */
 export function laserLook(level: number): { rgb: string; glow: string; core: string; metal: string; barrels: number; spikes: number } {
-  const lv = Math.max(0, Math.min(10, Math.round(level)));
+  const lv = Math.max(0, Math.min(20, Math.round(level)));
   const [r, g, b] = LASER_COLORS[lv]!;
   const mix = (v: number) => Math.round(v + (255 - v) * 0.75);
   return {
     rgb: `${r}, ${g}, ${b}`,
     glow: `rgba(${r}, ${g}, ${b}, 0.6)`,
     core: `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`,
-    metal: lv >= 9 ? '#c9b25a' : lv >= 5 ? '#8f9ba8' : '#6c7a89',
+    metal: lv >= 18 ? '#c6a9e8' : lv >= 14 ? '#e0c16d' : lv >= 9 ? '#c9b25a' : lv >= 5 ? '#8f9ba8' : '#6c7a89',
     barrels: 1 + Math.floor(lv / 3),
     spikes: lv,
   };

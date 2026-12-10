@@ -13,4 +13,8 @@ describe('buildClue', () => {
     expect(buildClue('a b', 5)).toBe('a _ _'.replace('a _ _', 'a   _'));
     expect(buildClue('x', 10)).toBe('_');
   });
+
+  it('reveals all but the last letter once the house level is high enough', () => {
+    expect(buildClue('abcdefghijklmnopqrst', 12)).toBe('a b c d e f g h i j k l m n o p q r s _');
+  });
 });

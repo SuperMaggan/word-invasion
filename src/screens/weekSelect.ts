@@ -35,7 +35,7 @@ export async function showWeekSelect(profile: PlayerProfile, worldId: string): P
     btn.disabled = locked;
     if (i === currentIndex) btn.style.fontWeight = 'bold';
     const cleared = profile.difficultyCleared[id] ?? 0;
-    const unlocked = playableDifficulty(profile, cleared);
+    const unlocked = playableDifficulty(profile);
     const chosenDifficulty = () => Math.min(selectedDifficulty.get(id) ?? unlocked, unlocked);
     btn.addEventListener('click', () => void startLevel(profile, id, chosenDifficulty()));
     row.append(btn);

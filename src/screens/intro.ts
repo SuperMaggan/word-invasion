@@ -1,9 +1,9 @@
-import { availableWorldIds, findContinueLevelId } from '../core/game';
+import { availableWorldIds, findContinueLevelId, unlockedDifficultyForProfile } from '../core/game';
 import { characterName, levelProgress, playerExp, playerLevel, withMinLevel } from '../core/experience';
 
 /** The level dev mode guarantees. */
 const DEV_LEVEL = 20;
-import { MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
+import { MAX_DIFFICULTY } from '../core/difficulty';
 import type { PlayerProfile } from '../core/types';
 import { CLASSES, equippedArtifacts, upgradeLevel, upgradePercent } from '../core/upgrades';
 import { httpServerUrl } from '../net/client';
@@ -108,7 +108,7 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
   const cont = root.querySelector<HTMLButtonElement>('#continue')!;
   if (continueId) {
     const next = list.find((l) => l.id === continueId);
-    const difficulty = unlockedDifficulty(profile.difficultyCleared[continueId] ?? 0);
+    const difficulty = unlockedDifficultyForProfile(profile);
     if (next) {
       const [title, ...rest] = next.name.split(' – ');
       const description = rest.join(' – ');
@@ -264,7 +264,7 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
     });
     tutorial.querySelector('.tutorial-start')!.addEventListener('click', () => {
       if (!firstLevelId) return;
-      const difficulty = unlockedDifficulty(profile.difficultyCleared[firstLevelId] ?? 0);
+      const difficulty = unlockedDifficultyForProfile(profile);
       dismiss();
       void runLevel(profile, firstLevelId, difficulty);
     });
@@ -335,7 +335,32 @@ export function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
       });
       dev.append(box2, ' Dev');
       dev.title = 'Dev mode: a separate profile with every difficulty, free purchases and level 20';
-      wrap.append(dev);
+      const devControls = document.createElement('div');
+      devControls.className = 'dev-controls';
+      devControls.append(dev);
+      if (devMode(profile)) {
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'dev-reset-upgrades';
+        reset.textContent = 'Reset all upgrades';
+        reset.title = 'Clear all purchased upgrade levels in the dev profile';
+        const status = document.createElement('span');
+        status.className = 'dev-reset-status';
+        status.setAttribute('role', 'status');
+        reset.addEventListener('click', () => {
+          reset.disabled = true;
+          const next = { ...profile, upgrades: {} };
+          void repo.save(next).then(
+            () => showIntro(next),
+            (error: unknown) => {
+              reset.disabled = false;
+              status.textContent = error instanceof Error ? error.message : 'Could not reset upgrades.';
+            },
+          );
+        });
+        devControls.append(reset, status);
+      }
+      wrap.append(devControls);
     }
     box.replaceChildren(wrap);
     return;

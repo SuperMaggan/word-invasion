@@ -24,7 +24,7 @@ Open http://localhost:5173/. The game cannot be run by opening `index.html` dire
 
 ## Multiplayer
 
-Run `npm run server` alongside `npm run dev`, then choose **Multiplayer** on the intro screen. Connect, then host a room or join one from the live room list (up to 4 players per room); the host and picks level and difficulty. The server runs the game; clients only send typed answers. Your upgrades and class apply in multiplayer too (the client sends its loadout, which the server clamps to 0–10 levels). In co-op every player has their own health bar and each enemy aims at one player; the match is lost when everyone has fallen. Gold earned is added to your profile when the match ends (plus bank interest on a win).
+Run `npm run server` alongside `npm run dev`, then choose **Multiplayer** on the intro screen. Connect, then host a room or join one from the live room list (up to 4 players per room); the host and picks level and difficulty. The server runs the game; clients only send typed answers. Your upgrades and class apply in multiplayer too; the server clamps loadout levels to their game-defined limits. In co-op every player has their own health bar and each enemy aims at one player; the match is lost when everyone has fallen. Gold earned is added to your profile when the match ends (plus bank interest on a win).
 
 - **Co-op** – all players' bases are on one zoomed-out field and everyone types against the same enemies; each enemy walks to the base it targets.
 - **Versus** – everyone has their own base and enemy mobs. Now and then a word appears underneath an opponent's base; type its translation to launch a missile at that base. The victim destroys the missile by typing the missile's word. Last base standing wins.
@@ -41,12 +41,14 @@ The server must run as a single machine because rooms live in memory.
 
 ## Gameplay
 
-- Pick a world and week, then a difficulty (1–10). Clearing a difficulty unlocks the next. Higher difficulties send more enemies (+50% of the word count per step), so words come back repeatedly.
+- Pick a world and week, then a difficulty (1–20). Clearing a difficulty unlocks the next. Higher difficulties send more enemies (+50% of the word count per step), so words come back repeatedly.
 - Type the translation of an enemy's word and press Enter to hit it.
 - Enemies differ in speed, lives (hearts below them) and damage. Difficulties 5 and 10 end with a boss once all other enemies are slain.
 - Press Esc to pause. From the pause menu you can resume or abandon the base.
 
-### Upgrades (10 levels each)
+### Base upgrades (20 levels each, houses 10)
+
+Levels 1–10 keep their existing prices; levels 11–20 use a steeper 2× cost increase per level.
 
 - **Houses** – inhabitants yell clues (partial answers) every 12 seconds.
 - **Refinery** – +1 gold per kill.
@@ -54,7 +56,7 @@ The server must run as a single machine because rooms live in memory.
 - **Lives** – +1 base life per level.
 - **Factory** – each level gives 1 gold every 5 seconds while you defend.
 - **Laser beam** – +1 damage per level; each level gives the laser and turret a new look.
-- **Bank** – after a won round you earn interest on all your gold: 10% at level 1, +5% per level.
+- **Bank** – after a won round you earn interest on all your gold: 5% at level 1, +5% per level.
 
 ### Classes
 

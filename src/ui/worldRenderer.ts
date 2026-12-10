@@ -52,15 +52,15 @@ export interface Overlay {
   enemiesLeft?: number;
   /** Purchased house level (0-10). */
   houses: number;
-  /** Purchased wall level (0-10). */
+  /** Purchased wall level (0-20). */
   wall: number;
-  /** Purchased refinery level (0-10). */
+  /** Purchased refinery level (0-20). */
   refinery: number;
   /** Clock in seconds, used to stagger the houses' shouting. */
   time: number;
-  /** Purchased laser level (0-10): changes the turret and beam look. */
+  /** Purchased laser level (0-20): changes the turret and beam look. */
   laser?: number;
-  /** Purchased factory level (0-10). */
+  /** Purchased factory level (0-20). */
   factory?: number;
   /** Ids of the equipped artifacts, shown on the wall. */
   artifacts?: string[];
@@ -133,6 +133,23 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     const style = { 'healer-power': ['#3fcf5a', '✚'], 'chrono-power': ['#6cc4ff', '⏱'], 'mage-power': ['#b66cff', '✨'], 'crit-chance': ['#ff6a4a', '🎯'], 'crit-damage': ['#ff6a4a', '💥'], 'double-swing': ['#ff6a4a', '🌀'], drain: ['#d6304a', '🩸'], 'chrono-slow': ['#6cc4ff', '🐌'], 'chrono-rewind': ['#6cc4ff', '⏪'], 'chrono-bank': ['#6cc4ff', '⌛'], 'chrono-haste': ['#6cc4ff', '💨'], 'chrono-stasis': ['#6cc4ff', '🧊'], 'chrono-warp': ['#6cc4ff', '🌀'], 'mage-focus': ['#b66cff', '🔮'], 'mage-chain': ['#b66cff', '⚡'], 'mage-fireball': ['#e8602c', '☄'], 'mage-nova': ['#6cc4ff', '❄'], 'mage-surge': ['#b66cff', '🌊'], 'mage-missiles': ['#b66cff', '✨'], 'mage-meteor': ['#8a5a2b', '🌠'], 'mage-overload': ['#e8602c', '💥'], 'mage-echo': ['#b66cff', '🔁'], 'tank-power': ['#8aa0b8', '🛡'], 'tank-skin': ['#8aa0b8', '🧱'], 'tank-retaliate': ['#8aa0b8', '⚔'], 'tank-fortify': ['#3b79d8', '🛡'], 'tank-bulwark': ['#8aa0b8', '🏰'], 'tank-bash': ['#e0b83a', '💫'], 'tank-rally': ['#8aa0b8', '📣'], 'tank-unbreakable': ['#c9a227', '🗿'], 'tank-quake': ['#8a5a2b', '🌋'], 'berserk-rage': ['#ff6a4a', '😡'], 'berserk-cleave': ['#ff6a4a', '🪓'], 'berserk-execute': ['#ff6a4a', '💀'], 'berserk-rampage': ['#ff6a4a', '🔥'], 'berserk-last-stand': ['#ff6a4a', '🩹'], 'berserk-bloodbath': ['#d6304a', '🩸'], 'healer-swiftness': ['#3fcf5a', '⚡'], 'healer-empower': ['#3fcf5a', '⚔'], 'healer-bulk': ['#3fcf5a', '💪'], 'healer-shield': ['#6cc4ff', '🛡'], 'healer-divine': ['#ffd84a', '👼'] }[upgradeId]!;
     ctx.fillStyle = style[0]!;
     ctx.fillText(style[1]!, 0, 2);
+  }
+  if (['factory', 'laser', 'bank', 'houses', 'refinery', 'wall', 'lives'].includes(upgradeId) && level > 0) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = level > 10 ? '#49345f' : 'rgba(43, 33, 22, 0.9)';
+    ctx.strokeStyle = level > 10 ? '#d9b8ff' : '#ffd34d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(8, 12, 17, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 8px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(level), 16.5, 18);
+    ctx.restore();
   }
 }
 

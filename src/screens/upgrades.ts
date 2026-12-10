@@ -5,6 +5,28 @@ import { drawUpgradeIcon } from '../ui/worldRenderer';
 import { devMode, repo, root } from '../app/context';
 import { showIntro } from './intro';
 
+const BASE_GROUPS: { name: string; ids: string[] }[] = [
+  { name: 'Economy', ids: ['factory', 'bank', 'refinery'] },
+  { name: 'Defense', ids: ['laser', 'wall', 'houses', 'lives'] },
+];
+const collapsedGroups = new Set<string>();
+
+const BASE_EFFECTS: Record<string, (level: number) => string> = {
+  factory: (l) => `${l} gold / 5 s`,
+  laser: (l) => `${1 + l} damage`,
+  bank: (l) => `${Math.round(interestRate(l) * 100)}% bonus`,
+  houses: (l) => `${Math.round((l / 12) * 100)}% of the word shown`,
+  refinery: (l) => `+${l} gold / enemy`,
+  wall: (l) => `-${l} damage taken`,
+  lives: (l) => `+${l} lives`,
+};
+
+function effectLine(id: string, level: number, maxLevel: number): string {
+  const effect = BASE_EFFECTS[id];
+  if (!effect) return '';
+  return level >= maxLevel ? effect(level) : `${effect(level)} → ${effect(level + 1)}`;
+}
+
 export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = UPGRADE_SECTIONS[0]!.id): void {
   // Buying re-renders the screen; stay where the player was scrolled on the same tab.
   const previous = root.querySelector<HTMLElement>('.screen[data-upgrade-tab]');
@@ -69,7 +91,27 @@ export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = U
   if (classTab) {
     box.classList.add('skill-tree');
     box.append(classCard(profile, classTab, onBack));
-  }
+  } else box.classList.add('upgrade-list');
+  const groups = new Map<string, HTMLElement>();
+  const groupFor = (def: UpgradeDef): HTMLElement => {
+    const group = section.id === 'base' ? BASE_GROUPS.find((g) => g.ids.includes(def.id)) : undefined;
+    if (!group) return box;
+    let body = groups.get(group.name);
+    if (!body) {
+      const details = document.createElement('details');
+      details.className = 'upgrade-group';
+      details.open = !collapsedGroups.has(group.name);
+      details.addEventListener('toggle', () => (details.open ? collapsedGroups.delete(group.name) : collapsedGroups.add(group.name)));
+      const summary = document.createElement('summary');
+      summary.textContent = group.name;
+      body = document.createElement('div');
+      body.className = 'group-body';
+      details.append(summary, body);
+      box.append(details);
+      groups.set(group.name, body);
+    }
+    return body;
+  };
   for (const def of UPGRADES.filter((u) => u.sectionId === section.id).sort((a, b) => (a.tier ?? 1) - (b.tier ?? 1))) {
     // A class upgrade is only offered to the class it belongs to, and can only be bought once that class is chosen.
     const owner = classOwning(def.id);
@@ -82,8 +124,10 @@ export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = U
     const free = devMode(profile);
     const row = document.createElement('div');
     row.className = `upgrade${cost === null ? ' maxed' : !locked && (owner ? !noPoints : free || profile.gold >= cost) ? ' affordable' : ''}`;
-    const pills = Array.from({ length: def.maxLevel }, (_, i) => `<span class="pill${i < level ? ' on' : ''}"></span>`).join('');
-    row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small>(${level}/${def.maxLevel})</small></h3><p class="desc">${def.description}</p>${cooldown === null ? '' : `<p class="desc cooldown">⏳ Cooldown: ${cooldown} s</p>`}<div class="buyrow"><button class="buy"></button><div class="pills">${pills}</div></div></div>`;
+    const progress = Math.max(0, Math.min(level, def.maxLevel));
+    const levelMarkers = Array.from({ length: def.maxLevel }, (_, i) => `<span class="${i < progress ? 'on' : ''}${i >= 10 ? ' mastery' : ''}" title="Level ${i + 1}" aria-hidden="true"></span>`).join('');
+    const effect = effectLine(def.id, level, def.maxLevel);
+    row.innerHTML = `<canvas class="icon"></canvas><div class="info"><h3>${def.name} <small class="lvl${level > 10 ? ' mastery' : ''}">${level}/${def.maxLevel}</small></h3><p class="desc">${def.description}</p>${effect ? `<p class="effect">${effect}</p>` : ''}${cooldown === null ? '' : `<p class="desc cooldown">⏳ Cooldown: ${cooldown} s</p>`}<div class="buyrow"><div class="upgrade-progress" role="progressbar" aria-label="${def.name} level" aria-valuemin="0" aria-valuemax="${def.maxLevel}" aria-valuenow="${progress}" aria-valuetext="${progress} of ${def.maxLevel}" style="grid-template-columns:repeat(${def.maxLevel},minmax(0,1fr))">${levelMarkers}</div><button class="buy"></button></div></div>`;
     drawUpgradeIcon(row.querySelector('canvas')!, def.id, level);
     const buy = row.querySelector<HTMLButtonElement>('.buy')!;
     if (cost === null) buy.textContent = 'MAX';
@@ -100,7 +144,7 @@ export function showUpgrade(profile: PlayerProfile, onBack?: () => void, tab = U
       void repo.save(next);
       showUpgrade(next, onBack, tab);
     });
-    (classTab ? branchesFor(def) : box).append(row);
+    (classTab ? branchesFor(def) : groupFor(def)).append(row);
   }
   if (section.id === 'base') {
     const note = document.createElement('p');

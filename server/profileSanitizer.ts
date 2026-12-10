@@ -38,6 +38,12 @@ export function sanitizeProfile(raw: unknown): PlayerProfile | null {
     const value = whole(d, MAX_DIFFICULTY);
     if (value > 0) difficultyCleared[level] = value;
   }
+  const difficultyRewards: Record<string, number[]> = {};
+  for (const [level, rewards] of Object.entries(capped(raw.difficultyRewards))) {
+    if (!Array.isArray(rewards)) continue;
+    const values = [...new Set(rewards.map((d) => whole(d, MAX_DIFFICULTY)).filter((d) => d > 0))].slice(0, MAX_DIFFICULTY);
+    if (values.length > 0) difficultyRewards[level] = values;
+  }
   const artifacts = strings(raw.artifacts, (id) => ARTIFACTS.some((a) => a.id === id));
   const activeArtifacts = strings(raw.activeArtifacts, (id) => artifacts.includes(id)).slice(0, MAX_ACTIVE_ARTIFACTS);
   const profile: PlayerProfile = {
@@ -47,6 +53,7 @@ export function sanitizeProfile(raw: unknown): PlayerProfile | null {
     upgrades,
     progress: capped(raw.progress) as PlayerProfile['progress'],
     difficultyCleared,
+    difficultyRewards,
     artifacts,
     activeArtifacts,
   };

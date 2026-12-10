@@ -93,6 +93,19 @@ describe('upgrades', () => {
     expect(nextUpgradeCost(houses, houses.maxLevel)).toBeNull();
   });
 
+  it('raises every base upgrade to level 20 and steepens costs after level 10', () => {
+    const baseUpgrades = UPGRADES.filter((upgrade) => upgrade.sectionId === 'base' && upgrade.id !== 'houses');
+    expect(baseUpgrades.every((upgrade) => upgrade.maxLevel === 20)).toBe(true);
+    expect(houses.maxLevel).toBe(10);
+    for (const upgrade of baseUpgrades) {
+      expect(upgrade.lateGrowth).toBe(2);
+      expect(nextUpgradeCost(upgrade, 9)).toBe(Math.round(upgrade.baseCost * upgrade.growth ** 9));
+      expect(nextUpgradeCost(upgrade, 10)).toBe(Math.round(upgrade.baseCost * upgrade.growth ** 9 * 2));
+      expect(nextUpgradeCost(upgrade, 11)).toBe(Math.round(upgrade.baseCost * upgrade.growth ** 9 * 2 ** 2));
+      expect(nextUpgradeCost(upgrade, 20)).toBeNull();
+    }
+  });
+
   it('spends gold on purchase and refuses when unaffordable or maxed', () => {
     const p = { ...createProfile('p', 'P'), gold: 12 };
     const bought = buyUpgrade(p, houses)!;
@@ -109,6 +122,7 @@ describe('upgrades', () => {
     expect(interestRate(0)).toBe(0);
     expect(interestRate(1)).toBeCloseTo(0.05);
     expect(interestRate(10)).toBeCloseTo(0.5);
+    expect(interestRate(20)).toBeCloseTo(1);
     const p = { ...createProfile('p', 'P'), gold: 99999, upgrades: { bank: 2 } };
     expect(interestOn(p, 250)).toBe(25);
     expect(interestOn({ ...p, upgrades: {} }, 250)).toBe(0);

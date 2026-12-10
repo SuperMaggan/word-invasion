@@ -145,6 +145,24 @@ body {
   height: 12px;
   margin: 0;
 }
+.account .dev-controls {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.account .dev-reset-upgrades {
+  padding: 3px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.account .dev-reset-status {
+  max-width: 120px;
+  color: #ffe9b8;
+  font-size: 10px;
+  text-align: center;
+}
 .account-menu {
   position: absolute;
   top: calc(100% + 8px);

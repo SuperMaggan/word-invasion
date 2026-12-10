@@ -1,5 +1,5 @@
-import { addGold, createProfile } from '../core/game';
-import { MAX_DIFFICULTY, unlockedDifficulty } from '../core/difficulty';
+import { addGold, createProfile, unlockedDifficultyForProfile } from '../core/game';
+import { MAX_DIFFICULTY } from '../core/difficulty';
 import type { PlayerProfile } from '../core/types';
 import { inDirection } from '../core/levelDirection';
 import { createWorld } from '../core/world';
@@ -20,8 +20,8 @@ export const DEV_KEY = 'word-invasion:dev';
 export function devMode(profile: PlayerProfile): boolean {
   return profile.id === `user:${ADMIN_NAME.toLowerCase()}` && window.localStorage.getItem(DEV_KEY) === '1';
 }
-export function playableDifficulty(profile: PlayerProfile, cleared: number): number {
-  return devMode(profile) ? MAX_DIFFICULTY : unlockedDifficulty(cleared);
+export function playableDifficulty(profile: PlayerProfile): number {
+  return devMode(profile) ? MAX_DIFFICULTY : unlockedDifficultyForProfile(profile);
 }
 export const LAST_USER_KEY = 'word-invasion:last-user';
 export const SELECTED_WORLD_KEY = 'word-invasion:selected-world';

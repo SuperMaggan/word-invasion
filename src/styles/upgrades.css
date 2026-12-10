@@ -24,23 +24,73 @@
   align-items: center;
   gap: 12px;
 }
-.buyrow .pills {
-  margin: 0;
+.upgrade-progress {
+  width: 100%;
+  flex: none;
+  display: grid;
+  gap: 3px;
 }
-.pills {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  margin: 8px 0;
-}
-.pill {
-  width: 22px;
-  height: 10px;
-  border-radius: 5px;
+.upgrade-progress span {
+  height: 7px;
+  border-radius: 4px;
   background: rgba(43, 33, 22, 0.25);
 }
-.pill.on {
+.upgrade-progress span.on {
   background: #3fae49;
+}
+.upgrade-progress span.on.mastery {
+  background: #e0a526;
+}
+.upgrade h3 small.lvl {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.upgrade h3 small.lvl.mastery {
+  color: #a56d00;
+  font-weight: bold;
+}
+.upgrade .effect {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #2e7d32;
+}
+.upgrade-section.upgrade-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.upgrade-list .upgrade-group {
+  display: grid;
+  gap: 8px;
+}
+.upgrade-list .upgrade-group > summary {
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 1.05rem;
+  padding: 4px 2px;
+  margin-bottom: 6px;
+}
+.upgrade-list .group-body {
+  display: grid;
+  gap: 8px;
+}
+.upgrade-list .upgrade {
+  align-items: center;
+}
+.upgrade-list .upgrade .icon {
+  align-self: center;
+}
+.upgrade-list .upgrade .buyrow {
+  flex-direction: row;
+  margin: 0;
+  width: 100%;
+  gap: 10px;
+}
+.upgrade-list .upgrade .upgrade-progress {
+  flex: 1;
+  min-width: 0;
+}
+.upgrade-list .upgrade .buy {
+  flex: none;
 }
 .upgrade-section h2,
 .upgrade h3 {
@@ -148,13 +198,6 @@
   margin-left: -52px;
   width: calc(100% + 52px);
   margin-top: auto;
-}
-.upgrade .buyrow .pills {
-  gap: 3px;
-}
-.upgrade .pill {
-  width: 11px;
-  height: 8px;
 }
 .upgrade .buy {
   width: 96px;

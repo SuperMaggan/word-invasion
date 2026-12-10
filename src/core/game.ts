@@ -1,4 +1,37 @@
 import type { Level, LevelProgress, PlayerProfile, Word } from './types';
+import { MAX_DIFFICULTY, unlockedDifficulty } from './difficulty';
+
+export const FIRST_CLEAR_GOLD_PER_DIFFICULTY = 25;
+
+/** Highest difficulty available across every level. */
+export function unlockedDifficultyForProfile(profile: PlayerProfile): number {
+  return unlockedDifficulty(Math.max(0, ...Object.values(profile.difficultyCleared ?? {})));
+}
+
+/** Records a level clear, awarding gold once for each level and difficulty combination. */
+export function clearDifficulty(
+  profile: PlayerProfile,
+  levelId: string,
+  difficulty: number,
+): { profile: PlayerProfile; goldReward: number } {
+  const clearedDifficulty = Math.max(1, Math.min(MAX_DIFFICULTY, Math.round(difficulty)));
+  const previousCleared = Math.max(0, Math.min(MAX_DIFFICULTY, profile.difficultyCleared?.[levelId] ?? 0));
+  const rewards = profile.difficultyRewards?.[levelId] ?? Array.from({ length: previousCleared }, (_, i) => i + 1);
+  const firstClear = !rewards.includes(clearedDifficulty);
+  const goldReward = firstClear ? FIRST_CLEAR_GOLD_PER_DIFFICULTY * clearedDifficulty : 0;
+  return {
+    profile: {
+      ...profile,
+      gold: profile.gold + goldReward,
+      difficultyCleared: { ...profile.difficultyCleared, [levelId]: Math.max(previousCleared, clearedDifficulty) },
+      difficultyRewards: {
+        ...profile.difficultyRewards,
+        [levelId]: firstClear ? [...rewards, clearedDifficulty] : rewards,
+      },
+    },
+    goldReward,
+  };
+}
 
 export function normalizeAnswer(text: string): string {
   return text.trim().toLocaleLowerCase();

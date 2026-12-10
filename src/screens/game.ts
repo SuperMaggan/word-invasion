@@ -2,7 +2,7 @@ import { createAbilityBar } from '../ui/abilityBar';
 import { abilityStatuses, castMage, mageFollowups, lastBreath, activatePickup, bankTime, pickupKindsFor, stepPickups, takePickup, type PickupSpec } from '../core/abilities';
 import { empowerBonus } from '../core/buffs';
 import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
-import { addGold, applyAnswer } from '../core/game';
+import { addGold, applyAnswer, clearDifficulty } from '../core/game';
 import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing, cleave, bloodbath, strike, quake } from '../core/battle';
 import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
@@ -83,6 +83,7 @@ export interface RunSummary {
   killExp?: number;
   factoryGold: number;
   interest: number;
+  firstClearGold?: number;
   artifact?: ArtifactDef;
 }
 
@@ -168,14 +169,17 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     stop();
     profile = commitRun(profile, levelId, level.words, run, won);
     let interest = 0;
+    let firstClearGold = 0;
     if (won) {
-      const cleared = Math.max(profile.difficultyCleared[levelId] ?? 0, settings.level);
+      const cleared = clearDifficulty(profile, levelId, settings.level);
+      profile = cleared.profile;
+      firstClearGold = cleared.goldReward;
       interest = interestOn(profile, killGold + factoryEarned);
-      profile = { ...profile, gold: profile.gold + interest, difficultyCleared: { ...profile.difficultyCleared, [levelId]: cleared } };
+      profile = { ...profile, gold: profile.gold + interest };
     }
     await repo.save(profile);
     if (won) {
-      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, interest, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
+      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, interest, firstClearGold, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
       return;
     }
     root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
@@ -415,7 +419,7 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
   const { stats } = summary;
   const minutes = Math.floor(stats.seconds / 60);
   const seconds = Math.round(stats.seconds % 60);
-  const total = summary.killGold + summary.factoryGold + summary.interest;
+  const total = summary.killGold + summary.factoryGold + summary.interest + (summary.firstClearGold ?? 0);
   const rows: [string, string][] = [
     ['Enemies destroyed', String(stats.kills)],
     ['Enemies that reached the wall', String(stats.misses)],
@@ -425,6 +429,7 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
     ['Gold from kills', String(summary.killGold)],
     ['Gold from factory', String(summary.factoryGold)],
     ['Bank interest', String(summary.interest)],
+    ...(summary.firstClearGold ? [['First-clear bonus', String(summary.firstClearGold)] as [string, string]] : []),
     ['Experience', `+${summary.killExp ?? 0} · level ${playerLevel(profile)}`],
   ];
   const list = await levels.list();

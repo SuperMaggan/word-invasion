@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addGold, applyAnswer, availableWorldIds, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord } from './game';
+import { addGold, applyAnswer, availableWorldIds, clearDifficulty, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord, unlockedDifficultyForProfile } from './game';
 import type { Level } from './types';
 
 describe('availableWorldIds', () => {
@@ -69,6 +69,28 @@ describe('game', () => {
     const p = createProfile('p', 'P');
     expect(addGold(p, 3).gold).toBe(3);
     expect(p.gold).toBe(0);
+  });
+
+  it('unlocks difficulties globally and rewards each level-difficulty clear only once', () => {
+    const fresh = createProfile('p', 'P');
+    const first = clearDifficulty(fresh, 'l1', 2);
+    expect(first.goldReward).toBe(50);
+    expect(first.profile.gold).toBe(50);
+    expect(unlockedDifficultyForProfile(first.profile)).toBe(3);
+
+    const anotherLevel = clearDifficulty(first.profile, 'l2', 2);
+    expect(anotherLevel.goldReward).toBe(50);
+    const replay = clearDifficulty(anotherLevel.profile, 'l1', 2);
+    expect(replay.goldReward).toBe(0);
+    expect(replay.profile.gold).toBe(100);
+    expect(fresh.gold).toBe(0);
+  });
+
+  it('does not award first-clear gold for difficulties cleared before rewards were tracked', () => {
+    const existing = { ...createProfile('p', 'P'), difficultyCleared: { l1: 2 } };
+    const replay = clearDifficulty(existing, 'l1', 1);
+    expect(replay.goldReward).toBe(0);
+    expect(replay.profile.difficultyRewards?.l1).toEqual([1, 2]);
   });
 
   it('completes a level once all words are mastered, without mutating input', () => {
