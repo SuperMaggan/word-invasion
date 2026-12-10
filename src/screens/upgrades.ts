@@ -19,6 +19,11 @@ const BASE_EFFECTS: Record<string, (level: number) => string> = {
   refinery: (l) => `+${l} gold / enemy`,
   wall: (l) => `-${l} damage taken`,
   lives: (l) => `+${l} lives`,
+  'harvester-count': (l) => `${l} ${l === 1 ? 'harvester' : 'harvesters'}`,
+  'harvester-gold': (l) => `${1 + l} gold / spice`,
+  'harvester-life': (l) => `${1 + l} ${l === 0 ? 'life' : 'lives'}`,
+  'harvester-capacity': (l) => `${10 + 2 * l} spice`,
+  'harvester-heal': (l) => `${l} ${l === 1 ? 'life' : 'lives'} / 5 spice`,
 };
 
 function effectLine(id: string, level: number, maxLevel: number): string {

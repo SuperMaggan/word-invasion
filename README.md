@@ -57,6 +57,17 @@ Levels 1–10 keep their existing prices; levels 11–20 use a steeper 2× cost 
 - **Factory** – each level gives 1 gold every 5 seconds while you defend.
 - **Laser beam** – +1 damage per level; each level gives the laser and turret a new look.
 - **Bank** – after a won round you earn interest on all your gold: 5% at level 1, +5% per level.
+### Harvester tab
+
+A Dune 2 style harvester drives from the base to a spice field, fills up (10 spice, 1 gold each, 1 life, slow) and returns to unload its gold. Enemies closer to a harvester than to your base go for it. If one is destroyed, a "harvester" word appears now and then; type it to send a new one. Single-player only. Upgrades:
+
+- **Harvesters** (3 levels, from 1500) – one harvester per level.
+- **Spice price** (10 levels, from 200) – +1 gold per spice.
+- **Harvester armour** (10 levels, from 150) – +1 life.
+- **Spice hopper** (10 levels, from 200) – +2 spice capacity.
+- **Repair crew** (10 levels, from 100) – heals 1 life per 5 spice brought back, per level.
+
+**Dune worm:** now and then, while a harvester is out in the field, the ground under it bubbles and a word appears with a 6 second countdown. Type the word to drive the worm off; otherwise it bursts out and eats the harvester. The worm only targets harvesters, and is not part of the level's kill quota.
 
 ### Classes
 

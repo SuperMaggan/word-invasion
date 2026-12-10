@@ -12,7 +12,7 @@ const CLOCK_SECONDS = 13;
 const SHIELD_SECONDS = 9;
 const PICKUP_DELAY: readonly [number, number] = [18, 30];
 /** Seconds between a class pickup's appearances, where it differs from the usual 18-30. */
-export const PICKUP_DELAYS: Record<string, readonly [number, number]> = { clock: PICKUP_DELAY, shield: PICKUP_DELAY, whirlwind: PICKUP_DELAY, rampage: [25, 40], bloodbath: [60, 80], fireball: [25, 40], nova: [30, 45], missiles: [30, 45], meteor: [60, 80], rewind: [25, 40], haste: [25, 40], stasis: [50, 70], fortify: [25, 40], bash: [30, 45], quake: [60, 80] };
+export const PICKUP_DELAYS: Record<string, readonly [number, number]> = { clock: PICKUP_DELAY, shield: PICKUP_DELAY, whirlwind: PICKUP_DELAY, rampage: [25, 40], bloodbath: [60, 80], fireball: [25, 40], nova: [30, 45], missiles: [30, 45], meteor: [60, 80], rewind: [25, 40], haste: [25, 40], stasis: [50, 70], fortify: [25, 40], bash: [30, 45], quake: [60, 80], harvester: [12, 20] };
 
 export interface PickupSpec {
   owner: string;
@@ -102,7 +102,7 @@ export function activatePickup(state: BattleState, pickup: Pickup, freezeSeconds
   if (pickup.kind === 'rewind') return rewind(state, rewindDistance(levels?.rewind ?? 0), chrono.anchors, chrono.spawnRadius);
   if (pickup.kind === 'stasis') return stasis(state, stasisSeconds(levels?.stasis ?? 0), chrono.anchors);
   if (pickup.kind === 'haste') return { ...state, buffs: applyHaste(state.buffs, levels?.haste ?? 0) };
-  if (pickup.kind === 'whirlwind' || pickup.kind === 'rampage' || pickup.kind === 'bloodbath' || pickup.kind === 'quake' || pickup.kind === 'fireball' || pickup.kind === 'nova' || pickup.kind === 'missiles' || pickup.kind === 'meteor') return state;
+  if (pickup.kind === 'whirlwind' || pickup.kind === 'harvester' || pickup.kind === 'rampage' || pickup.kind === 'bloodbath' || pickup.kind === 'quake' || pickup.kind === 'fireball' || pickup.kind === 'nova' || pickup.kind === 'missiles' || pickup.kind === 'meteor') return state;
   if (pickup.kind === 'fortify') return { ...state, buffs: applyGuard(state.buffs, fortifyCharges(chrono.tank?.fortify ?? 0), FORTIFY_SECONDS) };
   if (pickup.kind === 'bash') return bash(state, bashSeconds(chrono.tank?.bash ?? 0), BASH_RADIUS, chrono.anchors);
   if (isSpell(pickup.kind)) {

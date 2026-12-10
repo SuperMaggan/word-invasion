@@ -2,6 +2,7 @@ import type { ClassId, PlayerProfile } from './types';
 import { PICKUP_DELAYS } from './abilities';
 import { spellCooldown, type HealerBuffLevels, type Spell } from './buffs';
 import { STARTING_HEALTH } from './battle';
+import type { HarvesterLevels } from './harvester';
 import { CLASS_UNLOCK_LEVEL, playerLevel } from './experience';
 
 export interface UpgradeSection {
@@ -26,6 +27,7 @@ export interface UpgradeDef {
 
 export const UPGRADE_SECTIONS: UpgradeSection[] = [
   { id: 'base', name: 'Base upgrade' },
+  { id: 'harvester', name: 'Harvester' },
   { id: 'classes', name: 'Classes' },
   { id: 'artifacts', name: 'Artifacts' },
   { id: 'pvp', name: 'PvP' },
@@ -716,7 +718,57 @@ export const UPGRADES: UpgradeDef[] = [
     growth: 1.5,
     lateGrowth: 2,
   },
+  {
+    id: 'harvester-count',
+    sectionId: 'harvester',
+    name: 'Harvesters',
+    description: 'Each level sends one more harvester to the spice field (up to 3). Enemies nearer to a harvester than to your base go for it; if one falls, type its word to send another.',
+    maxLevel: 3,
+    baseCost: 1500,
+    growth: 2,
+  },
+  {
+    id: 'harvester-gold',
+    sectionId: 'harvester',
+    name: 'Spice price',
+    description: 'Each level pays 1 more gold per unit of spice.',
+    maxLevel: 10,
+    baseCost: 200,
+    growth: 1.5,
+  },
+  {
+    id: 'harvester-life',
+    sectionId: 'harvester',
+    name: 'Harvester armour',
+    description: 'Each level gives every harvester 1 extra life.',
+    maxLevel: 10,
+    baseCost: 150,
+    growth: 1.5,
+  },
+  {
+    id: 'harvester-capacity',
+    sectionId: 'harvester',
+    name: 'Spice hopper',
+    description: 'Each level lets every harvester carry 2 more spice.',
+    maxLevel: 10,
+    baseCost: 200,
+    growth: 1.5,
+  },
+  {
+    id: 'harvester-heal',
+    sectionId: 'harvester',
+    name: 'Repair crew',
+    description: 'Each level heals a harvester 1 life for every 5 spice it brings back.',
+    maxLevel: 10,
+    baseCost: 100,
+    growth: 1.5,
+  },
 ];
+
+/** The player's harvester upgrade levels. */
+export function harvesterLevelsOf(profile: PlayerProfile): HarvesterLevels {
+  return { count: upgradeLevel(profile, 'harvester-count'), gold: upgradeLevel(profile, 'harvester-gold'), life: upgradeLevel(profile, 'harvester-life'), capacity: upgradeLevel(profile, 'harvester-capacity'), heal: upgradeLevel(profile, 'harvester-heal') };
+}
 
 /** Starting lives for a battle: 3 plus 1 per Lives level. */
 export function maxLives(profile: PlayerProfile): number {

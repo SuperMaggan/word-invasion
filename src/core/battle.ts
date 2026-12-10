@@ -2,9 +2,25 @@ import { bossLivesFor, difficultySettings, enemyQuota, type DifficultySettings }
 import { absorbDamage, bulkBonus, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
+import { stepHarvester, HARVESTER_RADIUS, type Harvester } from './harvester';
+import type { Worm } from './worm';
 import type { Point, World } from './world';
 
 export type EnemyType = 'scarab' | 'crawler' | 'drone' | 'wasp' | 'wraith' | 'golem' | 'runner' | 'carrier' | 'hatchling' | 'boss' | 'overlord' | 'raid' | 'wordcloud' | 'missile';
+
+/** The harvester closest to `from`, if any. */
+export function nearestHarvester(harvesters: readonly Harvester[], from: Point): Harvester | undefined {
+  let best: Harvester | undefined;
+  let bestDist = Infinity;
+  for (const h of harvesters) {
+    const d = Math.hypot(from.x - h.pos.x, from.y - h.pos.y);
+    if (d < bestDist) {
+      best = h;
+      bestDist = d;
+    }
+  }
+  return best;
+}
 
 /** The bosses: the Hive Queen ('boss') guards difficulties 4, 8 and 13, the 'overlord' 9, 15 and 17, and the 'raid' boss 10 and 20. */
 export function isBoss(type: EnemyType): boolean {
@@ -225,7 +241,7 @@ export function clickCloudWord(state: BattleState, enemyId: number, index: numbe
   return { state: { ...state, enemies }, result: word.correct ? 'ok' : 'bad', cleared };
 }
 
-export type PickupKind = 'clock' | 'shield' | 'whirlwind' | 'rampage' | 'bloodbath' | 'fortify' | 'bash' | 'quake' | 'fireball' | 'nova' | 'missiles' | 'meteor' | 'rewind' | 'haste' | 'stasis' | Spell;
+export type PickupKind = 'clock' | 'shield' | 'whirlwind' | 'rampage' | 'bloodbath' | 'fortify' | 'bash' | 'quake' | 'fireball' | 'nova' | 'missiles' | 'meteor' | 'rewind' | 'haste' | 'stasis' | 'harvester' | Spell;
 
 /** A word-carrying item only its owner can claim: a clock flying past (chronomancer) or a shield (tank). */
 export interface Pickup {
@@ -334,6 +350,14 @@ export interface BattleState {
   elapsed?: number;
   /** Enemies that reached the wall during the last step. */
   landed: Enemy[];
+  /** The spice harvesters that are out. Enemies nearer to one than to the base go for it. */
+  harvesters?: Harvester[];
+  /** The Dune worm stalking a harvester, if one is near. */
+  worm?: Worm;
+  /** Seconds until the next worm may appear. */
+  wormTimer?: number;
+  /** Gold the harvester unloaded during the last step. */
+  harvested?: number;
 }
 
 /** How long Slow field keeps enemies slowed once a freeze ends. */
@@ -435,6 +459,8 @@ export function stepBattle(
   const explosions = state.explosions.map((x) => ({ ...x, ttl: x.ttl - dt })).filter((x) => x.ttl > 0);
   const blasts = (state.blasts ?? []).map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
   const missed = state.missed.map((m) => ({ ...m, ttl: m.ttl - dt })).filter((m) => m.ttl > 0);
+  let harvesters = state.harvesters ?? [];
+  const lostPopups: GoldPopup[] = [];
   for (const e of state.enemies) {
     if (frozen) {
       enemies.push(e);
@@ -452,6 +478,27 @@ export function stepBattle(
       const hopped = timer <= 0;
       const cloud = e.cloud?.some((w) => w.flash) ? e.cloud.map((w) => (w.flash ? { ...w, flash: Math.max(0, w.flash - dt) } : w)) : e.cloud;
       enemies.push({ ...e, ...(cloud ? { cloud } : {}), pos: hopped ? cloudSpot(anchor, spawnRadius, stretch, rand) : e.pos, teleportTimer: hopped ? CLOUD_TELEPORT_SECONDS : timer });
+      continue;
+    }
+    const prey = field?.anchors || isBoss(e.type) ? undefined : nearestHarvester(harvesters, e.pos);
+    if (prey && Math.hypot(e.pos.x - prey.pos.x, e.pos.y - prey.pos.y) < Math.hypot(e.pos.x - anchor.x, e.pos.y - anchor.y)) {
+      const hx = e.pos.x - prey.pos.x;
+      const hy = e.pos.y - prey.pos.y;
+      const hd = Math.hypot(hx, hy) || 1;
+      const hReach = Math.hypot((hx / hd) * stretch.x, (hy / hd) * stretch.y);
+      const hNext = hd - ENEMY_SPEED[e.type] * difficulty.speedMultiplier * (slowTtl > 0 ? slowFactor : 1) * dt * hReach;
+      if (hNext <= HARVESTER_RADIUS) {
+        explosions.push({ pos: { ...prey.pos }, ttl: EXPLOSION_SECONDS });
+        if (prey.lives <= 1) {
+          lostPopups.push({ pos: { ...prey.pos }, amount: 0, label: 'Harvester lost', ttl: POPUP_SECONDS * 2 });
+          harvesters = harvesters.filter((h) => h.slot !== prey.slot);
+        } else {
+          harvesters = harvesters.map((h) => (h.slot === prey.slot ? { ...h, lives: h.lives - 1 } : h));
+        }
+        continue;
+      }
+      const hk = hNext / hd;
+      enemies.push({ ...e, pos: { x: prey.pos.x + hx * hk, y: prey.pos.y + hy * hk } });
       continue;
     }
     const rx = e.pos.x - anchor.x;
@@ -481,7 +528,16 @@ export function stepBattle(
   }
 
   const beams = state.beams.map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
-  const popups = state.popups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0);
+  const popups = [...state.popups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0), ...lostPopups];
+  let harvested = 0;
+  harvesters = harvesters.map((h) => {
+    const stepped = stepHarvester(h, dt, world);
+    if (stepped.delivered > 0) {
+      harvested += stepped.delivered;
+      popups.push({ pos: { x: 0, y: -world.base.wallRadius - 10 }, amount: stepped.delivered, ttl: POPUP_SECONDS });
+    }
+    return stepped.harvester;
+  });
   let { nextId, spawnTimer, bossSpawned, bossShotTimer } = state;
   const elapsed = (state.elapsed ?? 0) + dt;
   let bossCount = state.bossCount ?? (state.bossSpawned ? 1 : 0);
@@ -585,7 +641,10 @@ export function stepBattle(
     }
   }
 
-  return { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, afterFreeze, slowTtl, slowFactor, warpTtl, taunt, landed, buffs: tickBuffs(buffs, dt) };
+  const next: BattleState = { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, afterFreeze, slowTtl, slowFactor, warpTtl, taunt, landed, harvested, buffs: tickBuffs(buffs, dt) };
+  if (harvesters.length > 0) next.harvesters = harvesters;
+  else delete next.harvesters;
+  return next;
 }
 
 export interface FireResult {

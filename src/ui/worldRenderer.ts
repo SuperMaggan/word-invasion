@@ -1,4 +1,4 @@
-import { isBoss, type Beam, type BattleState, type EnemyType } from '../core/battle';
+import { isBoss, nearestHarvester, type Beam, type BattleState, type EnemyType } from '../core/battle';
 import { SPELL_COLORS, SPELL_ICONS, type PlayerBuffs, type Spell } from '../core/buffs';
 import { drawSpellFx } from './spellFx';
 import { MATCH_VIEW } from '../core/multiplayer';
@@ -7,6 +7,7 @@ import { housePosition, MAX_HOUSES, type Point, type World } from '../core/world
 import { drawEnemy } from './enemySprites';
 import { drawBlasts, drawExplosions, drawMissedAnswers, drawGoldPopups, drawBeams, drawFreeze, drawPickup } from './effects';
 import { drawRefinery, drawHouse, drawMissileDeck, drawBank, drawFactory, drawHouses } from './buildings';
+import { drawSpiceField, drawHarvester, drawWorm, drawWormWarning } from './harvester';
 import { drawTyped, drawBase, drawBanner, drawWallRing, laserLook, drawParticleTurret } from './defense';
 
 export function mulberry32(seed: number): () => number {
@@ -62,6 +63,8 @@ export interface Overlay {
   laser?: number;
   /** Purchased factory level (0-20). */
   factory?: number;
+  /** Purchased harvester count (0-3); the spice field is shown once bought. */
+  harvesterLevel?: number;
   /** Ids of the equipped artifacts, shown on the wall. */
   artifacts?: string[];
   /** The player's chosen icon, flown on a banner in the base. */
@@ -110,6 +113,20 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     xs.forEach((x) => ctx.fillText('♥', x, 0));
+  } else if (upgradeId === 'harvester-count') {
+    ctx.scale(1.15, 1.15);
+    drawHarvester(
+      ctx,
+      { slot: 0, status: 'returning', pos: { x: 0, y: 0 }, spice: 6, capacity: 10, lives: 1, maxLives: 1, speed: 0, value: 1, heal: 0 },
+      { seed: 0 } as World,
+      0,
+    );
+  } else if (upgradeId.startsWith('harvester-')) {
+    ctx.font = 'bold 38px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e0872e';
+    ctx.fillText({ 'harvester-count': '🚜', 'harvester-gold': '💰', 'harvester-life': '🛡', 'harvester-capacity': '🛢', 'harvester-heal': '🔧' }[upgradeId] ?? '🚜', 0, 2);
   } else if (upgradeId === 'wall') {
     // A section of the real wall, seen from the base side.
     ctx.translate(0, 26);
@@ -134,7 +151,7 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     ctx.fillStyle = style[0]!;
     ctx.fillText(style[1]!, 0, 2);
   }
-  if (['factory', 'laser', 'bank', 'houses', 'refinery', 'wall', 'lives'].includes(upgradeId) && level > 0) {
+  if (['factory', 'laser', 'bank', 'houses', 'refinery', 'wall', 'lives', 'harvester-count', 'harvester-gold', 'harvester-life', 'harvester-capacity', 'harvester-heal'].includes(upgradeId) && level > 0) {
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.fillStyle = level > 10 ? '#49345f' : 'rgba(43, 33, 22, 0.9)';
@@ -364,10 +381,19 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     drawRefinery(ctx, overlay.refinery, overlay.time);
     drawFactory(ctx, overlay.factory ?? 0, overlay.time);
     drawBanner(ctx, overlay.avatar, overlay.time);
+    const out = overlay.battle.harvesters ?? [];
+    if (overlay.harvesterLevel || out.length > 0) drawSpiceField(ctx, world, overlay.time);
+    if (overlay.battle.worm) drawWorm(ctx, overlay.battle.worm, overlay.time);
+    for (const h of out) drawHarvester(ctx, h, world, overlay.time);
     drawHouses(ctx, overlay);
     drawBeams(ctx, overlay.battle, overlay.laser ?? 0);
-    for (const e of overlay.battle.enemies) drawEnemy(ctx, e, true, e.target ? overlay.names?.[e.target] : undefined);
+    for (const e of overlay.battle.enemies) {
+      const hv = isBoss(e.type) ? undefined : nearestHarvester(out, e.pos);
+      const chasing = hv && Math.hypot(e.pos.x - hv.pos.x, e.pos.y - hv.pos.y) < Math.hypot(e.pos.x, e.pos.y);
+      drawEnemy(ctx, e, true, e.target ? overlay.names?.[e.target] : undefined, chasing ? hv.pos : undefined);
+    }
     for (const p of overlay.battle.pickups) drawPickup(ctx, p);
+    if (overlay.battle.worm) drawWormWarning(ctx, overlay.battle.worm);
     drawBlasts(ctx, overlay.battle);
     drawExplosions(ctx, overlay.battle);
     drawMissedAnswers(ctx, overlay.battle);

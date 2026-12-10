@@ -8,10 +8,12 @@ import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
 import type { PlayerProfile } from '../core/types';
-import { dropArtifact, critGearOf, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
+import { dropArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
+import { freeSlot, sendHarvester } from '../core/harvester';
+import { dispelWorm, stepWorm } from '../core/worm';
 import { attachTouchInput } from '../ui/touchInput';
 import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTML, useWorldTheme, DIRECTION_KEY, isReversed, getLevel, gameSpeed, cycleGameSpeed } from '../app/context';
 import { showBaseBehind, showIntro } from './intro';
@@ -94,6 +96,7 @@ export interface RunSummary {
   killGold: number;
   killExp?: number;
   factoryGold: number;
+  harvesterGold?: number;
   interest: number;
   firstClearGold?: number;
   artifact?: ArtifactDef;
@@ -107,6 +110,10 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   const settings = difficultySettings(difficulty);
   let profile = initial;
   let battle = createBattle(maxLives(profile));
+  const harvesterLevels = harvesterLevelsOf(profile);
+  const harvesterCount = harvesterLevels.count;
+  if (harvesterCount > 0) battle = { ...battle, harvesters: Array.from({ length: harvesterCount }, (_, slot) => sendHarvester(harvesterLevels, world, slot)) };
+  let harvesterEarned = 0;
   let typed = '';
   // Words destroyed in this run; kept separate so a completed level can be replayed.
   const sessionMastered: string[] = [];
@@ -187,12 +194,12 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       const cleared = clearDifficulty(profile, levelId, settings.level);
       profile = cleared.profile;
       firstClearGold = cleared.goldReward;
-      interest = interestOn(profile, killGold + factoryEarned);
+      interest = interestOn(profile, killGold + factoryEarned + harvesterEarned);
       profile = { ...profile, gold: profile.gold + interest };
     }
     await repo.save(profile);
     if (won) {
-      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, interest, firstClearGold, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
+      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, harvesterGold: harvesterEarned, interest, firstClearGold, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
       return;
     }
     root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
@@ -222,6 +229,11 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   }
 
   function submit(): void {
+    const driven = dispelWorm(battle, typed);
+    if (driven) {
+      battle = driven;
+      return;
+    }
     const surged = surgeBonus(mage?.surge ?? 0, fury.streak);
     const damage = baseDamage + empowerBonus(battle.buffs) + surged;
     const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
@@ -256,6 +268,11 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       return;
     }
     const taken = takePickup(battle, ME, typed);
+    if (taken && taken.pickup.kind === 'harvester') {
+      const slot = freeSlot(taken.state.harvesters ?? [], harvesterCount);
+      battle = slot === null ? taken.state : { ...taken.state, harvesters: [...(taken.state.harvesters ?? []), sendHarvester(harvesterLevels, world, slot)] };
+      return;
+    }
     if (taken) {
       battle = activatePickup(taken.state, taken.pickup, freezeFor, { amount: healAmount(upgradeLevel(profile, 'healer-power')), levels: loadoutOf(profile).healerBuffs }, { levels: loadoutOf(profile).chrono, tank, tauntLevel: upgradeLevel(profile, 'tank-power') });
       const cast = mage ? castMage(battle, taken.pickup.kind, mage, goldFor, undefined, level!.words) : null;
@@ -356,7 +373,12 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     for (const e of battle.landed) if (!isSummoned(e.type)) recordMiss(run, e.word);
     if (battle.landed.length > 0) fury = { ...fury, streak: 0 };
-    battle = stepPickups(battle, dt, level, pickupSpecs);
+    battle = stepWorm(battle, dt, level);
+    battle = stepPickups(battle, dt, level, harvesterCount > 0 && freeSlot(battle.harvesters ?? [], harvesterCount) !== null ? [...pickupSpecs, { owner: ME, kind: 'harvester' }] : pickupSpecs);
+    if (battle.harvested) {
+      profile = addGold(profile, battle.harvested);
+      harvesterEarned += battle.harvested;
+    }
     const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
     if (seen !== profile) {
       profile = seen;
@@ -388,6 +410,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       wall: upgradeLevel(profile, 'wall'),
       laser: upgradeLevel(profile, 'laser'),
       factory: upgradeLevel(profile, 'factory'),
+      harvesterLevel: harvesterCount,
       artifacts: equippedArtifacts(profile),
       ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
       time: now / 1000,
@@ -434,7 +457,7 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
   const { stats } = summary;
   const minutes = Math.floor(stats.seconds / 60);
   const seconds = Math.round(stats.seconds % 60);
-  const total = summary.killGold + summary.factoryGold + summary.interest + (summary.firstClearGold ?? 0);
+  const total = summary.killGold + summary.factoryGold + (summary.harvesterGold ?? 0) + summary.interest + (summary.firstClearGold ?? 0);
   const rows: [string, string][] = [
     ['Enemies destroyed', String(stats.kills)],
     ['Enemies that reached the wall', String(stats.misses)],
@@ -443,6 +466,7 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
     ['Time', `${minutes}:${String(seconds).padStart(2, '0')}`],
     ['Gold from kills', String(summary.killGold)],
     ['Gold from factory', String(summary.factoryGold)],
+    ...(summary.harvesterGold ? [['Gold from harvester', String(summary.harvesterGold)] as [string, string]] : []),
     ['Bank interest', String(summary.interest)],
     ...(summary.firstClearGold ? [['First-clear bonus', String(summary.firstClearGold)] as [string, string]] : []),
     ['Experience', `+${summary.killExp ?? 0} · level ${playerLevel(profile)}`],
