@@ -364,6 +364,64 @@ table.stats td {
 table.stats th {
   border-bottom: 2px solid rgba(43, 33, 22, 0.4);
 }
+.player-stats {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 580px;
+}
+.stat-panel {
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.2);
+  border-left: 5px solid #3fae49;
+  box-shadow: 0 2px 8px rgba(43, 33, 22, 0.15);
+  text-align: left;
+}
+.stat-panel h3 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.stat-offense {
+  border-left-color: #d9722b;
+}
+.stat-defense {
+  border-left-color: #3b79d8;
+}
+.stat-economy {
+  border-left-color: #e0a526;
+}
+.stat-support {
+  border-left-color: #8e3fd6;
+}
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.stat-tile strong {
+  font-size: 1.15rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.stat-tile span {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+.stat-tile.off {
+  opacity: 0.5;
+}
 .gold.total {
   font-size: 1.4rem;
   font-weight: bold;
