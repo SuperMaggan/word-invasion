@@ -185,14 +185,14 @@ export class AccountStore {
     return [...this.usersCache];
   }
 
-  /** The best players: highest difficulty beaten first, then the share of upgrades bought. */
-  highscores(limit = 10): { name: string; upgradePercent: number; difficulty: number; pvpRating: number | null }[] {
+  /** Every ranked player, best difficulty first; the client re-sorts it for the upgrade and PvP lists. */
+  highscores(limit = 200): { name: string; upgradePercent: number; difficulty: number; pvpRating: number | null; playerClass: string | null }[] {
     return this.listUsers()
       .filter((u) => u.profile)
       .map((u) => {
         const p = u.profile as PlayerProfile;
         const games = u.pvp ? u.pvp.wins + u.pvp.losses : 0;
-        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})), pvpRating: games > 0 ? u.pvp!.rating : null };
+        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})), pvpRating: games > 0 ? u.pvp!.rating : null, playerClass: p.playerClass ?? null };
       })
       .sort((a, b) => b.difficulty - a.difficulty || b.upgradePercent - a.upgradePercent || a.name.localeCompare(b.name))
       .slice(0, limit);

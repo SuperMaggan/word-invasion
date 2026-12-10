@@ -71,7 +71,7 @@ describe('AccountStore', () => {
     await accounts.login('Dee', '1');
     const scores = accounts.highscores();
     expect(scores.map((s) => s.name)).toEqual(['Cy', 'Bo', 'Anna']);
-    expect(scores[0]).toMatchObject({ difficulty: 5 });
+    expect(scores[0]).toMatchObject({ difficulty: 5, playerClass: null });
   });
 
   it('rates versus wins with diminishing returns and a cap on the rating gap', async () => {

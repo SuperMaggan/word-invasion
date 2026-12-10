@@ -42,22 +42,32 @@ export interface ArtifactDef {
   epic?: boolean;
   /** Common artifacts are weak, drop very rarely from any enemy and are shown in grey. */
   common?: boolean;
+  /** Extra crit chance (0.05 = +5%). */
+  critChance?: number;
+  /** Extra crit damage as a share of the hit (0.5 = +50%). */
+  critDamage?: number;
 }
 
 export const ARTIFACTS: ArtifactDef[] = [
   { id: 'clover', name: 'Four-leaf clover', icon: '🍀', description: '+1 life in every level.', common: true },
   { id: 'shiny-button', name: 'Shiny button', icon: '🔘', description: 'The factory produces 1 more gold each time.', common: true },
   { id: 'old-compass', name: 'Old compass', icon: '🧭', description: '+2% bank interest (needs a Bank).', common: true },
+  { id: 'rabbit-foot', name: "Rabbit's foot", icon: '🐇', description: '+2% crit chance.', common: true, critChance: 0.02 },
+  { id: 'whetstone', name: 'Whetstone', icon: '🪨', description: '+20% crit damage.', common: true, critDamage: 0.2 },
   { id: 'lucky-coin', name: 'Lucky coin', icon: '🪙', description: '+1 gold for every enemy destroyed.' },
   { id: 'heart-amulet', name: 'Heart amulet', icon: '❤️', description: '+2 lives in every level.' },
   { id: 'sharp-lens', name: 'Sharp lens', icon: '🔍', description: '+1 laser damage.' },
   { id: 'gear', name: 'Golden gear', icon: '⚙️', description: 'The factory produces 2 more gold each time.' },
   { id: 'piggy-bank', name: 'Piggy bank', icon: '🐷', description: '+5% bank interest (needs a Bank).' },
   { id: 'crown', name: 'Crown', icon: '👑', description: '+1 life and +1 gold per enemy.' },
+  { id: 'lucky-dice', name: 'Lucky dice', icon: '🎲', description: '+5% crit chance.', critChance: 0.05 },
+  { id: 'executioner-axe', name: "Executioner's axe", icon: '🪓', description: '+50% crit damage.', critDamage: 0.5 },
   { id: 'void-core', name: 'Void core', icon: '🔮', description: '+3 laser damage.', epic: true },
   { id: 'phoenix-feather', name: 'Phoenix feather', icon: '🪶', description: '+5 lives in every level.', epic: true },
   { id: 'midas-touch', name: 'Midas touch', icon: '💎', description: '+3 gold for every enemy destroyed.', epic: true },
   { id: 'dragon-vault', name: 'Dragon vault', icon: '🐲', description: '+15% bank interest (needs a Bank).', epic: true },
+  { id: 'eagle-eye', name: 'Eagle eye', icon: '🦅', description: '+10% crit chance.', epic: true, critChance: 0.1 },
+  { id: 'dragon-fang', name: 'Dragon fang', icon: '🦷', description: '+100% crit damage.', epic: true, critDamage: 1 },
 ];
 
 /** Chance that a defeated boss drops an artifact. */
@@ -764,10 +774,23 @@ export function mageAreaRadius(level: number): number {
 /** Every player crits with this chance; Berserker Crit chance levels add 6% each. */
 export const BASE_CRIT_CHANCE = 0.03;
 
-/** Crits: 3% base chance plus 6% per Berserker Crit chance level; a crit deals 200% damage plus 20% per Crit damage level (at least 1 extra). */
-export function rollCrit(damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random, bonusChance = 0, force = false): { damage: number; crit: boolean } {
+/** Crits: 3% base chance plus 6% per Berserker Crit chance level; a crit deals 200% damage plus 20% per Crit damage level (at least 1 extra). Artifacts add flat crit chance and crit damage (as a share of the damage, e.g. 0.5 = +50%). */
+export function rollCrit(damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random, bonusChance = 0, force = false, bonusDamage = 0): { damage: number; crit: boolean } {
   if (!force && rng() >= BASE_CRIT_CHANCE + Math.max(0, chanceLevel) * 0.06 + bonusChance) return { damage, crit: false };
-  return { damage: Math.max(damage + 1, Math.round(damage * (2 + 0.2 * damageLevel))), crit: true };
+  return { damage: Math.max(damage + 1, Math.round(damage * (2 + 0.2 * damageLevel + bonusDamage))), crit: true };
+}
+
+/** The crit chance and crit damage the given equipped artifacts add. */
+export interface CritGear {
+  chance: number;
+  damage: number;
+}
+
+export const NO_CRIT_GEAR: CritGear = { chance: 0, damage: 0 };
+
+export function critGearOf(artifactIds: readonly string[] | undefined): CritGear {
+  const defs = (artifactIds ?? []).slice(0, MAX_ACTIVE_ARTIFACTS).flatMap((id) => ARTIFACTS.find((a) => a.id === id) ?? []);
+  return { chance: defs.reduce((sum, a) => sum + (a.critChance ?? 0), 0), damage: defs.reduce((sum, a) => sum + (a.critDamage ?? 0), 0) };
 }
 
 /** Levels (0-5) of the Chronomancer's tier 2-4 upgrades. */
@@ -811,10 +834,10 @@ export const rampageShots = (level: number): number => 3 + level;
 export const lastStandMultiplier = (level: number, health: number): number => (level > 0 && health <= 1 ? 1 + 0.2 * level : 1);
 
 /** Everything a berserker's shot needs: the damage (Last stand, crits), whether it crit, the Execute threshold, and the new state. `heal` is what Last stand gives back. */
-export function planShot(levels: BerserkLevels | undefined, fury: Fury, health: number, damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random): { damage: number; crit: boolean; execute: number; fury: Fury; heal: number } {
+export function planShot(levels: BerserkLevels | undefined, fury: Fury, health: number, damage: number, chanceLevel: number, damageLevel: number, rng: () => number = Math.random, gear: CritGear = NO_CRIT_GEAR): { damage: number; crit: boolean; execute: number; fury: Fury; heal: number } {
   const boosted = Math.max(damage, Math.round(damage * lastStandMultiplier(levels?.lastStand ?? 0, health)));
   const force = fury.rampage > 0;
-  const roll = rollCrit(boosted, chanceLevel, damageLevel, rng, rageBonus(levels?.rage ?? 0, fury.streak), force);
+  const roll = rollCrit(boosted, chanceLevel, damageLevel, rng, rageBonus(levels?.rage ?? 0, fury.streak) + gear.chance, force, gear.damage);
   return {
     damage: roll.damage,
     crit: roll.crit,

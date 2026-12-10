@@ -27,6 +27,12 @@ describe('playerStats', () => {
     expect(find(geared, 'Crit damage')).toContain('300%');
   });
 
+  it('adds crit artifacts to crit chance and crit damage', () => {
+    const p = { ...createProfile('p', 'P'), artifacts: ['eagle-eye', 'dragon-fang'], activeArtifacts: ['eagle-eye', 'dragon-fang'] };
+    expect(find(p, 'Crit chance')).toBe('13%');
+    expect(find(p, 'Crit damage')).toContain('300%');
+  });
+
   it('adds a section for the chosen class only', () => {
     const base = createProfile('p', 'P');
     expect(playerStats(base).map((g) => g.title)).not.toContain('Mage');

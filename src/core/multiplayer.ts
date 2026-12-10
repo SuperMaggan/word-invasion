@@ -5,7 +5,7 @@ import { activatePickup, bankTime, castMage, mageFollowups, lastBreath, pickupKi
 import { absorbDamage, applyGuard, applyHaste, applySpell, bulkBonus, empowerBonus, spellCooldown, spellsFor, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import { focusBonus, surgeBonus, bulwarkChance, fortifyCharges, FORTIFY_SECONDS, quakeDistance, RALLY_SECONDS, retaliateChance, cleaveChance, drainHeal, freezeSeconds, healAmount, mageAreaRadius, planShot, rampageShots, swingDamage, type Fury, type Loadout } from './upgrades';
+import { focusBonus, surgeBonus, bulwarkChance, fortifyCharges, FORTIFY_SECONDS, quakeDistance, RALLY_SECONDS, retaliateChance, cleaveChance, critGearOf, drainHeal, freezeSeconds, healAmount, mageAreaRadius, planShot, rampageShots, swingDamage, type Fury, type Loadout } from './upgrades';
 import type { Point, World } from './world';
 
 export type MatchMode = 'coop' | 'versus';
@@ -479,7 +479,8 @@ function answer(match: Match, playerId: string, typed: string, rand: () => numbe
   const baseDamage = 1 + me.loadout.laser + empowerBonus(me.buffs ?? match.battles[key]!.buffs) + surged;
   const berserker = me.loadout.playerClass === 'berserker';
   const berserk = berserker ? me.loadout.berserk : undefined;
-  const plan = planShot(berserk, me.fury ?? { streak: 0, rampage: 0 }, me.health, baseDamage, berserker ? me.loadout.classPower : 0, berserker ? me.loadout.critDamage ?? 0 : 0, rand);
+  const gear = critGearOf(me.loadout.artifacts);
+  const plan = planShot(berserk, me.fury ?? { streak: 0, rampage: 0 }, me.health, baseDamage, berserker ? me.loadout.classPower : 0, berserker ? me.loadout.critDamage ?? 0 : 0, rand, gear);
   const result = fire(match.battles[key]!, typed, undefined, plan.damage, origin, match.level.words, rand, splashRadius, plan.crit, plan.execute, focusBonus(me.loadout.mage?.focus ?? 0));
   if (result.hit) {
     let state = result.state;

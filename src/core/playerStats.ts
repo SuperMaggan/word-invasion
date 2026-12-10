@@ -12,6 +12,8 @@ import {
   chainChance,
   cleaveChance,
   CLASSES,
+  critGearOf,
+  equippedArtifacts,
   echoChance,
   executeThreshold,
   FACTORY_SECONDS,
@@ -64,8 +66,9 @@ export function playerStats(profile: PlayerProfile): StatGroup[] {
   const lvl = (id: string): number => upgradeLevel(profile, id);
   const cls = profile.playerClass ?? null;
   const berserker = cls === 'berserker';
-  const critChance = BASE_CRIT_CHANCE + (berserker ? lvl('crit-chance') * 0.06 : 0);
-  const critDamage = 2 + (berserker ? 0.2 * lvl('crit-damage') : 0);
+  const gear = critGearOf(equippedArtifacts(profile));
+  const critChance = BASE_CRIT_CHANCE + (berserker ? lvl('crit-chance') * 0.06 : 0) + gear.chance;
+  const critDamage = 2 + (berserker ? 0.2 * lvl('crit-damage') : 0) + gear.damage;
   const damage = laserDamage(profile);
   const wall = lvl('wall');
   const houses = lvl('houses');
