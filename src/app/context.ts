@@ -45,6 +45,19 @@ export const state = { selectedWorldId: window.localStorage.getItem(SELECTED_WOR
 /** Difficulty picked per level on the week list; defaults to the highest unlocked. */
 export const selectedDifficulty = new Map<string, number>();
 
+export const GAME_SPEEDS = [1, 1.5, 2] as const;
+const SPEED_KEY = 'word-invasion:speed';
+/** The single-player game speed chosen before a level; remembered between levels. */
+export function gameSpeed(): number {
+  const saved = Number(window.localStorage.getItem(SPEED_KEY));
+  return (GAME_SPEEDS as readonly number[]).includes(saved) ? saved : 1;
+}
+export function cycleGameSpeed(): number {
+  const next = GAME_SPEEDS[(GAME_SPEEDS.indexOf(gameSpeed() as 1) + 1) % GAME_SPEEDS.length]!;
+  window.localStorage.setItem(SPEED_KEY, String(next));
+  return next;
+}
+
 export const CANVAS_HTML = '<canvas></canvas>';
 
 /** Gives menus and the field the look of a world; no world means the default desert. */

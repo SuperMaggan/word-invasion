@@ -4,6 +4,16 @@
   font-size: 1rem;
   white-space: nowrap;
 }
+.start-options {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.screen .start-options button {
+  width: auto;
+  min-width: 64px;
+  padding: 8px 16px;
+}
 .upgrade {
   display: flex;
   align-items: center;

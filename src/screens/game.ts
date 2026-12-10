@@ -13,7 +13,7 @@ import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
 import { attachTouchInput } from '../ui/touchInput';
-import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTML, useWorldTheme, DIRECTION_KEY, isReversed, getLevel } from '../app/context';
+import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTML, useWorldTheme, DIRECTION_KEY, isReversed, getLevel, gameSpeed, cycleGameSpeed } from '../app/context';
 import { showBaseBehind, showIntro } from './intro';
 import { showUpgrade } from './upgrades';
 import { showWeekSelect } from './weekSelect';
@@ -22,7 +22,19 @@ export async function startLevel(profile: PlayerProfile, levelId: string, diffic
   const level = await getLevel(levelId);
   if (!level) return;
   await useWorldTheme(level.worldId);
-  root.innerHTML = `<div class="screen"><h1></h1><p></p><button id="direction" title="Switch translation direction"></button><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
+  root.innerHTML = `<div class="screen"><h1></h1><p></p><div class="start-options"><button id="direction" title="Switch translation direction"></button><button id="speed" type="button"></button></div><ul id="words" class="wordlist"></ul><div><button id="back">Back</button> <button id="defend">Defend</button></div></div>`;
+  const speedBtn = root.querySelector<HTMLButtonElement>('#speed')!;
+  const labelSpeed = () => {
+    const s = gameSpeed();
+    speedBtn.textContent = `${'>'.repeat(s === 1 ? 1 : s === 1.5 ? 2 : 3)} ${s}`;
+    speedBtn.title = `Game speed ×${s}`;
+    speedBtn.setAttribute('aria-label', `Game speed ×${s}. Change speed`);
+  };
+  labelSpeed();
+  speedBtn.addEventListener('click', () => {
+    cycleGameSpeed();
+    labelSpeed();
+  });
   const direction = root.querySelector<HTMLButtonElement>('#direction')!;
   if (level.quiz) direction.remove();
   direction.textContent = '⇄';
@@ -114,6 +126,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   const baseDamage = laserDamage(profile);
   const freezeFor = freezeSeconds(profile.playerClass === 'chronomancer' ? upgradeLevel(profile, 'chrono-power') : 0);
   let last = performance.now();
+  const speed = gameSpeed();
   let frame = 0;
 
   root.innerHTML = `<div class="battle">${CANVAS_HTML}<div class="game-title"><span class="game-title-brand">Word Invasion</span>:<span class="game-title-level"></span><span class="game-title-skull"></span></div><div class="kill-count"></div><p id="hud" class="hint"></p><button id="hide-answer-hint" class="hide-answer-hint" type="button" hidden>Hide tip</button><div id="paused" class="paused" hidden>Paused<div class="pause-menu"><button id="resume">Resume</button><button id="abandon">Abandon base</button></div></div></div>`;
@@ -319,9 +332,10 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   }
 
   const tick = (now: number) => {
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const realDt = Math.min((now - last) / 1000, 0.1);
+    const dt = realDt * speed;
     last = now;
-    run.seconds += dt;
+    run.seconds += realDt;
     const spread = (side: number, other: number) => Math.min(MAX_FIELD_STRETCH, Math.max(1, side / other));
     battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings, {
       spawnStretch: { x: spread(canvas.clientWidth, canvas.clientHeight), y: spread(canvas.clientHeight, canvas.clientWidth) },
