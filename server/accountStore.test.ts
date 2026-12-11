@@ -32,10 +32,12 @@ describe('AccountStore', () => {
   it('clamps a forged profile to what the game can produce', async () => {
     const accounts = store();
     await accounts.login('Anna', '1');
-    await accounts.saveProfile('Anna', '1', { id: 'user:anna', gold: 1e15, upgrades: { lives: 99, cheat: 5 }, difficultyCleared: { w1: 500 }, difficultyRewards: { w1: [1, 21, 'invalid'] }, artifacts: ['clover', 'nope'], activeArtifacts: ['clover', 'void-core'], extra: 1 });
+    await accounts.saveProfile('Anna', '1', { id: 'user:anna', gold: 1e15, upgrades: { lives: 99, cheat: 5 }, difficultyCleared: { w1: 500 }, difficultyRewards: { w1: [1, 21, 'invalid'] }, artifacts: ['clover', 'nope'], activeArtifacts: ['clover', 'void-core'], achievementIds: ['first-victory', 'fake-title'], selectedTitleId: 'first-victory', extra: 1 });
     const saved = (await accounts.login('Anna', '1')) as { profile: Record<string, unknown> };
     expect(saved.profile).toMatchObject({ gold: 1_000_000_000, upgrades: { lives: 20 }, difficultyCleared: { w1: 20 }, artifacts: ['clover'], activeArtifacts: ['clover'] });
     expect(saved.profile.difficultyRewards).toEqual({ w1: [1, 20] });
+    expect(saved.profile.achievementIds).toEqual(['first-victory']);
+    expect(saved.profile.selectedTitleId).toBe('first-victory');
     expect(saved.profile).not.toHaveProperty('extra');
   });
 
@@ -66,12 +68,20 @@ describe('AccountStore', () => {
     const accounts = store();
     for (const [name, difficulty] of [['Anna', 3], ['Bo', 5], ['Cy', 5]] as const) {
       await accounts.login(name, '1');
-      await accounts.saveProfile(name, '1', { id: `user:${name.toLowerCase()}`, gold: 0, upgrades: name === 'Cy' ? { lives: 10 } : {}, difficultyCleared: { w1: difficulty } });
+      await accounts.saveProfile(name, '1', {
+        id: `user:${name.toLowerCase()}`,
+        gold: 0,
+        upgrades: name === 'Cy' ? { lives: 10 } : {},
+        difficultyCleared: { w1: difficulty },
+        ...(name === 'Cy' ? { achievementIds: ['first-victory'], selectedTitleId: 'first-victory' } : {}),
+      });
     }
     await accounts.login('Dee', '1');
     const scores = accounts.highscores();
     expect(scores.map((s) => s.name)).toEqual(['Cy', 'Bo', 'Anna']);
     expect(scores[0]).toMatchObject({ difficulty: 5, playerClass: null });
+    expect(scores[0]?.title).toBe('Defender');
+    expect(scores[1]?.title).toBeNull();
   });
 
   it('rates versus wins with diminishing returns and a cap on the rating gap', async () => {

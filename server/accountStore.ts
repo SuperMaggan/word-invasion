@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { upgradePercent } from '../src/core/upgrades';
+import { ACHIEVEMENTS } from '../src/core/achievements';
 import type { PlayerProfile } from '../src/core/types';
 import { sanitizeProfile } from './profileSanitizer';
 
@@ -186,13 +187,14 @@ export class AccountStore {
   }
 
   /** Every ranked player, best difficulty first; the client re-sorts it for the upgrade and PvP lists. */
-  highscores(limit = 200): { name: string; upgradePercent: number; difficulty: number; pvpRating: number | null; playerClass: string | null }[] {
+  highscores(limit = 200): { name: string; upgradePercent: number; difficulty: number; pvpRating: number | null; playerClass: string | null; title: string | null }[] {
     return this.listUsers()
       .filter((u) => u.profile)
       .map((u) => {
         const p = u.profile as PlayerProfile;
         const games = u.pvp ? u.pvp.wins + u.pvp.losses : 0;
-        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})), pvpRating: games > 0 ? u.pvp!.rating : null, playerClass: p.playerClass ?? null };
+        const title = ACHIEVEMENTS.find((achievement) => achievement.id === p.selectedTitleId && (p.achievementIds ?? []).includes(achievement.id))?.title ?? null;
+        return { name: u.name, upgradePercent: upgradePercent(p), difficulty: Math.max(0, ...Object.values(p.difficultyCleared ?? {})), pvpRating: games > 0 ? u.pvp!.rating : null, playerClass: p.playerClass ?? null, title };
       })
       .sort((a, b) => b.difficulty - a.difficulty || b.upgradePercent - a.upgradePercent || a.name.localeCompare(b.name))
       .slice(0, limit);

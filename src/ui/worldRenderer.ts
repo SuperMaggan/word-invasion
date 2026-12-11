@@ -69,6 +69,8 @@ export interface Overlay {
   artifacts?: string[];
   /** The player's chosen icon, flown on a banner in the base. */
   avatar?: string;
+  /** Player title, class and name, shown above the base. */
+  playerLabel?: string;
   /** The player's class icon, shown before their name. */
   classIcon?: string;
   /** Player names by id, used to label whom a co-op enemy is aiming at. */
@@ -381,6 +383,7 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     drawRefinery(ctx, overlay.refinery, overlay.time);
     drawFactory(ctx, overlay.factory ?? 0, overlay.time);
     drawBanner(ctx, overlay.avatar, overlay.time);
+    drawPlayerLabel(ctx, world, overlay.playerLabel);
     const out = overlay.battle.harvesters ?? [];
     for (const f of overlay.battle.fields ?? []) drawSpiceField(ctx, f, overlay.time);
     if (overlay.battle.worm) drawWorm(ctx, overlay.battle.worm, overlay.time);
@@ -402,6 +405,21 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     drawGoldPopups(ctx, overlay.battle);
     drawStatus(ctx, world, overlay.battle.baseHealth, overlay.battle.maxHealth, overlay.gold, overlay.enemiesLeft, width / scale / 2, height / scale / 2);
   }
+}
+
+function drawPlayerLabel(ctx: CanvasRenderingContext2D, world: World, label?: string): void {
+  if (!label) return;
+  ctx.save();
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(20, 20, 20, 0.9)';
+  const y = -world.base.wallRadius - 34;
+  ctx.strokeText(label, 0, y, world.size * 0.85);
+  ctx.fillStyle = '#ffe9a0';
+  ctx.fillText(label, 0, y, world.size * 0.85);
+  ctx.restore();
 }
 
 export interface MatchBaseView {

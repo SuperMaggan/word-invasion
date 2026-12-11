@@ -84,6 +84,14 @@ A new tab in the upgrade screen. Choosing a class costs 100 gold; unlearning it 
 
 Bosses fire projectiles at the base; type a projectile's word to destroy it.
 
+### Daily quests
+
+The 📜 button on the start screen shows 3 quests per day (kill N enemies, kill N of one enemy type, defeat a boss, clear a difficulty, clear N levels). Quests grow harder and pay more with the share of upgrades owned; the base reward is the first-clear gold of your hardest cleared difficulty, and the exp reward equals the gold. Claim each one once it is complete.
+
+### Achievements and titles
+
+The 🏅 button lists achievements earned through wins, enemy kills, difficulty clears, artifacts and upgrades. Each achievement grants a title; choose one to display above your base alongside your class and player name. The selected title also appears beside your name on highscore boards.
+
 ### Statistics and level complete
 
 Winning shows a Level complete screen (kills, misses, accuracy, time, gold incl. interest) with Menu, Upgrades and Next. The **Statistics** screen lists the words you let through most and per-level totals (single player only).

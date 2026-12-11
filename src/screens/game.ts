@@ -12,6 +12,8 @@ import { dropArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loa
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
+import { ensureDailyQuests, recordQuestEvent } from '../core/quests';
+import { playerBaseLabel, updateAchievements } from '../core/achievements';
 import { freeSlot, generateSpiceFields, NEW_FIELD_SECONDS, sendHarvester, spawnSpiceField, spiceFieldCount } from '../core/harvester';
 import { dispelWorm, stepWorm } from '../core/worm';
 import { attachTouchInput } from '../ui/touchInput';
@@ -108,7 +110,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   await useWorldTheme(level.worldId);
 
   const settings = difficultySettings(difficulty);
-  let profile = initial;
+  let profile = ensureDailyQuests(initial);
   let battle = createBattle(maxLives(profile));
   const harvesterLevels = harvesterLevelsOf(profile);
   const harvesterCount = harvesterLevels.count;
@@ -195,10 +197,12 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     if (won) {
       const cleared = clearDifficulty(profile, levelId, settings.level);
       profile = cleared.profile;
+      profile = recordQuestEvent(profile, { kind: 'clear', difficulty: settings.level });
       firstClearGold = cleared.goldReward;
       interest = interestOn(profile, killGold + factoryEarned + harvesterEarned);
       profile = { ...profile, gold: profile.gold + interest };
     }
+    profile = updateAchievements(profile);
     await repo.save(profile);
     if (won) {
       void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, harvesterGold: harvesterEarned, interest, firstClearGold, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
@@ -325,6 +329,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
         killGold += gold;
         profile = addExp(profile, exp);
         killExp += exp;
+        if (!isSummoned(enemy.type)) profile = recordQuestEvent(profile, { kind: 'kill', enemyType: enemy.type });
         if (share === 1 && !isSummoned(enemy.type)) {
           sessionMastered.push(enemy.word.id);
           recordKill(run, enemy.word);
@@ -423,6 +428,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       factory: upgradeLevel(profile, 'factory'),
       harvesterLevel: harvesterCount,
       artifacts: equippedArtifacts(profile),
+      playerLabel: playerBaseLabel(profile),
       ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
       time: now / 1000,
     });

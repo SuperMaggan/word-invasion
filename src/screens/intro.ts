@@ -20,6 +20,10 @@ import { showBestiary } from './bestiary';
 import { showHighscores } from './highscores';
 import { showAdmin } from './admin';
 import { showStatistics } from './statistics';
+import { showQuests } from './quests';
+import { claimableQuests, ensureDailyQuests } from '../core/quests';
+import { updateAchievements } from '../core/achievements';
+import { showAchievements } from './achievements';
 import { showWorldManager } from './worlds';
 import { showWeekSelect } from './weekSelect';
 
@@ -67,6 +71,12 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
       void repo.save(profile);
     }
   }
+  const withQuests = ensureDailyQuests(profile);
+  const withAchievements = updateAchievements(withQuests);
+  if (withAchievements !== profile) {
+    profile = withAchievements;
+    void repo.save(profile);
+  }
   const worlds = await levels.listWorlds();
   const allLevels = await levels.list();
   const availableIds = availableWorldIds(profile, worlds, allLevels);
@@ -92,7 +102,7 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
     <button id="character" class="character-btn" type="button"><span class="character-title"><span class="character-name"></span><span class="character-level"></span></span><span class="exp-bar"><span class="exp-fill"></span><span class="exp-text"></span></span></button>
     <button id="upgrade">Upgrade <span class="upgrade-percent">${upgradePercent(profile)}%</span> <span class="gold"><span class="coin"></span>${profile.gold}</span></button>
     <p id="note"></p>
-  </div><button id="bestiary" class="corner-btn" type="button" title="Enemies" aria-label="Enemies">👾</button><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><button id="highscores" type="button" title="Highscores" aria-label="Highscores">🏆</button><span class="account-slot"></span></div></div>`;
+  </div><button id="bestiary" class="corner-btn" type="button" title="Enemies" aria-label="Enemies">👾</button><div class="account"><button id="stats" type="button" title="Statistics" aria-label="Statistics"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 17V9h4v8zM8 17V3h4v14zM13 17v-6h4v6z" fill="currentColor"/></svg></button><button id="quests" type="button" title="Daily quests" aria-label="Daily quests">📜<span class="quest-badge"></span></button><button id="achievements" type="button" title="Achievements and titles" aria-label="Achievements and titles">🏅</button><button id="highscores" type="button" title="Highscores" aria-label="Highscores">🏆</button><span class="account-slot"></span></div></div>`;
   renderAccount(root.querySelector<HTMLElement>('.account-slot')!, profile);
 
   const canvas = root.querySelector('canvas')!;
@@ -228,6 +238,12 @@ export async function showIntro(profile: PlayerProfile): Promise<void> {
   root.querySelector('#character')!.addEventListener('click', () => showUpgrade(profile, undefined, 'classes'));
   root.querySelector('#stats')!.addEventListener('click', () => void showStatistics(profile));
   root.querySelector('#highscores')!.addEventListener('click', () => void showHighscores(profile));
+  const badge = root.querySelector<HTMLElement>('.quest-badge')!;
+  const claimable = claimableQuests(profile);
+  badge.textContent = String(claimable);
+  badge.hidden = claimable === 0;
+  root.querySelector('#quests')!.addEventListener('click', () => showQuests(profile));
+  root.querySelector('#achievements')!.addEventListener('click', () => showAchievements(profile));
   if (profile.id === `user:${ADMIN_NAME.toLowerCase()}`) {
     const admin = document.createElement('button');
     admin.id = 'admin';

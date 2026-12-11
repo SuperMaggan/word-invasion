@@ -86,6 +86,28 @@ export interface PlayerStats {
   levels: Record<string, LevelStat>;
 }
 
+export type QuestKind = 'kill-any' | 'kill-type' | 'kill-boss' | 'clear-difficulty' | 'clear-levels';
+
+export interface Quest {
+  id: string;
+  kind: QuestKind;
+  /** The enemy type to destroy, for `kill-type`. */
+  enemyType?: string;
+  /** The difficulty to clear, for `clear-difficulty`. */
+  difficulty?: number;
+  target: number;
+  progress: number;
+  gold: number;
+  exp: number;
+  claimed: boolean;
+}
+
+export interface DailyQuests {
+  /** Local calendar day the quests belong to. */
+  day: string;
+  quests: Quest[];
+}
+
 export interface PlayerProfile {
   id: string;
   name: string;
@@ -113,4 +135,10 @@ export interface PlayerProfile {
   /** Icon chosen to represent the player. */
   avatar?: string;
   stats?: PlayerStats;
+  /** Today's daily quests. */
+  quests?: DailyQuests;
+  /** Achievement ids earned by the player. */
+  achievementIds?: string[];
+  /** Achievement id whose title is shown above the base. */
+  selectedTitleId?: string;
 }

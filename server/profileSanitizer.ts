@@ -1,6 +1,7 @@
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { PlayerProfile } from '../src/core/types';
 import { ARTIFACTS, CLASSES, MAX_ACTIVE_ARTIFACTS, UPGRADES } from '../src/core/upgrades';
+import { ACHIEVEMENTS } from '../src/core/achievements';
 
 export const MAX_GOLD = 1_000_000_000;
 const MAX_KEYS = 500;
@@ -65,5 +66,32 @@ export function sanitizeProfile(raw: unknown): PlayerProfile | null {
   if (Array.isArray(raw.seenEnemies)) profile.seenEnemies = strings(raw.seenEnemies);
   if (typeof raw.avatar === 'string') profile.avatar = raw.avatar.slice(0, 8);
   if (isRecord(raw.stats)) profile.stats = { words: capped(raw.stats.words), levels: capped(raw.stats.levels) } as PlayerProfile['stats'] & object;
+  const quests = sanitizeQuests(raw.quests);
+  if (quests) profile.quests = quests;
+  const achievementIds = strings(raw.achievementIds, (id) => ACHIEVEMENTS.some((achievement) => achievement.id === id));
+  if (achievementIds.length > 0) profile.achievementIds = achievementIds;
+  if (typeof raw.selectedTitleId === 'string' && achievementIds.includes(raw.selectedTitleId)) profile.selectedTitleId = raw.selectedTitleId;
   return profile;
+}
+
+const QUEST_KINDS = ['kill-any', 'kill-type', 'kill-boss', 'clear-difficulty', 'clear-levels'];
+
+function sanitizeQuests(raw: unknown): PlayerProfile['quests'] {
+  if (!isRecord(raw) || typeof raw.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.day) || !Array.isArray(raw.quests)) return undefined;
+  const quests = raw.quests.slice(0, 3).flatMap((q): NonNullable<PlayerProfile['quests']>['quests'] => {
+    if (!isRecord(q) || typeof q.id !== 'string' || typeof q.kind !== 'string' || !QUEST_KINDS.includes(q.kind)) return [];
+    const target = Math.max(1, whole(q.target, 10_000));
+    return [{
+      id: q.id.slice(0, 8),
+      kind: q.kind as NonNullable<PlayerProfile['quests']>['quests'][number]['kind'],
+      ...(typeof q.enemyType === 'string' ? { enemyType: q.enemyType.slice(0, 20) } : {}),
+      ...(q.difficulty !== undefined ? { difficulty: whole(q.difficulty, MAX_DIFFICULTY) } : {}),
+      target,
+      progress: Math.min(target, whole(q.progress, 10_000)),
+      gold: whole(q.gold, 100_000),
+      exp: whole(q.exp, 100_000),
+      claimed: q.claimed === true,
+    }];
+  });
+  return { day: raw.day, quests };
 }
