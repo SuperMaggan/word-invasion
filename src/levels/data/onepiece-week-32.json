@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-32",
+  "name": "Arc 32",
+  "worldId": "onepiece",
+  "week": 32,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the world leaders' conference held every four years?", "answers": ["Levely", "Reverie"] },
+    { "id": "q2", "prompt": "Which former king attends the Levely with Princess Vivi?", "answers": ["Nefertari Cobra", "Cobra"] },
+    { "id": "q3", "prompt": "What mysterious figure sits on the Empty Throne?", "answers": ["Imu", "Im"] },
+    { "id": "q4", "prompt": "Which Revolutionary Army commander is reported missing after the Levely?", "answers": ["Sabo"] },
+    { "id": "q5", "prompt": "What is the name of the hidden ruler of the World Government?", "answers": ["Imu", "Im"] },
+    { "id": "q6", "prompt": "What is the name of the throne that is supposed to have no ruler?", "answers": ["Empty Throne"] },
+    { "id": "q7", "prompt": "Which organization attempts to rescue Kuma during the Levely?", "answers": ["Revolutionary Army"] },
+    { "id": "q8", "prompt": "Who is the Revolutionary Army's chief of staff?", "answers": ["Sabo"] },
+    { "id": "q9", "prompt": "Which princess from Dressrosa attends the Levely?", "answers": ["Rebecca"] },
+    { "id": "q10", "prompt": "Which princess from Alabasta attends the Levely?", "answers": ["Vivi", "Nefertari Vivi"] },
+    { "id": "q11", "prompt": "Which princess from Fish-Man Island attends the Levely?", "answers": ["Shirahoshi"] },
+    { "id": "q12", "prompt": "Which nation is ruled by the Nefertari family?", "answers": ["Alabasta"] },
+    { "id": "q13", "prompt": "What is the name of the king of the Sakura Kingdom?", "answers": ["Dalton"] },
+    { "id": "q14", "prompt": "Which Revolutionary commander infiltrates Mary Geoise and can turn into crows?", "answers": ["Karasu"] },
+    { "id": "q15", "prompt": "What is the name of the Holy Land where the Levely is held?", "answers": ["Mary Geoise", "Mariejois"] },
+    { "id": "q16", "prompt": "What title is given to the five highest-ranking Celestial Dragons?", "answers": ["Five Elders", "Gorosei"] },
+    { "id": "q17", "prompt": "What is the name of the ruler who orders the Five Elders?", "answers": ["Imu", "Im"] },
+    { "id": "q18", "prompt": "How often is the Levely held?", "answers": ["Every four years", "Four years"] },
+    { "id": "q19", "prompt": "Which family founded and rules the kingdom of Alabasta?", "answers": ["Nefertari family", "Nefertari"] },
+    { "id": "q20", "prompt": "Which former Warlord is revealed to be enslaved at Mary Geoise?", "answers": ["Bartholomew Kuma", "Kuma"] }
+  ]
+}

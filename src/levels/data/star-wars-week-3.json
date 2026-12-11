@@ -1,0 +1,21 @@
+{
+  "id": "star-wars-week-3",
+  "name": "Week 3 – A Galaxy Far Away",
+  "worldId": "star-wars",
+  "week": 3,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the Mandalorian bounty hunter?", "answers": ["Din Djarin", "Din"] },
+    { "id": "q2", "prompt": "What name does the small Force-sensitive foundling go by?", "answers": ["Grogu"] },
+    { "id": "q3", "prompt": "What metal is prized for Mandalorian armor?", "answers": ["Beskar"] },
+    { "id": "q4", "prompt": "What is Ahsoka Tano's connection to Anakin Skywalker?", "answers": ["Padawan", "Jedi Padawan", "Apprentice"] },
+    { "id": "q5", "prompt": "On which desert planet did Rey grow up?", "answers": ["Jakku"] },
+    { "id": "q6", "prompt": "What is the name of Poe Dameron's droid?", "answers": ["BB-8"] },
+    { "id": "q7", "prompt": "What was Kylo Ren's name before joining the dark side?", "answers": ["Ben Solo"] },
+    { "id": "q8", "prompt": "What is Finn's former role in the First Order?", "answers": ["Stormtrooper", "Storm trooper"] },
+    { "id": "q9", "prompt": "Who is the blue-skinned Imperial officer known as a Grand Admiral?", "answers": ["Thrawn", "Grand Admiral Thrawn"] },
+    { "id": "q10", "prompt": "Which Jedi Order did Ahsoka leave?", "answers": ["Jedi Order", "The Jedi Order", "Jedi"] }
+  ]
+}

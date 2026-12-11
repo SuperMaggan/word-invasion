@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-23",
+  "name": "Arc 23",
+  "worldId": "onepiece",
+  "week": 23,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the great underwater prison Luffy infiltrates?", "answers": ["Impel Down"] },
+    { "id": "q2", "prompt": "Who is the chief warden with a poison-based power?", "answers": ["Magellan"] },
+    { "id": "q3", "prompt": "Which former Baroque Works agent helps Luffy escape?", "answers": ["Bon Clay", "Mr. 2", "Bentham"] },
+    { "id": "q4", "prompt": "Who leads the secret Newkama Kingdom on Level 5.5?", "answers": ["Emporio Ivankov", "Ivankov"] },
+    { "id": "q5", "prompt": "What is the name of Impel Down's deputy chief warden?", "answers": ["Hannyabal"] },
+    { "id": "q6", "prompt": "Which former Warlord is imprisoned on Level 6?", "answers": ["Crocodile"] },
+    { "id": "q7", "prompt": "What is the name of the poison user who guards the prison?", "answers": ["Magellan"] },
+    { "id": "q8", "prompt": "Which former Baroque Works agent is imprisoned on Level 3?", "answers": ["Bon Clay", "Mr. 2", "Bentham"] },
+    { "id": "q9", "prompt": "What is the name of the prison's blue whale-like guards?", "answers": ["Blue Gorillas", "Blugori"] },
+    { "id": "q10", "prompt": "What are the prison's animal jailers collectively called?", "answers": ["Jailer Beasts"] },
+    { "id": "q11", "prompt": "Which former chief jailer is imprisoned on Level 6?", "answers": ["Shiryu"] },
+    { "id": "q12", "prompt": "What is the name of the secret floor between Levels 5 and 6?", "answers": ["Level 5.5"] },
+    { "id": "q13", "prompt": "What is the name of Ivankov's hormone-based Devil Fruit?", "answers": ["Horm-Horm Fruit", "Horu Horu no Mi"] },
+    { "id": "q14", "prompt": "Which prisoner is known as the Demon King of the Newkama?", "answers": ["Emporio Ivankov", "Ivankov"] },
+    { "id": "q15", "prompt": "What is the name of the prison's chief jailer?", "answers": ["Saldeath"] },
+    { "id": "q16", "prompt": "What is the name of Buggy's fellow prisoner and former Baroque Works agent?", "answers": ["Galdino", "Mr. 3"] },
+    { "id": "q17", "prompt": "Which former Warlord joins Luffy after being freed from Level 6?", "answers": ["Jinbe", "Jinbei"] },
+    { "id": "q18", "prompt": "Which former chief jailer joins Blackbeard after his release?", "answers": ["Shiryu"] },
+    { "id": "q19", "prompt": "What is the name of the poison Magellan uses to attack Luffy?", "answers": ["Hydra"] },
+    { "id": "q20", "prompt": "Which pirate captain infiltrates Impel Down to rescue his brother?", "answers": ["Luffy"] }
+  ]
+}

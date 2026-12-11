@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-31",
+  "name": "Arc 31",
+  "worldId": "onepiece",
+  "week": 31,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which Emperor rules Whole Cake Island?", "answers": ["Big Mom", "Charlotte Linlin", "Linlin"] },
+    { "id": "q2", "prompt": "What is the name of Sanji's royal family?", "answers": ["Vinsmoke family", "Vinsmokes"] },
+    { "id": "q3", "prompt": "Which Straw Hat sneaks into Big Mom's treasure room to copy Poneglyphs?", "answers": ["Brook"] },
+    { "id": "q4", "prompt": "Who is the Charlotte sibling who becomes Sanji's bride?", "answers": ["Charlotte Pudding", "Pudding"] },
+    { "id": "q5", "prompt": "What is the name of Big Mom's territory of islands?", "answers": ["Totto Land"] },
+    { "id": "q6", "prompt": "What is the name of Big Mom's Devil Fruit?", "answers": ["Soul-Soul Fruit", "Soru Soru no Mi"] },
+    { "id": "q7", "prompt": "Which Charlotte son is famous for his mochi powers?", "answers": ["Katakuri", "Charlotte Katakuri"] },
+    { "id": "q8", "prompt": "What is the name of Big Mom's living chess-piece army?", "answers": ["Homies"] },
+    { "id": "q9", "prompt": "Which Straw Hat is able to copy the Road Poneglyphs?", "answers": ["Brook"] },
+    { "id": "q10", "prompt": "What is the name of Sanji's father?", "answers": ["Vinsmoke Judge", "Judge"] },
+    { "id": "q11", "prompt": "What is the name of the army of genetically enhanced siblings?", "answers": ["Germa 66", "Germa"] },
+    { "id": "q12", "prompt": "What is the name of Sanji's older sister?", "answers": ["Vinsmoke Reiju", "Reiju"] },
+    { "id": "q13", "prompt": "What is the name of the giant cake made for Big Mom?", "answers": ["Wedding cake"] },
+    { "id": "q14", "prompt": "What is the name of Big Mom's island where the wedding is held?", "answers": ["Whole Cake Island"] },
+    { "id": "q15", "prompt": "What does Big Mom demand from the people of her territory?", "answers": ["Life or lifespan", "Lifespan"] },
+    { "id": "q16", "prompt": "Which Charlotte son is one of Big Mom's three sweet commanders?", "answers": ["Charlotte Katakuri", "Katakuri"] },
+    { "id": "q17", "prompt": "What is the name of the tree homie that helps Nami escape?", "answers": ["King Baum", "Baum"] },
+    { "id": "q18", "prompt": "What is the name of Sanji's mother?", "answers": ["Vinsmoke Sora", "Sora"] },
+    { "id": "q19", "prompt": "Which Straw Hat uses the Soul-Soul Fruit's homies to escape Big Mom?", "answers": ["Nami"] },
+    { "id": "q20", "prompt": "What is the name of the tea party where Sanji and Pudding are to be married?", "answers": ["Wedding tea party", "Tea party"] }
+  ]
+}

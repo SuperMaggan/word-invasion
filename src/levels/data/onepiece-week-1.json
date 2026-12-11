@@ -1,6 +1,6 @@
 {
   "id": "onepiece-week-1",
-  "name": "Week 1 – The Straw Hats",
+  "name": "Arc 1",
   "worldId": "onepiece",
   "week": 1,
   "promptLanguage": "en",
@@ -21,6 +21,11 @@
     { "id": "q12", "prompt": "Luffy's brother who ate the Flame-Flame fruit?", "answers": ["Ace"] },
     { "id": "q13", "prompt": "Luffy's hometown village?", "answers": ["Foosha", "Fuusha"] },
     { "id": "q14", "prompt": "Red-haired pirate who gave Luffy his hat?", "answers": ["Shanks"] },
-    { "id": "q15", "prompt": "Luffy's grandfather, a Marine hero?", "answers": ["Garp"] }
+    { "id": "q15", "prompt": "Luffy's grandfather, a Marine hero?", "answers": ["Garp"] },
+    { "id": "q16", "prompt": "Which sea does Luffy set out from at the beginning of his journey?", "answers": ["East Blue"] },
+    { "id": "q17", "prompt": "What is the name of the fruit Luffy ate as a child?", "answers": ["Gomu Gomu no Mi", "Gum-Gum Fruit"] },
+    { "id": "q18", "prompt": "What is the name of the Straw Hats' pirate flag?", "answers": ["Jolly Roger", "Straw Hat Jolly Roger"] },
+    { "id": "q19", "prompt": "What is Luffy's dream?", "answers": ["To become Pirate King", "Become Pirate King"] },
+    { "id": "q20", "prompt": "What is the name of Luffy's father, leader of the Revolutionary Army?", "answers": ["Monkey D. Dragon", "Dragon"] }
   ]
 }

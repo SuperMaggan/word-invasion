@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-35",
+  "name": "Arc 35",
+  "worldId": "onepiece",
+  "week": 35,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which kind of people are Elbaf especially famous for?", "answers": ["Giants"] },
+    { "id": "q2", "prompt": "Which Straw Hat has long dreamed of visiting the land of the giants?", "answers": ["Usopp"] },
+    { "id": "q3", "prompt": "Which two giant captains befriended the Straw Hats on Little Garden?", "answers": ["Dorry and Brogy", "Brogy and Dorry"] },
+    { "id": "q4", "prompt": "What island did Dorry and Brogy duel on before returning to Elbaf?", "answers": ["Little Garden"] },
+    { "id": "q5", "prompt": "What is the name of Elbaf's legendary warrior culture?", "answers": ["Giant warriors", "Warrior culture"] },
+    { "id": "q6", "prompt": "Which archaeologist is especially happy to meet Jaguar D. Saul again?", "answers": ["Nico Robin", "Robin"] },
+    { "id": "q7", "prompt": "What is the name of the giant who was once a Marine vice admiral?", "answers": ["Jaguar D. Saul", "Saul"] },
+    { "id": "q8", "prompt": "Which Straw Hat crew member dreams of becoming a brave warrior of the sea?", "answers": ["Usopp"] },
+    { "id": "q9", "prompt": "What is the name of the giant warrior who leads the New Giant Warrior Pirates?", "answers": ["Hajrudin"] },
+    { "id": "q10", "prompt": "Which giant warriors first become friends with the Straw Hats on Little Garden?", "answers": ["Dorry and Brogy"] },
+    { "id": "q11", "prompt": "What kind of ship do the giants traditionally sail?", "answers": ["Viking ship", "Longship"] },
+    { "id": "q12", "prompt": "What is the name of the giant who befriends Robin at Ohara?", "answers": ["Jaguar D. Saul", "Saul"] },
+    { "id": "q13", "prompt": "Which Straw Hat hopes to learn from the warriors of Elbaf?", "answers": ["Usopp"] },
+    { "id": "q14", "prompt": "What word does Elbaf spell when read backwards?", "answers": ["Fable"] },
+    { "id": "q15", "prompt": "Which two giant captains return to their homeland after Little Garden?", "answers": ["Dorry and Brogy"] },
+    { "id": "q16", "prompt": "What is the name of the giant prince who once served as a gladiator?", "answers": ["Hajrudin"] },
+    { "id": "q17", "prompt": "What does Usopp admire most about the giants?", "answers": ["Their bravery", "Their courage"] },
+    { "id": "q18", "prompt": "What is the name of the island of giants that the Straw Hats have long hoped to visit?", "answers": ["Elbaf"] },
+    { "id": "q19", "prompt": "Which giant's crew is Hajrudin captain of?", "answers": ["New Giant Warrior Pirates"] },
+    { "id": "q20", "prompt": "What is the name of the pirate crew led by Dorry and Brogy?", "answers": ["Giant Warrior Pirates"] }
+  ]
+}

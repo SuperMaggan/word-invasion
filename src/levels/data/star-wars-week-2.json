@@ -1,0 +1,21 @@
+{
+  "id": "star-wars-week-2",
+  "name": "Week 2 – The Republic",
+  "worldId": "star-wars",
+  "week": 2,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Who is Anakin Skywalker's Jedi Master in The Phantom Menace?", "answers": ["Qui-Gon Jinn"] },
+    { "id": "q2", "prompt": "Who becomes Queen of Naboo in The Phantom Menace?", "answers": ["Padme Amidala", "Padme"] },
+    { "id": "q3", "prompt": "What is the name of Anakin's mother?", "answers": ["Shmi Skywalker", "Shmi"] },
+    { "id": "q4", "prompt": "Which Jedi carries a purple lightsaber in the prequel films?", "answers": ["Mace Windu"] },
+    { "id": "q5", "prompt": "What kind of being is Jar Jar Binks?", "answers": ["Gungan"] },
+    { "id": "q6", "prompt": "What is the name of the clone trooper order that turns on the Jedi?", "answers": ["Order 66"] },
+    { "id": "q7", "prompt": "On which volcanic planet do Anakin and Obi-Wan duel?", "answers": ["Mustafar"] },
+    { "id": "q8", "prompt": "Who is the Sith Lord posing as Supreme Chancellor Palpatine?", "answers": ["Darth Sidious", "Sidious"] },
+    { "id": "q9", "prompt": "What is the name of Anakin and Padme's daughter?", "answers": ["Leia", "Leia Organa"] },
+    { "id": "q10", "prompt": "What is the name of the blue-and-white astromech who accompanies Anakin?", "answers": ["R2-D2", "R2"] }
+  ]
+}

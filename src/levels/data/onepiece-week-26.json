@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-26",
+  "name": "Arc 26",
+  "worldId": "onepiece",
+  "week": 26,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "How long do the Straw Hats train before reuniting?", "answers": ["Two years", "2 years"] },
+    { "id": "q2", "prompt": "Where do the Straw Hats reunite after their time apart?", "answers": ["Sabaody Archipelago", "Sabaody"] },
+    { "id": "q3", "prompt": "Which shipwright coated the Thousand Sunny for the trip underwater?", "answers": ["Silvers Rayleigh", "Rayleigh"] },
+    { "id": "q4", "prompt": "What powerful cyborg copies do the Straw Hats encounter again?", "answers": ["Pacifistas", "Pacifista"] },
+    { "id": "q5", "prompt": "Who is the Straw Hats' ship coated by before they dive to Fish-Man Island?", "answers": ["Silvers Rayleigh", "Rayleigh"] },
+    { "id": "q6", "prompt": "Which crew member pretends to be Luffy during the reunion?", "answers": ["Demalo Black"] },
+    { "id": "q7", "prompt": "What is the name of the fake Straw Hat captain?", "answers": ["Demalo Black"] },
+    { "id": "q8", "prompt": "Which Straw Hat returns with a new scar across his chest?", "answers": ["Luffy"] },
+    { "id": "q9", "prompt": "What color is Zoro's hair after the time skip?", "answers": ["Green"] },
+    { "id": "q10", "prompt": "Which Straw Hat has become a cyborg with new mechanical upgrades?", "answers": ["Franky"] },
+    { "id": "q11", "prompt": "What is the name of the robotic animals Franky creates during his training?", "answers": ["Battle Frankies"] },
+    { "id": "q12", "prompt": "Which Straw Hat becomes a famous musician known as Soul King?", "answers": ["Brook"] },
+    { "id": "q13", "prompt": "Which Straw Hat returns with a new mechanical arm?", "answers": ["Franky"] },
+    { "id": "q14", "prompt": "What skill does Nami improve during the two-year time skip?", "answers": ["Weather science", "Weather"] },
+    { "id": "q15", "prompt": "Which Straw Hat trains with the Newkama Kingdom's Okama Kenpo master?", "answers": ["Sanji"] },
+    { "id": "q16", "prompt": "On which island does Chopper study medicine during the time skip?", "answers": ["Torino Kingdom", "Torino"] },
+    { "id": "q17", "prompt": "Which Straw Hat trains with Heracles on an island of dangerous plants?", "answers": ["Usopp"] },
+    { "id": "q18", "prompt": "What is the name of the island where Usopp trains with Heracles?", "answers": ["Boin Archipelago"] },
+    { "id": "q19", "prompt": "What is the name of the island where Luffy trains with Rayleigh?", "answers": ["Rusukaina"] },
+    { "id": "q20", "prompt": "What is the name of the fake Straw Hat crew?", "answers": ["Fake Straw Hats", "Fake Straw Hat Pirates"] }
+  ]
+}

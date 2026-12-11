@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-34",
+  "name": "Arc 34",
+  "worldId": "onepiece",
+  "week": 34,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which genius scientist lives on Egghead?", "answers": ["Dr. Vegapunk", "Vegapunk"] },
+    { "id": "q2", "prompt": "Who is the young woman traveling with Luffy who is Kuma's daughter?", "answers": ["Jewelry Bonney", "Bonney"] },
+    { "id": "q3", "prompt": "What is the name of the island's futuristic research lab?", "answers": ["Egghead"] },
+    { "id": "q4", "prompt": "Which former Warlord is revealed to be Bonney's father?", "answers": ["Bartholomew Kuma", "Kuma"] },
+    { "id": "q5", "prompt": "What are the six satellite bodies of Vegapunk named after?", "answers": ["His traits", "Vegapunk's traits"] },
+    { "id": "q6", "prompt": "Which Vegapunk satellite represents evil?", "answers": ["Lilith"] },
+    { "id": "q7", "prompt": "Which Vegapunk satellite represents wisdom?", "answers": ["Pythagoras"] },
+    { "id": "q8", "prompt": "Which Vegapunk satellite represents violence?", "answers": ["Atlas"] },
+    { "id": "q9", "prompt": "Which Vegapunk satellite represents greed?", "answers": ["York"] },
+    { "id": "q10", "prompt": "Which Vegapunk satellite represents good?", "answers": ["Shaka"] },
+    { "id": "q11", "prompt": "What is the name of Vegapunk's laboratory island?", "answers": ["Egghead"] },
+    { "id": "q12", "prompt": "What is the name of the ancient robot discovered on Egghead?", "answers": ["Emet"] },
+    { "id": "q13", "prompt": "Which Admiral arrives at Egghead to capture Vegapunk?", "answers": ["Kizaru", "Borsalino"] },
+    { "id": "q14", "prompt": "Which member of the Five Elders travels to Egghead?", "answers": ["Saint Jaygarcia Saturn", "Saturn"] },
+    { "id": "q15", "prompt": "What is the name of the scientific organization Vegapunk belongs to?", "answers": ["MADS"] },
+    { "id": "q16", "prompt": "Which pirate crew visits Egghead with Jewelry Bonney?", "answers": ["Straw Hat Pirates"] },
+    { "id": "q17", "prompt": "What is the name of the island's futuristic dome barrier?", "answers": ["Frontier Dome"] },
+    { "id": "q18", "prompt": "What kind of weapon are the Seraphim?", "answers": ["Human weapons", "Pacifistas"] },
+    { "id": "q19", "prompt": "What is the name of Kuma's daughter who is searching for her father?", "answers": ["Jewelry Bonney", "Bonney"] },
+    { "id": "q20", "prompt": "Which ancient kingdom's technology inspires Vegapunk's research?", "answers": ["Ancient Kingdom"] }
+  ]
+}

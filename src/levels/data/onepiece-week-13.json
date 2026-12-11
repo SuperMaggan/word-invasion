@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-13",
+  "name": "Arc 13",
+  "worldId": "onepiece",
+  "week": 13,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Who is the princess the Straw Hats help save Alabasta?", "answers": ["Nefertari Vivi", "Vivi"] },
+    { "id": "q2", "prompt": "Which Warlord is secretly leading Baroque Works?", "answers": ["Crocodile"] },
+    { "id": "q3", "prompt": "What is the name of Alabasta's capital city?", "answers": ["Alubarna"] },
+    { "id": "q4", "prompt": "Who defeats Crocodile in the final battle?", "answers": ["Luffy", "Monkey D. Luffy"] },
+    { "id": "q5", "prompt": "What is the name of Vivi's father, the king of Alabasta?", "answers": ["Nefertari Cobra", "Cobra"] },
+    { "id": "q6", "prompt": "What is the name of Crocodile's secret criminal organization?", "answers": ["Baroque Works"] },
+    { "id": "q7", "prompt": "What is the name of the rebel leader in Alabasta?", "answers": ["Koza"] },
+    { "id": "q8", "prompt": "What is the name of the rebel army's leader?", "answers": ["Koza"] },
+    { "id": "q9", "prompt": "What powder is used to make rain fall in Alabasta?", "answers": ["Dance Powder"] },
+    { "id": "q10", "prompt": "What is the name of the ancient weapon whose location is recorded in Alabasta?", "answers": ["Pluton"] },
+    { "id": "q11", "prompt": "Who can read the Poneglyph in the royal tomb?", "answers": ["Nico Robin", "Robin"] },
+    { "id": "q12", "prompt": "What is the name of Alabasta's royal capital?", "answers": ["Alubarna"] },
+    { "id": "q13", "prompt": "What is the name of the rainy port city in Alabasta?", "answers": ["Rainbase"] },
+    { "id": "q14", "prompt": "Which Baroque Works agent fights Sanji as Mr. 2?", "answers": ["Bentham", "Bon Clay"] },
+    { "id": "q15", "prompt": "What is the real name of Miss All Sunday?", "answers": ["Nico Robin", "Robin"] },
+    { "id": "q16", "prompt": "Which Straw Hat is the first to call Vivi a friend?", "answers": ["Luffy"] },
+    { "id": "q17", "prompt": "Who carries a bomb away from Alubarna to save the city?", "answers": ["Pell"] },
+    { "id": "q18", "prompt": "What is the name of the royal guard who can transform into a falcon?", "answers": ["Pell"] },
+    { "id": "q19", "prompt": "What is the name of the royal guard who can transform into a jackal?", "answers": ["Chaka"] },
+    { "id": "q20", "prompt": "Where does Vivi address the people of Alabasta during the final battle?", "answers": ["Alubarna", "The palace"] }
+  ]
+}

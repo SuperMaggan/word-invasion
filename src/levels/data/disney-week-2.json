@@ -1,0 +1,21 @@
+{
+  "id": "disney-week-2",
+  "name": "Week 2 – Disney Friends",
+  "worldId": "disney",
+  "week": 2,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of Mickey Mouse's longtime friend and partner?", "answers": ["Minnie Mouse", "Minnie"] },
+    { "id": "q2", "prompt": "Which grumpy duck sailor is one of Mickey's best-known friends?", "answers": ["Donald Duck", "Donald"] },
+    { "id": "q3", "prompt": "What is the name of the mischievous alien who befriends Lilo?", "answers": ["Stitch"] },
+    { "id": "q4", "prompt": "What is the name of the elephant with unusually large ears?", "answers": ["Dumbo"] },
+    { "id": "q5", "prompt": "What is the name of the deer in the animated film Bambi?", "answers": ["Bambi"] },
+    { "id": "q6", "prompt": "Who is the cowboy toy in the Toy Story films?", "answers": ["Woody"] },
+    { "id": "q7", "prompt": "What is the name of the space ranger toy in Toy Story?", "answers": ["Buzz Lightyear", "Buzz"] },
+    { "id": "q8", "prompt": "Who is the young clownfish searching for his son in Finding Nemo?", "answers": ["Marlin"] },
+    { "id": "q9", "prompt": "What is the name of the rabbit police officer in Zootopia?", "answers": ["Judy Hopps", "Judy"] },
+    { "id": "q10", "prompt": "What is the name of the snowman in Frozen?", "answers": ["Olaf"] }
+  ]
+}

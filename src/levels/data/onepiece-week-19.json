@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-19",
+  "name": "Arc 19",
+  "worldId": "onepiece",
+  "week": 19,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the Straw Hats' new ship built by Franky?", "answers": ["Thousand Sunny", "Sunny"] },
+    { "id": "q2", "prompt": "Who reveals that he is Luffy's grandfather?", "answers": ["Monkey D. Garp", "Garp"] },
+    { "id": "q3", "prompt": "Which Straw Hat shipwright officially joins the crew?", "answers": ["Franky"] },
+    { "id": "q4", "prompt": "Which Luffy brother is captured by the World Government?", "answers": ["Portgas D. Ace", "Ace"] },
+    { "id": "q5", "prompt": "What rare wood is the Thousand Sunny built from?", "answers": ["Treasure Tree Adam", "Adam wood"] },
+    { "id": "q6", "prompt": "What fuel does Franky's ship use for its special attacks?", "answers": ["Cola"] },
+    { "id": "q7", "prompt": "What animal is the Thousand Sunny's figurehead?", "answers": ["Lion"] },
+    { "id": "q8", "prompt": "What is the name of the Sunny's powerful launch maneuver?", "answers": ["Coup de Burst"] },
+    { "id": "q9", "prompt": "Who built the sea train and taught Franky shipbuilding?", "answers": ["Tom"] },
+    { "id": "q10", "prompt": "What is the name of Franky's old mentor?", "answers": ["Tom"] },
+    { "id": "q11", "prompt": "What is the name of the Marine hero who visits Water 7?", "answers": ["Monkey D. Garp", "Garp"] },
+    { "id": "q12", "prompt": "Who is the Marine captain who trained under Garp?", "answers": ["Koby", "Coby"] },
+    { "id": "q13", "prompt": "What is the name of the ship Franky builds for the Straw Hats?", "answers": ["Thousand Sunny", "Sunny"] },
+    { "id": "q14", "prompt": "What does Franky keep in his stomach to power his cyborg body?", "answers": ["Cola"] },
+    { "id": "q15", "prompt": "What is the name of the shipwright who joins the Straw Hats?", "answers": ["Franky"] },
+    { "id": "q16", "prompt": "What is the name of the shipwright's hometown?", "answers": ["Water 7"] },
+    { "id": "q17", "prompt": "Which Straw Hat is revealed to be Dragon's son?", "answers": ["Luffy"] },
+    { "id": "q18", "prompt": "What is the name of the pirate crew led by Luffy?", "answers": ["Straw Hat Pirates"] },
+    { "id": "q19", "prompt": "Which shipwright is put on trial for building a ship for Roger?", "answers": ["Tom"] },
+    { "id": "q20", "prompt": "What is the name of Franky's battle-ready cyborg body?", "answers": ["Franky"] }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "fun-facts-week-2",
+  "name": "Week 2 – Science: Yes or No?",
+  "worldId": "fun-facts",
+  "week": 2,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "1. Does Earth orbit the Sun?", "answers": ["1: yes"], "fuzzy": false },
+    { "id": "q2", "prompt": "2. Is the chemical symbol for gold Au?", "answers": ["2: yes"], "fuzzy": false },
+    { "id": "q3", "prompt": "3. Is a kilogram heavier than a pound?", "answers": ["3: yes"], "fuzzy": false },
+    { "id": "q4", "prompt": "4. Does water boil at 100 degrees Celsius at sea level?", "answers": ["4: yes"], "fuzzy": false },
+    { "id": "q5", "prompt": "5. Is a light-year a unit of time?", "answers": ["5: no"], "fuzzy": false },
+    { "id": "q6", "prompt": "6. Can humans breathe normally on Mars without a spacesuit?", "answers": ["6: no"], "fuzzy": false },
+    { "id": "q7", "prompt": "7. Is the Sun a star?", "answers": ["7: yes"], "fuzzy": false },
+    { "id": "q8", "prompt": "8. Does the Moon make its own visible light?", "answers": ["8: no"], "fuzzy": false },
+    { "id": "q9", "prompt": "9. Is ice less dense than liquid water?", "answers": ["9: yes"], "fuzzy": false },
+    { "id": "q10", "prompt": "10. Can ultraviolet light be seen by the human eye?", "answers": ["10: no"], "fuzzy": false }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-25",
+  "name": "Arc 25",
+  "worldId": "onepiece",
+  "week": 25,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Who trains Luffy during the two-year separation from his crew?", "answers": ["Silvers Rayleigh", "Rayleigh"] },
+    { "id": "q2", "prompt": "What message does Luffy send to his crew using a tattoo?", "answers": ["3D2Y"] },
+    { "id": "q3", "prompt": "Which brother does Luffy believe he lost at Marineford?", "answers": ["Ace", "Portgas D. Ace"] },
+    { "id": "q4", "prompt": "Who visits Luffy and Ace's graves with Luffy?", "answers": ["Sabo"] },
+    { "id": "q5", "prompt": "What is the name of Luffy's childhood friend believed to have died?", "answers": ["Sabo"] },
+    { "id": "q6", "prompt": "Who rescues Luffy after the war and takes him to Amazon Lily?", "answers": ["Jinbe", "Jinbei"] },
+    { "id": "q7", "prompt": "Which Revolutionary Army commander contacts Dragon after the war?", "answers": ["Emporio Ivankov", "Ivankov"] },
+    { "id": "q8", "prompt": "What phrase does Luffy send to his crew to signal their reunion is delayed?", "answers": ["3D2Y"] },
+    { "id": "q9", "prompt": "Who helps Luffy recover after losing Ace?", "answers": ["Jinbe", "Jinbei"] },
+    { "id": "q10", "prompt": "What is the name of the island where Luffy trains with Rayleigh?", "answers": ["Rusukaina"] },
+    { "id": "q11", "prompt": "Who helps Luffy recover from his injuries after Marineford?", "answers": ["Emporio Ivankov", "Ivankov"] },
+    { "id": "q12", "prompt": "What is the name of Luffy's deceased brother who was executed?", "answers": ["Ace", "Portgas D. Ace"] },
+    { "id": "q13", "prompt": "Who teaches Luffy the basics of Haki?", "answers": ["Silvers Rayleigh", "Rayleigh"] },
+    { "id": "q14", "prompt": "What is the name of the island where Rayleigh trains Luffy?", "answers": ["Rusukaina"] },
+    { "id": "q15", "prompt": "How long does Luffy train before returning to Sabaody?", "answers": ["Two years", "2 years"] },
+    { "id": "q16", "prompt": "What does Luffy promise Ace he will do before they part as children?", "answers": ["Become a great pirate", "Become a pirate"] },
+    { "id": "q17", "prompt": "Which of Luffy's brothers is revealed to be alive?", "answers": ["Sabo"] },
+    { "id": "q18", "prompt": "What is the name of the Marine who trains Koby during the time skip?", "answers": ["Garp", "Monkey D. Garp"] },
+    { "id": "q19", "prompt": "Which pirate crew takes over Whitebeard's territories after the war?", "answers": ["Blackbeard Pirates"] },
+    { "id": "q20", "prompt": "What does the tattoo on Luffy's arm tell the crew to do?", "answers": ["Meet in two years", "Wait two years"] }
+  ]
+}

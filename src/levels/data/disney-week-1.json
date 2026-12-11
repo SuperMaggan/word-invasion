@@ -1,0 +1,21 @@
+{
+  "id": "disney-week-1",
+  "name": "Week 1 – Animated Adventures",
+  "worldId": "disney",
+  "week": 1,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the princess in The Little Mermaid?", "answers": ["Ariel"] },
+    { "id": "q2", "prompt": "Who is the young lion prince in The Lion King?", "answers": ["Simba"] },
+    { "id": "q3", "prompt": "What is the name of the snow queen in Frozen?", "answers": ["Elsa"] },
+    { "id": "q4", "prompt": "Which Disney heroine disguises herself as a soldier?", "answers": ["Mulan"] },
+    { "id": "q5", "prompt": "What is the name of the princess in The Princess and the Frog?", "answers": ["Tiana"] },
+    { "id": "q6", "prompt": "Who is the demigod who joins Moana on her voyage?", "answers": ["Maui"] },
+    { "id": "q7", "prompt": "What is the name of the young woman who befriends the Beast?", "answers": ["Belle"] },
+    { "id": "q8", "prompt": "What is the name of the princess with very long magical hair?", "answers": ["Rapunzel"] },
+    { "id": "q9", "prompt": "What is the name of Aladdin's monkey companion?", "answers": ["Abu"] },
+    { "id": "q10", "prompt": "What is the name of the boy who can talk to animals in Encanto?", "answers": ["Antonio"] }
+  ]
+}

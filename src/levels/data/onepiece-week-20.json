@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-20",
+  "name": "Arc 20",
+  "worldId": "onepiece",
+  "week": 20,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which living skeleton musician joins the crew?", "answers": ["Brook"] },
+    { "id": "q2", "prompt": "Who is the Warlord controlling shadows on Thriller Bark?", "answers": ["Gecko Moria", "Moria"] },
+    { "id": "q3", "prompt": "What does Gecko Moria steal from people to create zombies?", "answers": ["Shadows"] },
+    { "id": "q4", "prompt": "Whose shadow is placed in the samurai zombie Ryuma?", "answers": ["Brook"] },
+    { "id": "q5", "prompt": "What is the name of the giant ancient giant zombie?", "answers": ["Oars"] },
+    { "id": "q6", "prompt": "Who is the ghost princess serving Gecko Moria?", "answers": ["Perona"] },
+    { "id": "q7", "prompt": "What is the name of the doctor who creates zombies for Moria?", "answers": ["Hogback"] },
+    { "id": "q8", "prompt": "Which villain uses invisible abilities and tries to marry Nami?", "answers": ["Absalom"] },
+    { "id": "q9", "prompt": "What is the name of the haunted ship that serves as an island?", "answers": ["Thriller Bark"] },
+    { "id": "q10", "prompt": "Which Warlord's shadow is used to animate Oars?", "answers": ["Gecko Moria", "Moria"] },
+    { "id": "q11", "prompt": "What is the name of the samurai zombie defeated by Zoro?", "answers": ["Ryuma"] },
+    { "id": "q12", "prompt": "Which Straw Hat's shadow is placed into the corpse of Oars?", "answers": ["Luffy"] },
+    { "id": "q13", "prompt": "Who defeats the zombie Oars with the crew's help?", "answers": ["Luffy", "Straw Hats"] },
+    { "id": "q14", "prompt": "Which song does Brook perform with the Rumbar Pirates?", "answers": ["Binks' Sake"] },
+    { "id": "q15", "prompt": "Which Warlord arrives after Moria is defeated?", "answers": ["Bartholomew Kuma", "Kuma"] },
+    { "id": "q16", "prompt": "What does Kuma ask the Straw Hats to surrender?", "answers": ["Luffy", "Luffy's head"] },
+    { "id": "q17", "prompt": "Who takes all of Luffy's pain and fatigue onto himself?", "answers": ["Zoro"] },
+    { "id": "q18", "prompt": "What is the name of the zombie samurai's sword?", "answers": ["Shusui"] },
+    { "id": "q19", "prompt": "What food does Luffy eat to become Nightmare Luffy?", "answers": ["Shadows"] },
+    { "id": "q20", "prompt": "What happens to a person exposed to sunlight after their shadow is stolen?", "answers": ["They disappear", "They turn to ash"] }
+  ]
+}

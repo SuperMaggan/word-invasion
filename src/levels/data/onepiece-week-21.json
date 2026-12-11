@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-21",
+  "name": "Arc 21",
+  "worldId": "onepiece",
+  "week": 21,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What nickname is given to the eleven rookie pirates with bounties over 100 million?", "answers": ["Worst Generation", "Eleven Supernovas", "Supernovas"] },
+    { "id": "q2", "prompt": "Who is the former Pirate King's right-hand man living on Sabaody?", "answers": ["Silvers Rayleigh", "Rayleigh"] },
+    { "id": "q3", "prompt": "Which Admiral arrives at Sabaody to pursue the pirates?", "answers": ["Kizaru", "Borsalino"] },
+    { "id": "q4", "prompt": "Which Warlord separates the Straw Hats and sends them away?", "answers": ["Bartholomew Kuma", "Kuma"] },
+    { "id": "q5", "prompt": "What type of tree grows on the Sabaody Archipelago?", "answers": ["Yarukiman Mangrove", "Mangrove"] },
+    { "id": "q6", "prompt": "What coating is applied to ships so they can travel underwater?", "answers": ["Resin coating", "Mangrove resin"] },
+    { "id": "q7", "prompt": "Which former Roger Pirate coats the Thousand Sunny?", "answers": ["Silvers Rayleigh", "Rayleigh"] },
+    { "id": "q8", "prompt": "What are the auctioned people called in Sabaody?", "answers": ["Slaves"] },
+    { "id": "q9", "prompt": "Which Celestial Dragon shoots Hatchan?", "answers": ["Saint Charlos", "Charlos"] },
+    { "id": "q10", "prompt": "What is the name of the mermaid who is being auctioned?", "answers": ["Camie"] },
+    { "id": "q11", "prompt": "Which former Arlong Pirate is a fish-man and friend of Camie?", "answers": ["Hatchan", "Hachi"] },
+    { "id": "q12", "prompt": "Which rookie pirate has a metal body and a bounty over 300 million?", "answers": ["Eustass Kid", "Kid"] },
+    { "id": "q13", "prompt": "Which rookie pirate is a doctor and swordsman?", "answers": ["Trafalgar Law", "Law"] },
+    { "id": "q14", "prompt": "Which rookie pirate is known as the Mad Monk?", "answers": ["Urouge"] },
+    { "id": "q15", "prompt": "Which rookie pirate is known as the Roar of the Sea?", "answers": ["Scratchmen Apoo", "Apoo"] },
+    { "id": "q16", "prompt": "What is the name of the Navy's human weapon project that resembles Kuma?", "answers": ["Pacifista", "Pacifistas"] },
+    { "id": "q17", "prompt": "Which Admiral has a light-based Devil Fruit?", "answers": ["Kizaru", "Borsalino"] },
+    { "id": "q18", "prompt": "How many groves make up the Sabaody Archipelago?", "answers": ["79"] },
+    { "id": "q19", "prompt": "What rank do the rookie pirates' bounties exceed to earn the Supernova name?", "answers": ["100 million berries", "100 million"] },
+    { "id": "q20", "prompt": "What material from the mangroves is used to coat ships?", "answers": ["Resin"] }
+  ]
+}

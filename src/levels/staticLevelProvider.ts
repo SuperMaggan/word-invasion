@@ -1,22 +1,28 @@
-import type { Level, WorldInfo } from '../core/types';
+import type { Level, LevelSummary, WorldInfo } from '../core/types';
 import type { LevelProvider } from './levelProvider';
 import { prepareLevel } from '../core/game';
+import levelIndex from 'virtual:level-index';
 import worldsData from './worlds.json';
 
 // Every JSON file in ./data is a level; drop in new files to add levels.
-const modules = import.meta.glob<Level>('./data/*.json', { eager: true, import: 'default' });
-export const BUILT_IN_LEVELS: Level[] = Object.values(modules);
+// Only the small index is bundled up front; each level's words are fetched as their own chunk when first played.
+const loaders = import.meta.glob<Level>('./data/*.json', { import: 'default' });
 export const BUILT_IN_WORLDS: WorldInfo[] = worldsData;
 
 export class StaticLevelProvider implements LevelProvider {
-  private readonly levels: Level[];
+  private readonly summaries: LevelSummary[];
+  private readonly loaded = new Map<string, Level>();
 
+  /** `extraLevels` are fully loaded levels (e.g. player-made worlds) offered next to the built-in ones. */
   constructor(
-    levels: Level[] = BUILT_IN_LEVELS,
+    extraLevels: Level[] = [],
     private readonly worlds: WorldInfo[] = BUILT_IN_WORLDS,
+    includeBuiltIn = true,
   ) {
-    const order = (l: Level) => this.worlds.findIndex((w) => w.id === l.worldId);
-    this.levels = levels.map(prepareLevel).sort((a, b) => order(a) - order(b) || a.week - b.week);
+    for (const level of extraLevels) this.loaded.set(level.id, prepareLevel(level));
+    const extras = extraLevels.map(({ id, name, worldId, week }) => ({ id, name, worldId, week }));
+    const order = (l: LevelSummary) => this.worlds.findIndex((w) => w.id === l.worldId);
+    this.summaries = [...(includeBuiltIn ? levelIndex : []), ...extras].sort((a, b) => order(a) - order(b) || a.week - b.week);
   }
 
   async listWorlds() {
@@ -24,10 +30,16 @@ export class StaticLevelProvider implements LevelProvider {
   }
 
   async list() {
-    return this.levels.map(({ id, name, worldId, week }) => ({ id, name, worldId, week }));
+    return this.summaries;
   }
 
   async get(levelId: string) {
-    return this.levels.find((l) => l.id === levelId) ?? null;
+    const cached = this.loaded.get(levelId);
+    if (cached) return cached;
+    const load = loaders[`./data/${levelId}.json`];
+    if (!load) return null;
+    const level = prepareLevel(await load());
+    this.loaded.set(levelId, level);
+    return level;
   }
 }

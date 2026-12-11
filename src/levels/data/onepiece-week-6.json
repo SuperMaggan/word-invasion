@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-6",
+  "name": "Arc 6",
+  "worldId": "onepiece",
+  "week": 6,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which Straw Hat cook works at the floating restaurant Baratie?", "answers": ["Sanji"] },
+    { "id": "q2", "prompt": "Who is Sanji's father figure and the head chef of Baratie?", "answers": ["Zeff", "Red-Leg Zeff"] },
+    { "id": "q3", "prompt": "Which famous swordsman defeats Zoro in a duel?", "answers": ["Dracule Mihawk", "Mihawk"] },
+    { "id": "q4", "prompt": "Which pirate captain attacks Baratie with a large fleet?", "answers": ["Don Krieg", "Krieg"] },
+    { "id": "q5", "prompt": "Which pirate chef owns Baratie and mentors Sanji?", "answers": ["Zeff"] },
+    { "id": "q6", "prompt": "What is the name of the cook who joins the Straw Hats?", "answers": ["Sanji"] },
+    { "id": "q7", "prompt": "What is the name of Sanji's fighting style that uses only his legs?", "answers": ["Black Leg Style", "Black Leg"] },
+    { "id": "q8", "prompt": "What is the name of the floating sea restaurant?", "answers": ["Baratie"] },
+    { "id": "q9", "prompt": "Which pirate captain owns the poison gas weapon called MH5?", "answers": ["Don Krieg", "Krieg"] },
+    { "id": "q10", "prompt": "What is the name of Don Krieg's right-hand man?", "answers": ["Gin"] },
+    { "id": "q11", "prompt": "Which cook at Baratie is known for his long nose?", "answers": ["Patty"] },
+    { "id": "q12", "prompt": "Which cook at Baratie is known for his large build?", "answers": ["Carne"] },
+    { "id": "q13", "prompt": "What is Sanji's dream of finding?", "answers": ["All Blue", "The All Blue"] },
+    { "id": "q14", "prompt": "Who saves Sanji from starvation when he is a child?", "answers": ["Zeff"] },
+    { "id": "q15", "prompt": "Which pirate steals the Going Merry before joining Luffy's crew?", "answers": ["Nami"] },
+    { "id": "q16", "prompt": "Which crew member is challenged by Mihawk at Baratie?", "answers": ["Zoro"] },
+    { "id": "q17", "prompt": "What is Mihawk's title among the Warlords?", "answers": ["Hawk-Eyes", "Hawkeye"] },
+    { "id": "q18", "prompt": "What is the name of Mihawk's black sword?", "answers": ["Yoru"] },
+    { "id": "q19", "prompt": "Which pirate crew does Gin serve?", "answers": ["Don Krieg Pirates", "Krieg Pirates"] },
+    { "id": "q20", "prompt": "What does Sanji refuse to waste, even for an enemy?", "answers": ["Food"] }
+  ]
+}

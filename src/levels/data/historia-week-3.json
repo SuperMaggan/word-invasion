@@ -1,0 +1,161 @@
+{
+  "id": "historia-week-3",
+  "name": "Vecka 3 – Allt",
+  "worldId": "historia",
+  "week": 3,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    {
+      "id": "w1-q1",
+      "prompt": "Vilken kung grundade staden Göteborg 1621?",
+      "answers": [
+        "Gustav II Adolf"
+      ]
+    },
+    {
+      "id": "w1-q2",
+      "prompt": "Vilket år blev Gustav Vasa kung av Sverige?",
+      "answers": [
+        "1523"
+      ]
+    },
+    {
+      "id": "w1-q3",
+      "prompt": "Vilken svensk kung stupade i slaget vid Lützen 1632?",
+      "answers": [
+        "Gustav II Adolf"
+      ]
+    },
+    {
+      "id": "w1-q4",
+      "prompt": "Vilket folk kallas ofta för vikingarna i Sverige?",
+      "answers": [
+        "Svear",
+        "Svearna"
+      ]
+    },
+    {
+      "id": "w1-q5",
+      "prompt": "Vilken drottning abdikerade 1654 och flyttade till Rom?",
+      "answers": [
+        "Kristina",
+        "Drottning Kristina"
+      ]
+    },
+    {
+      "id": "w1-q6",
+      "prompt": "Vilket krig kallas Karl XII:s krig?",
+      "answers": [
+        "Stora nordiska kriget"
+      ]
+    },
+    {
+      "id": "w1-q7",
+      "prompt": "Vilket år blev Sverige en del av EU?",
+      "answers": [
+        "1995"
+      ]
+    },
+    {
+      "id": "w1-q8",
+      "prompt": "Vilket år fick kvinnor rösta i riksdagsval i Sverige för första gången?",
+      "answers": [
+        "1921"
+      ]
+    },
+    {
+      "id": "w1-q9",
+      "prompt": "Vilket krigsfartyg sjönk på sin jungfruresa i Stockholm 1628?",
+      "answers": [
+        "Vasa",
+        "Vasaskeppet"
+      ]
+    },
+    {
+      "id": "w1-q10",
+      "prompt": "Vilken svensk statsminister mördades 1986?",
+      "answers": [
+        "Olof Palme"
+      ]
+    },
+    {
+      "id": "w2-q1",
+      "prompt": "Vilket år började andra världskriget?",
+      "answers": [
+        "1939"
+      ]
+    },
+    {
+      "id": "w2-q2",
+      "prompt": "Vilket år föll Berlinmuren?",
+      "answers": [
+        "1989"
+      ]
+    },
+    {
+      "id": "w2-q3",
+      "prompt": "Vilket folk byggde pyramiderna i Giza?",
+      "answers": [
+        "Egyptierna",
+        "Egypterna",
+        "Antikens egyptier"
+      ]
+    },
+    {
+      "id": "w2-q4",
+      "prompt": "Vilken italiensk upptäcktsresande kom till Amerika 1492?",
+      "answers": [
+        "Columbus",
+        "Christofer Columbus",
+        "Christoffer Columbus"
+      ]
+    },
+    {
+      "id": "w2-q5",
+      "prompt": "Vilken stad förstördes av Vesuvius utbrott år 79?",
+      "answers": [
+        "Pompeji"
+      ]
+    },
+    {
+      "id": "w2-q6",
+      "prompt": "Vilken fransk kejsare förlorade slaget vid Waterloo 1815?",
+      "answers": [
+        "Napoleon",
+        "Napoleon Bonaparte"
+      ]
+    },
+    {
+      "id": "w2-q7",
+      "prompt": "Vilket år landade människan första gången på månen?",
+      "answers": [
+        "1969"
+      ]
+    },
+    {
+      "id": "w2-q8",
+      "prompt": "Vilket år började första världskriget?",
+      "answers": [
+        "1914"
+      ]
+    },
+    {
+      "id": "w2-q9",
+      "prompt": "Vilket romerskt kejsardöme föll år 476?",
+      "answers": [
+        "Västromerska riket",
+        "Västrom"
+      ]
+    },
+    {
+      "id": "w2-q10",
+      "prompt": "Vilken amerikansk president avskaffade slaveriet genom ett inbördeskrig?",
+      "answers": [
+        "Abraham Lincoln",
+        "Lincoln"
+      ]
+    }
+  ]
+}

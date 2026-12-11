@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-5",
+  "name": "Arc 5",
+  "worldId": "onepiece",
+  "week": 5,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which young pirate tells tall tales and wants to become a brave warrior?", "answers": ["Usopp"] },
+    { "id": "q2", "prompt": "What is the name of the wealthy girl Usopp befriends?", "answers": ["Kaya"] },
+    { "id": "q3", "prompt": "What name does the pirate captain Kuro use while working as a butler?", "answers": ["Klahadore"] },
+    { "id": "q4", "prompt": "What is the name of the Straw Hats' first ship, given to them by Kaya?", "answers": ["Going Merry", "Merry"] },
+    { "id": "q5", "prompt": "What are the names of Usopp's three young crewmates?", "answers": ["Ninjin, Piiman, and Tamanegi"] },
+    { "id": "q6", "prompt": "What is the name of the group of children who follow Usopp?", "answers": ["Usopp Pirates"] },
+    { "id": "q7", "prompt": "What is the name of the pirate captain who plans to poison Kaya?", "answers": ["Kuro", "Captain Kuro"] },
+    { "id": "q8", "prompt": "What is the name of Kuro's hypnotist crew member?", "answers": ["Jango"] },
+    { "id": "q9", "prompt": "What is the name of the twin brothers who serve as Kuro's commanders?", "answers": ["Sham and Buchi"] },
+    { "id": "q10", "prompt": "What is the name of Kaya's loyal butler who is secretly Captain Kuro?", "answers": ["Klahadore"] },
+    { "id": "q11", "prompt": "Who warns the village about the Black Cat Pirates' planned attack?", "answers": ["Usopp"] },
+    { "id": "q12", "prompt": "What is the name of the village where Usopp lives?", "answers": ["Syrup Village"] },
+    { "id": "q13", "prompt": "What type of weapon does Usopp use as a sniper?", "answers": ["Slingshot"] },
+    { "id": "q14", "prompt": "What is the name of the butler who gives the Going Merry to the crew?", "answers": ["Merry"] },
+    { "id": "q15", "prompt": "Which Straw Hat fights the Black Cat Pirates' Nyaban Brothers?", "answers": ["Zoro"] },
+    { "id": "q16", "prompt": "What is Jango's former occupation?", "answers": ["Hypnotist"] },
+    { "id": "q17", "prompt": "Which two Black Cat Pirates are known as the Nyaban Brothers?", "answers": ["Sham and Buchi"] },
+    { "id": "q18", "prompt": "Who becomes the sniper of the Straw Hat crew?", "answers": ["Usopp"] },
+    { "id": "q19", "prompt": "Which Straw Hat joins the crew after the fight at Syrup Village?", "answers": ["Usopp"] },
+    { "id": "q20", "prompt": "What is the name of Kaya's hometown?", "answers": ["Syrup Village"] }
+  ]
+}

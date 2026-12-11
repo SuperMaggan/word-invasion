@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-14",
+  "name": "Arc 14",
+  "worldId": "onepiece",
+  "week": 14,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which pirate mocks Luffy and Zoro for believing in dreams?", "answers": ["Bellamy"] },
+    { "id": "q2", "prompt": "Who is the explorer searching for the City of Gold on Jaya?", "answers": ["Mont Blanc Cricket", "Cricket"] },
+    { "id": "q3", "prompt": "What is the name of the island in the sky the Straw Hats seek?", "answers": ["Skypiea"] },
+    { "id": "q4", "prompt": "Which pirate captain tells Luffy that dreams never die?", "answers": ["Marshall D. Teach", "Blackbeard", "Teach"] },
+    { "id": "q5", "prompt": "What is the name of the island where Bellamy's crew is based?", "answers": ["Mock Town"] },
+    { "id": "q6", "prompt": "Who is Bellamy's captain and the king of Dressrosa?", "answers": ["Doflamingo"] },
+    { "id": "q7", "prompt": "What is the name of the explorer who believes in the City of Gold?", "answers": ["Mont Blanc Cricket", "Cricket"] },
+    { "id": "q8", "prompt": "What was the name of the explorer who wrote about the City of Gold?", "answers": ["Mont Blanc Noland", "Noland"] },
+    { "id": "q9", "prompt": "What is the name of the stream used to reach the sky island?", "answers": ["Knock Up Stream"] },
+    { "id": "q10", "prompt": "What does Cricket search for beneath the sea?", "answers": ["The City of Gold", "Shandora"] },
+    { "id": "q11", "prompt": "Which pirate mocks Luffy for believing in the sky island?", "answers": ["Bellamy"] },
+    { "id": "q12", "prompt": "Which Straw Hat defeats Bellamy with a single punch?", "answers": ["Luffy"] },
+    { "id": "q13", "prompt": "What is the name of the island town where Bellamy's pirates gather?", "answers": ["Mock Town"] },
+    { "id": "q14", "prompt": "Which Blackbeard Pirate praises Luffy's dream in Mock Town?", "answers": ["Marshall D. Teach", "Blackbeard"] },
+    { "id": "q15", "prompt": "What is the name of the bird that takes the Straw Hats toward the Knock Up Stream?", "answers": ["South Bird"] },
+    { "id": "q16", "prompt": "What does Nami use to determine the direction to the sky island?", "answers": ["Log Pose"] },
+    { "id": "q17", "prompt": "Which island is part of Jaya after a section was launched into the sky?", "answers": ["Upper Yard"] },
+    { "id": "q18", "prompt": "What is the name of the island that was split by the Knock Up Stream?", "answers": ["Jaya"] },
+    { "id": "q19", "prompt": "What is the name of the South Bird's most notable feature?", "answers": ["It always points south", "Points south"] },
+    { "id": "q20", "prompt": "Who is the pirate captain of the Blackbeard Pirates?", "answers": ["Marshall D. Teach", "Blackbeard", "Teach"] }
+  ]
+}

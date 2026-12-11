@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-27",
+  "name": "Arc 27",
+  "worldId": "onepiece",
+  "week": 27,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which fish-man pirate asks Luffy to help protect Fish-Man Island?", "answers": ["Jinbe"] },
+    { "id": "q2", "prompt": "Who is the mermaid princess with the power to command Sea Kings?", "answers": ["Shirahoshi"] },
+    { "id": "q3", "prompt": "Which fish-man leads the New Fish-Man Pirates?", "answers": ["Hody Jones", "Hody"] },
+    { "id": "q4", "prompt": "What is the name of the giant ship meant to fulfill a promise to Joy Boy?", "answers": ["Noah"] },
+    { "id": "q5", "prompt": "Who is the princess of the Ryugu Kingdom?", "answers": ["Shirahoshi"] },
+    { "id": "q6", "prompt": "Who is the former queen of Fish-Man Island and Shirahoshi's mother?", "answers": ["Otohime"] },
+    { "id": "q7", "prompt": "Who killed Queen Otohime?", "answers": ["Hody Jones", "Hody"] },
+    { "id": "q8", "prompt": "What is the name of the Ryugu Kingdom's king?", "answers": ["Neptune"] },
+    { "id": "q9", "prompt": "What is the name of the fish-man who leads the Sun Pirates?", "answers": ["Fisher Tiger"] },
+    { "id": "q10", "prompt": "What is the name of the pirate crew led by Fisher Tiger?", "answers": ["Sun Pirates"] },
+    { "id": "q11", "prompt": "Which Straw Hat is found asleep in the Ryugu Palace?", "answers": ["Zoro"] },
+    { "id": "q12", "prompt": "What is the name of the mermaid cafe on Fish-Man Island?", "answers": ["Mermaid Cafe"] },
+    { "id": "q13", "prompt": "What is the name of the mermaid who predicts Luffy will destroy Fish-Man Island?", "answers": ["Madame Shyarly", "Shyarly"] },
+    { "id": "q14", "prompt": "What is the name of the fish-man island's royal palace?", "answers": ["Ryugu Palace"] },
+    { "id": "q15", "prompt": "What does Shirahoshi's power allow her to communicate with?", "answers": ["Sea Kings"] },
+    { "id": "q16", "prompt": "What is the name of the ancient weapon linked to Shirahoshi?", "answers": ["Poseidon"] },
+    { "id": "q17", "prompt": "Who is the fish-man swordsman who serves Hody?", "answers": ["Hyouzou"] },
+    { "id": "q18", "prompt": "Which Straw Hat defeats Hody Jones?", "answers": ["Luffy"] },
+    { "id": "q19", "prompt": "What is the name of the bubble coating that lets people walk on Fish-Man Island?", "answers": ["Bubble coating"] },
+    { "id": "q20", "prompt": "Which Straw Hat meets Jinbe at the island's royal palace?", "answers": ["Luffy"] }
+  ]
+}

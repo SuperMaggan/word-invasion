@@ -1,0 +1,21 @@
+{
+  "id": "historia-week-2",
+  "name": "Vecka 2 – Världshistoria",
+  "worldId": "historia",
+  "week": 2,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vilket år började andra världskriget?", "answers": ["1939"] },
+    { "id": "q2", "prompt": "Vilket år föll Berlinmuren?", "answers": ["1989"] },
+    { "id": "q3", "prompt": "Vilket folk byggde pyramiderna i Giza?", "answers": ["Egyptierna", "Egypterna", "Antikens egyptier"] },
+    { "id": "q4", "prompt": "Vilken italiensk upptäcktsresande kom till Amerika 1492?", "answers": ["Columbus", "Christofer Columbus", "Christoffer Columbus"] },
+    { "id": "q5", "prompt": "Vilken stad förstördes av Vesuvius utbrott år 79?", "answers": ["Pompeji"] },
+    { "id": "q6", "prompt": "Vilken fransk kejsare förlorade slaget vid Waterloo 1815?", "answers": ["Napoleon", "Napoleon Bonaparte"] },
+    { "id": "q7", "prompt": "Vilket år landade människan första gången på månen?", "answers": ["1969"] },
+    { "id": "q8", "prompt": "Vilket år började första världskriget?", "answers": ["1914"] },
+    { "id": "q9", "prompt": "Vilket romerskt kejsardöme föll år 476?", "answers": ["Västromerska riket", "Västrom"] },
+    { "id": "q10", "prompt": "Vilken amerikansk president avskaffade slaveriet genom ett inbördeskrig?", "answers": ["Abraham Lincoln", "Lincoln"] }
+  ]
+}

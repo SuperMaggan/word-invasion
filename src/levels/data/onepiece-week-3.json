@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-3",
+  "name": "Arc 3",
+  "worldId": "onepiece",
+  "week": 3,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the boy who dreams of becoming Pirate King?", "answers": ["Monkey D. Luffy", "Luffy"] },
+    { "id": "q2", "prompt": "Which pirate gives Luffy his straw hat?", "answers": ["Shanks", "Red-Haired Shanks"] },
+    { "id": "q3", "prompt": "What is the name of the young Marine who befriends Luffy?", "answers": ["Koby", "Coby"] },
+    { "id": "q4", "prompt": "Which swordsman joins Luffy as his first crewmate?", "answers": ["Roronoa Zoro", "Zoro"] },
+    { "id": "q5", "prompt": "What is the name of the village where Luffy grew up?", "answers": ["Foosha Village", "Foosha"] },
+    { "id": "q6", "prompt": "What kind of fruit does Luffy accidentally eat?", "answers": ["Gomu Gomu no Mi", "Gum-Gum Fruit"] },
+    { "id": "q7", "prompt": "What is the name of Shanks's ship?", "answers": ["Red Force"] },
+    { "id": "q8", "prompt": "Which arm does Shanks lose while saving Luffy?", "answers": ["Left arm", "His left arm"] },
+    { "id": "q9", "prompt": "What does Luffy wear on his head throughout his journey?", "answers": ["Straw hat"] },
+    { "id": "q10", "prompt": "What does Luffy promise to return to Shanks one day?", "answers": ["Straw hat", "His straw hat"] },
+    { "id": "q11", "prompt": "What is the name of the bandit who takes Luffy hostage?", "answers": ["Higuma"] },
+    { "id": "q12", "prompt": "What is the name of Higuma's group of bandits?", "answers": ["Mountain Bandits"] },
+    { "id": "q13", "prompt": "Which pirate crew visits Foosha Village when Luffy is a child?", "answers": ["Red Hair Pirates", "Red-Haired Pirates"] },
+    { "id": "q14", "prompt": "Which pirate saves Luffy from Higuma in the sea?", "answers": ["Shanks"] },
+    { "id": "q15", "prompt": "What is the name of Shanks's first mate?", "answers": ["Benn Beckman"] },
+    { "id": "q16", "prompt": "What does Luffy say he will become?", "answers": ["King of the Pirates", "Pirate King"] },
+    { "id": "q17", "prompt": "What is the name of the young Marine trainee Luffy meets early on?", "answers": ["Koby", "Coby"] },
+    { "id": "q18", "prompt": "Which Marine base is where Zoro is held before Luffy frees him?", "answers": ["Shells Town"] },
+    { "id": "q19", "prompt": "What does Zoro use as his signature fighting style?", "answers": ["Three-sword style", "Santoryu"] },
+    { "id": "q20", "prompt": "What is the name of Zoro's childhood friend?", "answers": ["Kuina"] }
+  ]
+}

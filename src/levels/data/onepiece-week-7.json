@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-7",
+  "name": "Arc 7",
+  "worldId": "onepiece",
+  "week": 7,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which fish-man pirate has taken control of Nami's home village?", "answers": ["Arlong"] },
+    { "id": "q2", "prompt": "What is the name of Nami's home village?", "answers": ["Cocoyasi Village", "Cocoyashi Village", "Cocoyasi"] },
+    { "id": "q3", "prompt": "What was the name of Nami's adoptive mother?", "answers": ["Bellemere", "Belle-mere"] },
+    { "id": "q4", "prompt": "What does Luffy destroy to free Nami from Arlong's control?", "answers": ["Arlong Park"] },
+    { "id": "q5", "prompt": "What is the name of Nami's older adoptive sister?", "answers": ["Nojiko"] },
+    { "id": "q6", "prompt": "What is the name of Arlong's cartographer?", "answers": ["Nami"] },
+    { "id": "q7", "prompt": "What is the name of Arlong's fish-man navigator?", "answers": ["Kuroobi"] },
+    { "id": "q8", "prompt": "What kind of fish-man is Arlong?", "answers": ["Sawshark"] },
+    { "id": "q9", "prompt": "What is the name of Arlong's octopus fish-man officer?", "answers": ["Hatchan", "Hachi"] },
+    { "id": "q10", "prompt": "What does Nami draw to earn money for her village?", "answers": ["Maps"] },
+    { "id": "q11", "prompt": "What is the name of the village chief who stands up to Arlong?", "answers": ["Genzo"] },
+    { "id": "q12", "prompt": "What did Bellemere grow in her tangerine grove?", "answers": ["Tangerines", "Oranges"] },
+    { "id": "q13", "prompt": "What is the name of the village where Nami and Nojiko grew up?", "answers": ["Cocoyasi Village", "Cocoyashi Village"] },
+    { "id": "q14", "prompt": "How much money does Nami hope to collect to buy her village's freedom?", "answers": ["100 million berries", "100 million"] },
+    { "id": "q15", "prompt": "What tattoo does Nami have before joining the Straw Hats?", "answers": ["Arlong's crew tattoo", "A tangerine and pinwheel"] },
+    { "id": "q16", "prompt": "Which Straw Hat gives Nami his hat before confronting Arlong?", "answers": ["Luffy"] },
+    { "id": "q17", "prompt": "Who is the fish-man pirate that enslaves Nami?", "answers": ["Arlong"] },
+    { "id": "q18", "prompt": "Which Straw Hat defeats Arlong?", "answers": ["Luffy"] },
+    { "id": "q19", "prompt": "What is the name of Arlong's pirate crew?", "answers": ["Arlong Pirates"] },
+    { "id": "q20", "prompt": "What does Nami ask Luffy to do when she finally seeks his help?", "answers": ["Help me", "Help"] }
+  ]
+}

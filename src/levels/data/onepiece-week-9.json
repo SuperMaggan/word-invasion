@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-9",
+  "name": "Arc 9",
+  "worldId": "onepiece",
+  "week": 9,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the giant whale waiting at the entrance to the Grand Line?", "answers": ["Laboon"] },
+    { "id": "q2", "prompt": "Which doctor watches over Laboon at the Twin Cape lighthouse?", "answers": ["Crocus"] },
+    { "id": "q3", "prompt": "What mountain do the Straw Hats climb to enter the Grand Line?", "answers": ["Reverse Mountain"] },
+    { "id": "q4", "prompt": "What promise does Luffy make to Laboon?", "answers": ["Return and meet again", "Come back to meet him", "Fight him again"] },
+    { "id": "q5", "prompt": "What are the two lighthouses at the entrance to the Grand Line called?", "answers": ["Twin Cape"] },
+    { "id": "q6", "prompt": "What is the name of the mountain where the four Blues' currents meet?", "answers": ["Reverse Mountain"] },
+    { "id": "q7", "prompt": "Which whale did the Rumbar Pirates befriend years before the Straw Hats arrived?", "answers": ["Laboon"] },
+    { "id": "q8", "prompt": "Which pirate crew left Laboon with Crocus?", "answers": ["Rumbar Pirates"] },
+    { "id": "q9", "prompt": "What is Crocus's former job aboard the Pirate King's ship?", "answers": ["Doctor", "Ship's doctor"] },
+    { "id": "q10", "prompt": "What creature swallows the Straw Hats' ship near Reverse Mountain?", "answers": ["Laboon"] },
+    { "id": "q11", "prompt": "Which two Baroque Works agents first greet the crew at Twin Cape?", "answers": ["Mr. 9 and Miss Wednesday"] },
+    { "id": "q12", "prompt": "What direction do ships travel on Reverse Mountain to reach the Grand Line?", "answers": ["Up the mountain", "Up"] },
+    { "id": "q13", "prompt": "What does Laboon repeatedly do to the Red Line?", "answers": ["Headbutts it", "Rams it"] },
+    { "id": "q14", "prompt": "What mark does Luffy leave on Laboon to stop him hurting himself?", "answers": ["A mark on his forehead", "A scar"] },
+    { "id": "q15", "prompt": "What is the name of the whale's caretaker?", "answers": ["Crocus"] },
+    { "id": "q16", "prompt": "What sea lies beyond Reverse Mountain?", "answers": ["Grand Line"] },
+    { "id": "q17", "prompt": "What is the name of the first island the crew visits after entering the Grand Line?", "answers": ["Whisky Peak"] },
+    { "id": "q18", "prompt": "Who is the lighthouse keeper who cares for Laboon?", "answers": ["Crocus"] },
+    { "id": "q19", "prompt": "What promise did the Rumbar Pirates make to Laboon?", "answers": ["Return after sailing around the world", "Come back"] },
+    { "id": "q20", "prompt": "Which pirate sings the song Binks' Sake with the Rumbar Pirates?", "answers": ["Brook"] }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-18",
+  "name": "Arc 18",
+  "worldId": "onepiece",
+  "week": 18,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which archaeologist does the crew travel to Enies Lobby to rescue?", "answers": ["Nico Robin", "Robin"] },
+    { "id": "q2", "prompt": "What does Robin say she wants to do after Luffy encourages her?", "answers": ["I want to live", "Live"] },
+    { "id": "q3", "prompt": "What devastating Marine attack is called against Enies Lobby?", "answers": ["Buster Call"] },
+    { "id": "q4", "prompt": "Which CP9 agent fights Luffy on the Tower of Justice?", "answers": ["Rob Lucci", "Lucci"] },
+    { "id": "q5", "prompt": "What is the name of the government organization that CP9 works for?", "answers": ["World Government"] },
+    { "id": "q6", "prompt": "What is the name of the island courthouse where Robin is taken?", "answers": ["Enies Lobby"] },
+    { "id": "q7", "prompt": "Which Straw Hat burns the World Government flag?", "answers": ["Usopp", "Sogeking"] },
+    { "id": "q8", "prompt": "What is Sogeking's real name?", "answers": ["Usopp"] },
+    { "id": "q9", "prompt": "Which CP9 member fights Zoro using a giraffe transformation?", "answers": ["Kaku"] },
+    { "id": "q10", "prompt": "Which CP9 member is known as the strongest among the group?", "answers": ["Rob Lucci", "Lucci"] },
+    { "id": "q11", "prompt": "Which Straw Hat fights Blueno at the Gate of Justice?", "answers": ["Luffy"] },
+    { "id": "q12", "prompt": "What new ability does Luffy first use against Blueno?", "answers": ["Gear Second", "Gear 2"] },
+    { "id": "q13", "prompt": "What new ability does Luffy use to grow enormous against Lucci?", "answers": ["Gear Third", "Gear 3"] },
+    { "id": "q14", "prompt": "Which Straw Hat says he wants to see Robin again?", "answers": ["Luffy"] },
+    { "id": "q15", "prompt": "What flag does the crew shoot down at Enies Lobby?", "answers": ["World Government flag"] },
+    { "id": "q16", "prompt": "What is the name of the CP9 agent who uses the Soru technique against Luffy?", "answers": ["Blueno"] },
+    { "id": "q17", "prompt": "Which CP9 agent has a wolf Zoan form?", "answers": ["Jabra"] },
+    { "id": "q18", "prompt": "Which Straw Hat defeats Jabra?", "answers": ["Sanji"] },
+    { "id": "q19", "prompt": "Which CP9 member uses the Rankyaku technique against Zoro?", "answers": ["Kaku"] },
+    { "id": "q20", "prompt": "Which Straw Hat fights the CP9 member Kumadori?", "answers": ["Chopper"] }
+  ]
+}

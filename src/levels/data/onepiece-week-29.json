@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-29",
+  "name": "Arc 29",
+  "worldId": "onepiece",
+  "week": 29,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which Warlord rules Dressrosa through fear and manipulation?", "answers": ["Donquixote Doflamingo", "Doflamingo"] },
+    { "id": "q2", "prompt": "Who turns people into toys and makes others forget they existed?", "answers": ["Sugar"] },
+    { "id": "q3", "prompt": "What is the name of the gladiator arena's tournament prize?", "answers": ["Mera Mera no Mi", "Flame-Flame Fruit"] },
+    { "id": "q4", "prompt": "Who returns to the story and wins the Flame-Flame Fruit tournament?", "answers": ["Sabo"] },
+    { "id": "q5", "prompt": "Who was the rightful former king of Dressrosa?", "answers": ["Riku Doldo III", "King Riku"] },
+    { "id": "q6", "prompt": "What is the name of the gladiator who is secretly Kyros?", "answers": ["The Soldier", "Kyros"] },
+    { "id": "q7", "prompt": "Who is the young gladiator known as the undefeated woman?", "answers": ["Rebecca"] },
+    { "id": "q8", "prompt": "What is the name of Kyros's daughter?", "answers": ["Rebecca"] },
+    { "id": "q9", "prompt": "Which Donquixote officer can turn into a giant stone figure?", "answers": ["Pica"] },
+    { "id": "q10", "prompt": "Which Donquixote officer uses a thread-based Devil Fruit?", "answers": ["Doflamingo"] },
+    { "id": "q11", "prompt": "What is the name of Doflamingo's birdcage attack?", "answers": ["Birdcage"] },
+    { "id": "q12", "prompt": "What is the name of Law's childhood friend who saved him?", "answers": ["Rosinante", "Corazon"] },
+    { "id": "q13", "prompt": "What was Corazon's true name?", "answers": ["Donquixote Rosinante", "Rosinante"] },
+    { "id": "q14", "prompt": "Who is the former Marine admiral who helps the people of Dressrosa?", "answers": ["Fujitora", "Issho"] },
+    { "id": "q15", "prompt": "Which gladiator is the leader of the Tontatta dwarves?", "answers": ["Leo"] },
+    { "id": "q16", "prompt": "What is the name of the colosseum where the Mera Mera no Mi is offered?", "answers": ["Corrida Colosseum"] },
+    { "id": "q17", "prompt": "What transformation does Luffy first use against Doflamingo?", "answers": ["Gear Fourth", "Gear 4"] },
+    { "id": "q18", "prompt": "What is the name of Luffy's Gear Fourth form with a round body?", "answers": ["Boundman", "Bounceman"] },
+    { "id": "q19", "prompt": "Which Straw Hat is separated from the crew and ends up with the Tontatta?", "answers": ["Usopp"] },
+    { "id": "q20", "prompt": "Who is Rebecca's father?", "answers": ["Kyros"] }
+  ]
+}

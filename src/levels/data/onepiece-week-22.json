@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-22",
+  "name": "Arc 22",
+  "worldId": "onepiece",
+  "week": 22,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Who is the pirate empress who rules Amazon Lily?", "answers": ["Boa Hancock", "Hancock"] },
+    { "id": "q2", "prompt": "What is the name of the all-women warrior tribe on the island?", "answers": ["Kuja"] },
+    { "id": "q3", "prompt": "Which two sisters rule Amazon Lily alongside Hancock?", "answers": ["Sandersonia and Marigold", "Marigold and Sandersonia"] },
+    { "id": "q4", "prompt": "Who falls in love with Luffy after he protects her secret?", "answers": ["Boa Hancock", "Hancock"] },
+    { "id": "q5", "prompt": "What is the name of Hancock's snake companion?", "answers": ["Salome"] },
+    { "id": "q6", "prompt": "What is the name of Hancock's two sisters?", "answers": ["Sandersonia and Marigold"] },
+    { "id": "q7", "prompt": "What is the name of the island inhabited by the Kuja tribe?", "answers": ["Amazon Lily"] },
+    { "id": "q8", "prompt": "What is the name of the Kuja pirate ship?", "answers": ["Perfume Yuda"] },
+    { "id": "q9", "prompt": "What is the name of the island's ruler and Warlord?", "answers": ["Boa Hancock", "Hancock"] },
+    { "id": "q10", "prompt": "What animal is used to pull the Kuja ship?", "answers": ["Yuda", "Sea serpents"] },
+    { "id": "q11", "prompt": "What is the name of the fruit that lets Hancock turn people to stone?", "answers": ["Love-Love Fruit", "Mero Mero no Mi"] },
+    { "id": "q12", "prompt": "What is the name of the island's warrior tribe?", "answers": ["Kuja"] },
+    { "id": "q13", "prompt": "What is the name of the Kuja tribe's village?", "answers": ["Kuja village", "Amazon Lily"] },
+    { "id": "q14", "prompt": "Which two sisters serve as Hancock's guards?", "answers": ["Sandersonia and Marigold"] },
+    { "id": "q15", "prompt": "What is the name of Hancock's eldest sister?", "answers": ["Boa Sandersonia", "Sandersonia"] },
+    { "id": "q16", "prompt": "What is the name of Hancock's youngest sister?", "answers": ["Boa Marigold", "Marigold"] },
+    { "id": "q17", "prompt": "What is the name of the old woman who advises Hancock?", "answers": ["Nyon", "Gloriosa"] },
+    { "id": "q18", "prompt": "What does Hancock do when Luffy refuses to be intimidated by her?", "answers": ["Falls in love with him", "Falls in love"] },
+    { "id": "q19", "prompt": "What is the name of the sea where Amazon Lily is located?", "answers": ["Calm Belt"] },
+    { "id": "q20", "prompt": "Which pirate does Hancock help enter Impel Down?", "answers": ["Luffy"] }
+  ]
+}

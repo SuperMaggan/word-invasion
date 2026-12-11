@@ -1,0 +1,21 @@
+{
+  "id": "disney-week-3",
+  "name": "Week 3 – Magic and Movies",
+  "worldId": "disney",
+  "week": 3,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the kingdom in Frozen?", "answers": ["Arendelle"] },
+    { "id": "q2", "prompt": "What is the name of the island where Moana lives?", "answers": ["Motunui"] },
+    { "id": "q3", "prompt": "What is the name of the family in Encanto?", "answers": ["Madrigal", "The Madrigals"] },
+    { "id": "q4", "prompt": "What kind of animal is Pumbaa in The Lion King?", "answers": ["Warthog"] },
+    { "id": "q5", "prompt": "Which Pixar film follows a family of superheroes named the Parrs?", "answers": ["The Incredibles", "Incredibles"] },
+    { "id": "q6", "prompt": "What is the name of the city where much of Cars takes place?", "answers": ["Radiator Springs"] },
+    { "id": "q7", "prompt": "Which Pixar film features a house lifted by balloons?", "answers": ["Up"] },
+    { "id": "q8", "prompt": "What is the name of Miguel's dog in Coco?", "answers": ["Dante"] },
+    { "id": "q9", "prompt": "Which castle stands at the center of the Magic Kingdom park?", "answers": ["Cinderella Castle"] },
+    { "id": "q10", "prompt": "What is the name of the company that made the Toy Story films with Disney?", "answers": ["Pixar", "Pixar Animation Studios"] }
+  ]
+}

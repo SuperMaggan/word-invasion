@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-30",
+  "name": "Arc 30",
+  "worldId": "onepiece",
+  "week": 30,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "What is the name of the giant elephant carrying Zou?", "answers": ["Zunesha", "Zunisha"] },
+    { "id": "q2", "prompt": "What animal-like people live on Zou?", "answers": ["Minks", "Mink tribe"] },
+    { "id": "q3", "prompt": "What is the samurai's name when the Minks reveal he is safe?", "answers": ["Raizo"] },
+    { "id": "q4", "prompt": "Which Straw Hat has been taken to Whole Cake Island?", "answers": ["Sanji"] },
+    { "id": "q5", "prompt": "What is the name of Zou's ruler who is active during the day?", "answers": ["Duke Inuarashi", "Inuarashi"] },
+    { "id": "q6", "prompt": "What is the name of Zou's ruler who is active at night?", "answers": ["Master Nekomamushi", "Nekomamushi"] },
+    { "id": "q7", "prompt": "What kind of people are the Minks?", "answers": ["Animal people", "Humanoid animals"] },
+    { "id": "q8", "prompt": "What is the name of the Mink tribe's warrior group?", "answers": ["Guardians"] },
+    { "id": "q9", "prompt": "Who is the ninja that the Minks protect at all costs?", "answers": ["Raizo"] },
+    { "id": "q10", "prompt": "What phrase do the Minks say when asked about Raizo?", "answers": ["Raizo is safe"] },
+    { "id": "q11", "prompt": "What is the name of the elephant carrying the island of Zou?", "answers": ["Zunesha", "Zunisha"] },
+    { "id": "q12", "prompt": "What is the name of the Mink ruler who runs the Inuarashi Musketeers?", "answers": ["Duke Inuarashi", "Inuarashi"] },
+    { "id": "q13", "prompt": "What is the name of the forest where the Minks live?", "answers": ["Whale Forest"] },
+    { "id": "q14", "prompt": "What is the name of the great tree in the Whale Forest?", "answers": ["Whale Tree"] },
+    { "id": "q15", "prompt": "Which Straw Hat reunites with Sanji's group on Zou?", "answers": ["Luffy"] },
+    { "id": "q16", "prompt": "What kind of Poneglyph is found on Zou?", "answers": ["Road Poneglyph"] },
+    { "id": "q17", "prompt": "How many Road Poneglyphs are needed to locate Laugh Tale?", "answers": ["Four", "4"] },
+    { "id": "q18", "prompt": "Who is the Mink doctor who treats the injured after Jack's attack?", "answers": ["Miyagi"] },
+    { "id": "q19", "prompt": "Which Straw Hat leaves Zou to attend his arranged wedding?", "answers": ["Sanji"] },
+    { "id": "q20", "prompt": "Which rabbit Mink travels with the Straw Hats from Zou?", "answers": ["Carrot"] }
+  ]
+}

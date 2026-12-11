@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-10",
+  "name": "Arc 10",
+  "worldId": "onepiece",
+  "week": 10,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which criminal organization employs the bounty hunters at Whisky Peak?", "answers": ["Baroque Works"] },
+    { "id": "q2", "prompt": "What is the real identity of Miss Wednesday?", "answers": ["Nefertari Vivi", "Vivi"] },
+    { "id": "q3", "prompt": "Which Straw Hat stays awake and discovers the town's trap?", "answers": ["Zoro"] },
+    { "id": "q4", "prompt": "Who is Vivi's bodyguard and partner known as Mr. 8?", "answers": ["Igaram"] },
+    { "id": "q5", "prompt": "Which Baroque Works agent is known as Mr. 5?", "answers": ["Gem", "Mr. 5"] },
+    { "id": "q6", "prompt": "Which Baroque Works agent is known as Miss Valentine?", "answers": ["Mikita", "Miss Valentine"] },
+    { "id": "q7", "prompt": "What is the name of the duck Vivi rides?", "answers": ["Karoo"] },
+    { "id": "q8", "prompt": "What kind of animal is Karoo?", "answers": ["Super Spot-Billed Duck", "Duck"] },
+    { "id": "q9", "prompt": "What is the name of the organization Vivi infiltrated?", "answers": ["Baroque Works"] },
+    { "id": "q10", "prompt": "What is the name of Baroque Works' president?", "answers": ["Crocodile", "Mr. 0"] },
+    { "id": "q11", "prompt": "Which Straw Hat is mistaken for the town's new boss by the bounty hunters?", "answers": ["Zoro"] },
+    { "id": "q12", "prompt": "What is the name of Vivi's kingdom?", "answers": ["Alabasta"] },
+    { "id": "q13", "prompt": "Which Baroque Works agent is a giant partner known as Mr. 4?", "answers": ["Babe", "Mr. 4"] },
+    { "id": "q14", "prompt": "What is the name of Miss Wednesday's real identity?", "answers": ["Nefertari Vivi", "Vivi"] },
+    { "id": "q15", "prompt": "What kind of animal is Miss Friday, Mr. 13's partner?", "answers": ["Vulture"] },
+    { "id": "q16", "prompt": "Which Baroque Works officer partners with Mr. 5?", "answers": ["Miss Valentine"] },
+    { "id": "q17", "prompt": "What does Zoro do while most of the town's bounty hunters are asleep?", "answers": ["Fights them", "Defeats the bounty hunters"] },
+    { "id": "q18", "prompt": "What is Igaram's code name in Baroque Works?", "answers": ["Mr. 8"] },
+    { "id": "q19", "prompt": "What is Vivi's code name while undercover?", "answers": ["Miss Wednesday"] },
+    { "id": "q20", "prompt": "What is the name of the island town where Baroque Works welcomes pirates?", "answers": ["Whisky Peak"] }
+  ]
+}

@@ -12,5 +12,10 @@
       "frame": "#a82a1e"
     }
   },
-  { "id": "geografi", "name": "Geografi" }
+  { "id": "geografi", "name": "Geografi" },
+  { "id": "historia", "name": "Historia" },
+  { "id": "natur", "name": "Natur" },
+  { "id": "star-wars", "name": "Star Wars" },
+  { "id": "disney", "name": "Disney" },
+  { "id": "fun-facts", "name": "Fun Facts" }
 ]

@@ -1,7 +1,7 @@
 import type { CustomWorld, WorldDraft } from '../core/customWorlds';
 import { registerWorldIcon } from '../ui/worldIcons';
 import type { LevelProvider } from './levelProvider';
-import { BUILT_IN_LEVELS, BUILT_IN_WORLDS, StaticLevelProvider } from './staticLevelProvider';
+import { BUILT_IN_WORLDS, StaticLevelProvider } from './staticLevelProvider';
 
 const KEYS_STORAGE = 'word-invasion-world-keys';
 
@@ -28,7 +28,7 @@ export class WorldCatalog implements LevelProvider {
       const custom = (await response.json()) as CustomWorld[];
       this.custom = custom;
       for (const { world } of custom) if (world.icon) registerWorldIcon(world.id, world.icon);
-      this.inner = new StaticLevelProvider([...BUILT_IN_LEVELS, ...custom.flatMap((c) => c.levels)], [...BUILT_IN_WORLDS, ...custom.map((c) => c.world)]);
+      this.inner = new StaticLevelProvider(custom.flatMap((c) => c.levels), [...BUILT_IN_WORLDS, ...custom.map((c) => c.world)]);
     } catch {
       // Offline or no server: keep what we have.
     }

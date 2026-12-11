@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-15",
+  "name": "Arc 15",
+  "worldId": "onepiece",
+  "week": 15,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Who is the self-proclaimed god ruling Skypiea?", "answers": ["Enel", "Eneru"] },
+    { "id": "q2", "prompt": "What valuable metal is found in the ancient city of Shandora?", "answers": ["Gold"] },
+    { "id": "q3", "prompt": "What is the name of the giant bell Luffy rings?", "answers": ["Golden Bell", "Shandora's Golden Bell"] },
+    { "id": "q4", "prompt": "What special ability allows people in Skypiea to create objects from clouds?", "answers": ["Dials", "Cloud Dials"] },
+    { "id": "q5", "prompt": "What is the name of Skypiea's angel island?", "answers": ["Angel Island"] },
+    { "id": "q6", "prompt": "Who is the Shandian warrior who fights alongside the Straw Hats?", "answers": ["Wyper"] },
+    { "id": "q7", "prompt": "What is the name of the ancient city in the Upper Yard?", "answers": ["Shandora"] },
+    { "id": "q8", "prompt": "What is the name of the giant snake that lives in the Upper Yard?", "answers": ["Nola"] },
+    { "id": "q9", "prompt": "What is the name of the Shandian girl who befriends Chopper?", "answers": ["Aisa"] },
+    { "id": "q10", "prompt": "What is the name of the Skypiean guide who helps the Straw Hats?", "answers": ["Conis"] },
+    { "id": "q11", "prompt": "What is the name of Conis's father?", "answers": ["Pagaya"] },
+    { "id": "q12", "prompt": "Which Straw Hat rings the Golden Bell with a giant punch?", "answers": ["Luffy"] },
+    { "id": "q13", "prompt": "What kind of fruit gives Enel his lightning powers?", "answers": ["Rumble-Rumble Fruit", "Goro Goro no Mi"] },
+    { "id": "q14", "prompt": "What is the name of Enel's flying ship?", "answers": ["Maxim"] },
+    { "id": "q15", "prompt": "What is the name of the Shandian chief who befriends the Straw Hats?", "answers": ["Kalgara"] },
+    { "id": "q16", "prompt": "Which ancient city was built to protect a Poneglyph?", "answers": ["Shandora"] },
+    { "id": "q17", "prompt": "What material are the clouds of Skypiea made from?", "answers": ["Sea clouds", "Cloud"] },
+    { "id": "q18", "prompt": "What is the name of the island's survival game organized by Enel?", "answers": ["Survival game"] },
+    { "id": "q19", "prompt": "How many priests serve Enel?", "answers": ["Four", "4"] },
+    { "id": "q20", "prompt": "Which Straw Hat is immune to Enel's lightning attacks?", "answers": ["Luffy"] }
+  ]
+}

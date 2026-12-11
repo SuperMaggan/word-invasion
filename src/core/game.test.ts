@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addGold, applyAnswer, availableWorldIds, clearDifficulty, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord, unlockedDifficultyForProfile } from './game';
+import { addGold, applyAnswer, availableWorldIds, clearDifficulty, createProfile, findContinueLevelId, isCorrect, nextUnmasteredWord, prepareLevel, unlockedDifficultyForProfile } from './game';
 import type { Level } from './types';
 
 describe('availableWorldIds', () => {
@@ -47,6 +47,19 @@ describe('isCorrect', () => {
 
   it('stays exact for translation words', () => {
     expect(isCorrect({ ...quiz, fuzzy: false }, 'luffi')).toBe(false);
+  });
+
+  it('keeps explicitly strict answers exact when preparing quiz levels', () => {
+    const strictLevel: Level = {
+      ...level,
+      id: 'facts',
+      quiz: true,
+      words: [{ id: 'q1', prompt: '1. Is an orange a fruit?', answers: ['1: yes'], fuzzy: false }],
+    };
+    const prepared = prepareLevel(strictLevel).words[0]!;
+    expect(prepared.fuzzy).toBe(false);
+    expect(isCorrect(prepared, '2: yes')).toBe(false);
+    expect(isCorrect(prepared, '1: yes')).toBe(true);
   });
 });
 

@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-4",
+  "name": "Arc 4",
+  "worldId": "onepiece",
+  "week": 4,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which clown pirate rules Orange Town?", "answers": ["Buggy", "Buggy the Clown"] },
+    { "id": "q2", "prompt": "What is the name of the navigator who first travels with Luffy?", "answers": ["Nami"] },
+    { "id": "q3", "prompt": "What is the name of the dog that guards the pet food shop?", "answers": ["Chouchou"] },
+    { "id": "q4", "prompt": "What is the name of Buggy's acrobatic crew member?", "answers": ["Cabaji"] },
+    { "id": "q5", "prompt": "What is the name of Buggy's crew's beast tamer?", "answers": ["Mohji"] },
+    { "id": "q6", "prompt": "What is the name of Mohji's lion?", "answers": ["Richie"] },
+    { "id": "q7", "prompt": "Which Devil Fruit power lets Buggy split his body apart?", "answers": ["Chop-Chop Fruit", "Bara Bara no Mi"] },
+    { "id": "q8", "prompt": "What is Buggy's usual occupation before becoming a pirate captain?", "answers": ["Pirate", "Pirate crew member"] },
+    { "id": "q9", "prompt": "Who helps Luffy escape Buggy's cage?", "answers": ["Nami"] },
+    { "id": "q10", "prompt": "What is the name of the pet shop owner who cares for Chouchou?", "answers": ["Hocker"] },
+    { "id": "q11", "prompt": "What does Chouchou guard in Orange Town?", "answers": ["Pet food shop", "The pet food shop"] },
+    { "id": "q12", "prompt": "What is the name of the town Buggy attacks?", "answers": ["Orange Town"] },
+    { "id": "q13", "prompt": "What color is Buggy's round nose?", "answers": ["Red"] },
+    { "id": "q14", "prompt": "Which of Buggy's body parts does Luffy send flying away?", "answers": ["His feet", "Feet"] },
+    { "id": "q15", "prompt": "Who is Buggy's crew's sword-wielding acrobat?", "answers": ["Cabaji"] },
+    { "id": "q16", "prompt": "What is Buggy's crew's main ship shaped like?", "answers": ["A clown", "Clown"] },
+    { "id": "q17", "prompt": "Which crew member tricks Buggy by using his separated body parts?", "answers": ["Nami"] },
+    { "id": "q18", "prompt": "Which crew member tricks Buggy into opening Luffy's cage?", "answers": ["Nami"] },
+    { "id": "q19", "prompt": "What does Luffy do to Buggy's red nose?", "answers": ["Punches it", "Hits it"] },
+    { "id": "q20", "prompt": "Which Straw Hat-to-be is known for navigating and pickpocketing?", "answers": ["Nami"] }
+  ]
+}

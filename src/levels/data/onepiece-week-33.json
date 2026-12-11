@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-33",
+  "name": "Arc 33",
+  "worldId": "onepiece",
+  "week": 33,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which Emperor has ruled Wano alongside the shogun Orochi?", "answers": ["Kaido"] },
+    { "id": "q2", "prompt": "Who is the legendary samurai heir of the Kozuki family?", "answers": ["Kozuki Oden", "Oden"] },
+    { "id": "q3", "prompt": "What is the name of Kaido's island stronghold?", "answers": ["Onigashima"] },
+    { "id": "q4", "prompt": "What is the name of the samurai group who fight to liberate Wano?", "answers": ["Nine Red Scabbards", "Akazaya Nine", "Red Scabbards"] },
+    { "id": "q5", "prompt": "What is the name of Wano's shogun before the rebellion?", "answers": ["Kurozumi Orochi", "Orochi"] },
+    { "id": "q6", "prompt": "Who is Kozuki Oden's daughter?", "answers": ["Kozuki Hiyori", "Hiyori"] },
+    { "id": "q7", "prompt": "Who is Kozuki Oden's son?", "answers": ["Kozuki Momonosuke", "Momonosuke"] },
+    { "id": "q8", "prompt": "What is the name of Oden's wife?", "answers": ["Kozuki Toki", "Toki"] },
+    { "id": "q9", "prompt": "What is the name of the region where the Flower Capital is located?", "answers": ["Wano Country"] },
+    { "id": "q10", "prompt": "What is the name of the town where Luffy first meets Tama?", "answers": ["Okobore Town"] },
+    { "id": "q11", "prompt": "Which kunoichi assists the Straw Hats in Wano?", "answers": ["Shinobu"] },
+    { "id": "q12", "prompt": "Which Straw Hat is known as Zorojuro in Wano?", "answers": ["Zoro"] },
+    { "id": "q13", "prompt": "What is the name of the prison mine where Luffy trains?", "answers": ["Udon"] },
+    { "id": "q14", "prompt": "Who is the friendly old prisoner who helps Luffy in Udon?", "answers": ["Hyogoro", "Hyo"] },
+    { "id": "q15", "prompt": "What is the name of the festival where the raid on Onigashima begins?", "answers": ["Fire Festival"] },
+    { "id": "q16", "prompt": "What is the name of Kaido's daughter?", "answers": ["Yamato"] },
+    { "id": "q17", "prompt": "Which Red Scabbard is known as the Kappa?", "answers": ["Kawamatsu"] },
+    { "id": "q18", "prompt": "What is the name of the daimyo of Kuri who challenged Kaido?", "answers": ["Kozuki Oden", "Oden"] },
+    { "id": "q19", "prompt": "What is the name of the group of ninjas serving Orochi?", "answers": ["Oniwabanshu"] },
+    { "id": "q20", "prompt": "What is the name of the sword Zoro receives in Wano?", "answers": ["Enma"] }
+  ]
+}

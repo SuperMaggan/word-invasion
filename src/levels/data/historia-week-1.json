@@ -1,0 +1,21 @@
+{
+  "id": "historia-week-1",
+  "name": "Vecka 1 – Sveriges historia",
+  "worldId": "historia",
+  "week": 1,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vilken kung grundade staden Göteborg 1621?", "answers": ["Gustav II Adolf"] },
+    { "id": "q2", "prompt": "Vilket år blev Gustav Vasa kung av Sverige?", "answers": ["1523"] },
+    { "id": "q3", "prompt": "Vilken svensk kung stupade i slaget vid Lützen 1632?", "answers": ["Gustav II Adolf"] },
+    { "id": "q4", "prompt": "Vilket folk kallas ofta för vikingarna i Sverige?", "answers": ["Svear", "Svearna"] },
+    { "id": "q5", "prompt": "Vilken drottning abdikerade 1654 och flyttade till Rom?", "answers": ["Kristina", "Drottning Kristina"] },
+    { "id": "q6", "prompt": "Vilket krig kallas Karl XII:s krig?", "answers": ["Stora nordiska kriget"] },
+    { "id": "q7", "prompt": "Vilket år blev Sverige en del av EU?", "answers": ["1995"] },
+    { "id": "q8", "prompt": "Vilket år fick kvinnor rösta i riksdagsval i Sverige för första gången?", "answers": ["1921"] },
+    { "id": "q9", "prompt": "Vilket krigsfartyg sjönk på sin jungfruresa i Stockholm 1628?", "answers": ["Vasa", "Vasaskeppet"] },
+    { "id": "q10", "prompt": "Vilken svensk statsminister mördades 1986?", "answers": ["Olof Palme"] }
+  ]
+}

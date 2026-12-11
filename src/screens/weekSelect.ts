@@ -17,19 +17,20 @@ export async function showWeekSelect(profile: PlayerProfile, worldId: string): P
   const currentIndex = currentId ? weeks.findIndex((w) => w.id === currentId) : weeks.length;
 
   const title = worlds.find((w) => w.id === worldId)?.name ?? worldId;
-  root.innerHTML = `<div class="screen"><h1></h1><div id="items" class="items"></div><button id="back">Back</button></div>`;
+  root.innerHTML = `<div class="screen week-select"><h1></h1><div id="items" class="items week-list-panel"></div><button id="back">Back</button></div>`;
   root.querySelector('h1')!.className = 'world-title';
   root.querySelector('h1')!.innerHTML = `<span class="world-title-icon">${worldIconHtml(worldId)}</span>`;
   root.querySelector('h1')!.append(title);
   showBaseBehind(profile);
   root.querySelector('#back')!.addEventListener('click', () => void showIntro(profile));
   const items = root.querySelector('#items')!;
-  weeks.forEach(({ id, week }, i) => {
+  weeks.forEach(({ id, name, week }, i) => {
     const row = document.createElement('div');
     row.className = 'week-row';
     const btn = document.createElement('button');
     const completed = profile.progress[id]?.completed;
-    btn.textContent = `${i === currentIndex && !completed ? '→ ' : ''}Week ${week}${completed ? ' ✓' : ''}`;
+    const levelName = name.startsWith('Arc ') ? name : `Week ${week}`;
+    btn.textContent = `${i === currentIndex && !completed ? '→ ' : ''}${levelName}${completed ? ' ✓' : ''}`;
     // Every week can be picked, whether or not the earlier ones are completed.
     const locked = false;
     btn.disabled = locked;

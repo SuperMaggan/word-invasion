@@ -1,0 +1,160 @@
+{
+  "id": "natur-week-3",
+  "name": "Vecka 3 – Allt",
+  "worldId": "natur",
+  "week": 3,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    {
+      "id": "w1-q1",
+      "prompt": "Vilket organ pumpar runt blodet i kroppen?",
+      "answers": [
+        "Hjärtat"
+      ]
+    },
+    {
+      "id": "w1-q2",
+      "prompt": "Vilken gas andas människor in för att leva?",
+      "answers": [
+        "Syre",
+        "Syret"
+      ]
+    },
+    {
+      "id": "w1-q3",
+      "prompt": "Vilket ämne gör att växter är gröna?",
+      "answers": [
+        "Klorofyll"
+      ]
+    },
+    {
+      "id": "w1-q4",
+      "prompt": "Hur många ben har en vuxen människa ungefär?",
+      "answers": [
+        "206"
+      ]
+    },
+    {
+      "id": "w1-q5",
+      "prompt": "Vilken gas tar växter upp vid fotosyntesen?",
+      "answers": [
+        "Koldioxid"
+      ]
+    },
+    {
+      "id": "w1-q6",
+      "prompt": "Vilket är kroppens största organ?",
+      "answers": [
+        "Huden"
+      ]
+    },
+    {
+      "id": "w1-q7",
+      "prompt": "Vad kallas djur som bara äter växter?",
+      "answers": [
+        "Växtätare",
+        "Herbivorer"
+      ]
+    },
+    {
+      "id": "w1-q8",
+      "prompt": "Vilket organ använder vi för att tänka?",
+      "answers": [
+        "Hjärnan"
+      ]
+    },
+    {
+      "id": "w1-q9",
+      "prompt": "Vad kallas processen när vatten blir till ånga?",
+      "answers": [
+        "Förångning",
+        "Avdunstning"
+      ]
+    },
+    {
+      "id": "w1-q10",
+      "prompt": "Vilken planet är närmast solen?",
+      "answers": [
+        "Merkurius"
+      ]
+    },
+    {
+      "id": "w2-q1",
+      "prompt": "Vid hur många grader Celsius kokar vatten?",
+      "answers": [
+        "100"
+      ]
+    },
+    {
+      "id": "w2-q2",
+      "prompt": "Vid hur många grader Celsius fryser vatten?",
+      "answers": [
+        "0"
+      ]
+    },
+    {
+      "id": "w2-q3",
+      "prompt": "Vilket är det kemiska tecknet för guld?",
+      "answers": [
+        "Au"
+      ]
+    },
+    {
+      "id": "w2-q4",
+      "prompt": "Vilket är det kemiska tecknet för vatten?",
+      "answers": [
+        "H2O"
+      ]
+    },
+    {
+      "id": "w2-q5",
+      "prompt": "Vilken kraft drar föremål mot jordens mitt?",
+      "answers": [
+        "Gravitationen",
+        "Tyngdkraften",
+        "Gravitation"
+      ]
+    },
+    {
+      "id": "w2-q6",
+      "prompt": "Vilket ämne är flytande vid rumstemperatur och används i gamla termometrar?",
+      "answers": [
+        "Kvicksilver"
+      ]
+    },
+    {
+      "id": "w2-q7",
+      "prompt": "Vad heter den lilla delen som bildar alla ämnen?",
+      "answers": [
+        "Atom",
+        "Atomen"
+      ]
+    },
+    {
+      "id": "w2-q8",
+      "prompt": "Vilken färg får lackmuspapper i en syra?",
+      "answers": [
+        "Rött",
+        "Röd"
+      ]
+    },
+    {
+      "id": "w2-q9",
+      "prompt": "Vad mäts i enheten volt?",
+      "answers": [
+        "Spänning",
+        "Elektrisk spänning"
+      ]
+    },
+    {
+      "id": "w2-q10",
+      "prompt": "Vad heter jordens enda naturliga satellit?",
+      "answers": [
+        "Månen",
+        "Jordens måne"
+      ]
+    }
+  ]
+}

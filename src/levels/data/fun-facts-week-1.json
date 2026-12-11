@@ -1,0 +1,21 @@
+{
+  "id": "fun-facts-week-1",
+  "name": "Week 1 – Nature: Yes or No?",
+  "worldId": "fun-facts",
+  "week": 1,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "1. Is an orange a fruit?", "answers": ["1: yes"], "fuzzy": false },
+    { "id": "q2", "prompt": "2. Do octopuses have three hearts?", "answers": ["2: yes"], "fuzzy": false },
+    { "id": "q3", "prompt": "3. Are bats blind?", "answers": ["3: no"], "fuzzy": false },
+    { "id": "q4", "prompt": "4. Is lightning hotter than the surface of the Sun?", "answers": ["4: yes"], "fuzzy": false },
+    { "id": "q5", "prompt": "5. Are sharks mammals?", "answers": ["5: no"], "fuzzy": false },
+    { "id": "q6", "prompt": "6. Is Venus the hottest planet in our solar system?", "answers": ["6: yes"], "fuzzy": false },
+    { "id": "q7", "prompt": "7. Can sound travel through a vacuum?", "answers": ["7: no"], "fuzzy": false },
+    { "id": "q8", "prompt": "8. Are bananas berries in botanical terms?", "answers": ["8: yes"], "fuzzy": false },
+    { "id": "q9", "prompt": "9. Do adult humans usually have 206 bones?", "answers": ["9: yes"], "fuzzy": false },
+    { "id": "q10", "prompt": "10. Is the Great Wall of China visible from the Moon with the naked eye?", "answers": ["10: no"], "fuzzy": false }
+  ]
+}

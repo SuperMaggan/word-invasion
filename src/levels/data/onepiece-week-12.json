@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-12",
+  "name": "Arc 12",
+  "worldId": "onepiece",
+  "week": 12,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which reindeer with a blue nose becomes the crew's doctor?", "answers": ["Tony Tony Chopper", "Chopper"] },
+    { "id": "q2", "prompt": "Who is the eccentric doctor who raised Chopper?", "answers": ["Dr. Hiriluk", "Hiriluk"] },
+    { "id": "q3", "prompt": "What is the name of the doctor who treats Nami on Drum Island?", "answers": ["Dr. Kureha", "Kureha"] },
+    { "id": "q4", "prompt": "Which former king does Luffy defeat on Drum Island?", "answers": ["Wapol"] },
+    { "id": "q5", "prompt": "What is the name of Chopper's reindeer mother figure?", "answers": ["Dr. Kureha", "Kureha"] },
+    { "id": "q6", "prompt": "What did Dr. Hiriluk call his cure-all cherry-blossom medicine?", "answers": ["Sakura", "Cherry blossoms"] },
+    { "id": "q7", "prompt": "What animal is Chopper before eating a Devil Fruit?", "answers": ["Reindeer"] },
+    { "id": "q8", "prompt": "What kind of Devil Fruit did Chopper eat?", "answers": ["Human-Human Fruit", "Hito Hito no Mi"] },
+    { "id": "q9", "prompt": "What is the name of Drum Island's former ruler?", "answers": ["Wapol"] },
+    { "id": "q10", "prompt": "What is the name of Wapol's Devil Fruit?", "answers": ["Munch-Munch Fruit", "Baku Baku no Mi"] },
+    { "id": "q11", "prompt": "Which two doctors serve Wapol as his guards?", "answers": ["Chess and Kuromarimo"] },
+    { "id": "q12", "prompt": "What is the name of the snow-covered kingdom where Chopper joins?", "answers": ["Drum Kingdom"] },
+    { "id": "q13", "prompt": "What shape does Chopper's blue nose have?", "answers": ["Blue nose", "A blue nose"] },
+    { "id": "q14", "prompt": "Which Straw Hat carries Nami up the mountain to find a doctor?", "answers": ["Luffy"] },
+    { "id": "q15", "prompt": "What is the name of the castle where Kureha lives?", "answers": ["Drum Castle"] },
+    { "id": "q16", "prompt": "What is the name of Chopper's special medicine ball?", "answers": ["Rumble Ball"] },
+    { "id": "q17", "prompt": "What does Chopper study to become a doctor?", "answers": ["Medicine"] },
+    { "id": "q18", "prompt": "What does Chopper call himself when embarrassed?", "answers": ["Not happy", "I'm not happy"] },
+    { "id": "q19", "prompt": "Which doctor taught Chopper the value of helping people?", "answers": ["Dr. Hiriluk", "Hiriluk"] },
+    { "id": "q20", "prompt": "What kind of doctor is Kureha known as?", "answers": ["Witch", "Witch Doctor"] }
+  ]
+}

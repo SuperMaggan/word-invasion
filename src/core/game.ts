@@ -70,7 +70,7 @@ export function isCorrect(word: Word, answer: string): boolean {
 
 /** Marks every word of a quiz level as fuzzy; other levels are returned untouched. */
 export function prepareLevel(level: Level): Level {
-  return level.quiz ? { ...level, words: level.words.map((w) => ({ ...w, fuzzy: true })) } : level;
+  return level.quiz ? { ...level, words: level.words.map((w) => ({ ...w, fuzzy: w.fuzzy ?? true })) } : level;
 }
 
 export function emptyProgress(levelId: string): LevelProgress {

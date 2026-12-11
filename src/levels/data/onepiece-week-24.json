@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-24",
+  "name": "Arc 24",
+  "worldId": "onepiece",
+  "week": 24,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which pirate crew launches a war to save Ace at Marineford?", "answers": ["Whitebeard Pirates", "Whitebeard"] },
+    { "id": "q2", "prompt": "Who is executed during the war at Marineford?", "answers": ["Portgas D. Ace", "Ace"] },
+    { "id": "q3", "prompt": "Which Admiral fatally wounds Ace?", "answers": ["Akainu", "Sakazuki"] },
+    { "id": "q4", "prompt": "Which red-haired pirate arrives to end the war?", "answers": ["Shanks", "Red-Haired Shanks"] },
+    { "id": "q5", "prompt": "What is the name of Whitebeard's pirate crew?", "answers": ["Whitebeard Pirates"] },
+    { "id": "q6", "prompt": "What is Whitebeard's real name?", "answers": ["Edward Newgate", "Newgate"] },
+    { "id": "q7", "prompt": "What is the name of the island where the Marines' headquarters stands?", "answers": ["Marineford"] },
+    { "id": "q8", "prompt": "Who is the Fleet Admiral during the Marineford war?", "answers": ["Sengoku"] },
+    { "id": "q9", "prompt": "Which Admiral is known as Aokiji?", "answers": ["Kuzan"] },
+    { "id": "q10", "prompt": "Which Admiral is known as Kizaru?", "answers": ["Borsalino"] },
+    { "id": "q11", "prompt": "Where is Ace chained before the Marines attempt to execute him?", "answers": ["Execution platform", "Scaffold"] },
+    { "id": "q12", "prompt": "Who is the Marine that fights Whitebeard and later becomes Fleet Admiral?", "answers": ["Sakazuki", "Akainu"] },
+    { "id": "q13", "prompt": "What power does Whitebeard's Devil Fruit create?", "answers": ["Earthquakes", "Tremors"] },
+    { "id": "q14", "prompt": "What is Whitebeard's Devil Fruit called?", "answers": ["Tremor-Tremor Fruit", "Gura Gura no Mi"] },
+    { "id": "q15", "prompt": "Who is the young Marine who tries to stop Ace's execution?", "answers": ["Koby", "Coby"] },
+    { "id": "q16", "prompt": "Which pirate arrives with Blackbeard after Whitebeard falls?", "answers": ["Blackbeard", "Marshall D. Teach"] },
+    { "id": "q17", "prompt": "Which former Warlord commands the Impel Down escapees at Marineford?", "answers": ["Blackbeard", "Marshall D. Teach"] },
+    { "id": "q18", "prompt": "What is Ace's position in Whitebeard's crew?", "answers": ["Second division commander", "2nd division commander"] },
+    { "id": "q19", "prompt": "Who breaks Ace's handcuffs using a wax key?", "answers": ["Luffy"] },
+    { "id": "q20", "prompt": "Which Marine hero is revealed to be Luffy's grandfather?", "answers": ["Garp", "Monkey D. Garp"] }
+  ]
+}

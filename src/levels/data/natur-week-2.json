@@ -1,0 +1,21 @@
+{
+  "id": "natur-week-2",
+  "name": "Vecka 2 – Fysik och kemi",
+  "worldId": "natur",
+  "week": 2,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vid hur många grader Celsius kokar vatten?", "answers": ["100"] },
+    { "id": "q2", "prompt": "Vid hur många grader Celsius fryser vatten?", "answers": ["0"] },
+    { "id": "q3", "prompt": "Vilket är det kemiska tecknet för guld?", "answers": ["Au"] },
+    { "id": "q4", "prompt": "Vilket är det kemiska tecknet för vatten?", "answers": ["H2O"] },
+    { "id": "q5", "prompt": "Vilken kraft drar föremål mot jordens mitt?", "answers": ["Gravitationen", "Tyngdkraften", "Gravitation"] },
+    { "id": "q6", "prompt": "Vilket ämne är flytande vid rumstemperatur och används i gamla termometrar?", "answers": ["Kvicksilver"] },
+    { "id": "q7", "prompt": "Vad heter den lilla delen som bildar alla ämnen?", "answers": ["Atom", "Atomen"] },
+    { "id": "q8", "prompt": "Vilken färg får lackmuspapper i en syra?", "answers": ["Rött", "Röd"] },
+    { "id": "q9", "prompt": "Vad mäts i enheten volt?", "answers": ["Spänning", "Elektrisk spänning"] },
+    { "id": "q10", "prompt": "Vad heter jordens enda naturliga satellit?", "answers": ["Månen", "Jordens måne"] }
+  ]
+}

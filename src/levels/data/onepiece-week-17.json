@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-17",
+  "name": "Arc 17",
+  "worldId": "onepiece",
+  "week": 17,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which shipwright joins the Straw Hats in Water 7?", "answers": ["Franky"] },
+    { "id": "q2", "prompt": "Who is the mayor and president of Galley-La Company?", "answers": ["Iceburg", "Iceberg"] },
+    { "id": "q3", "prompt": "What is the name of the shipwright company in Water 7?", "answers": ["Galley-La Company", "Galley-La"] },
+    { "id": "q4", "prompt": "Which Straw Hat leaves the crew after arguing about their damaged ship?", "answers": ["Usopp"] },
+    { "id": "q5", "prompt": "Which Galley-La shipwright is sent to assess the Going Merry?", "answers": ["Kaku"] },
+    { "id": "q6", "prompt": "Which shipwright is the secret leader of the Franky Family?", "answers": ["Franky"] },
+    { "id": "q7", "prompt": "What is the name of the train that travels across the sea?", "answers": ["Puffing Tom"] },
+    { "id": "q8", "prompt": "What is the name of the sea train station manager in Water 7?", "answers": ["Kokoro"] },
+    { "id": "q9", "prompt": "Which Straw Hat is taken by CP9 from Water 7?", "answers": ["Nico Robin", "Robin"] },
+    { "id": "q10", "prompt": "What is the name of the shipwright company Iceburg leads?", "answers": ["Galley-La Company", "Galley-La"] },
+    { "id": "q11", "prompt": "What is the name of the island city built on canals?", "answers": ["Water 7"] },
+    { "id": "q12", "prompt": "What is the name of Franky's group of ship dismantlers?", "answers": ["Franky Family"] },
+    { "id": "q13", "prompt": "What is Franky's birth name?", "answers": ["Cutty Flam"] },
+    { "id": "q14", "prompt": "What is the name of Iceburg's secretary?", "answers": ["Kalifa"] },
+    { "id": "q15", "prompt": "Which CP9 member works undercover as a shipwright named Rob Lucci?", "answers": ["Rob Lucci", "Lucci"] },
+    { "id": "q16", "prompt": "What is the name of the shipwright who has a pigeon companion?", "answers": ["Rob Lucci", "Lucci"] },
+    { "id": "q17", "prompt": "What animal is Lucci's companion Hattori?", "answers": ["Pigeon"] },
+    { "id": "q18", "prompt": "What does the Galley-La Company build and repair?", "answers": ["Ships"] },
+    { "id": "q19", "prompt": "What is the name of the shipwright who builds the Thousand Sunny?", "answers": ["Franky"] },
+    { "id": "q20", "prompt": "What is the name of the powerful beam Franky fires from his mouth?", "answers": ["Radical Beam"] }
+  ]
+}

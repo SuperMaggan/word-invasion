@@ -1,0 +1,21 @@
+{
+  "id": "star-wars-week-1",
+  "name": "Week 1 – The Original Trilogy",
+  "worldId": "star-wars",
+  "week": 1,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Luke Skywalker's home planet?", "answers": ["Tatooine"] },
+    { "id": "q2", "prompt": "What is the name of Han Solo's ship?", "answers": ["Millennium Falcon"] },
+    { "id": "q3", "prompt": "Who is Luke's Jedi mentor in A New Hope?", "answers": ["Obi-Wan Kenobi", "Ben Kenobi"] },
+    { "id": "q4", "prompt": "What is Darth Vader's birth name?", "answers": ["Anakin Skywalker"] },
+    { "id": "q5", "prompt": "What species is Chewbacca?", "answers": ["Wookiee"] },
+    { "id": "q6", "prompt": "Who is Leia's twin brother?", "answers": ["Luke Skywalker", "Luke"] },
+    { "id": "q7", "prompt": "What is the name of the forest moon in Return of the Jedi?", "answers": ["Endor"] },
+    { "id": "q8", "prompt": "Which Jedi Master trains Luke on Dagobah?", "answers": ["Yoda"] },
+    { "id": "q9", "prompt": "What is C-3PO primarily designed to do?", "answers": ["Protocol", "Protocol droid", "Translation"] },
+    { "id": "q10", "prompt": "What space station is destroyed at the end of A New Hope?", "answers": ["Death Star"] }
+  ]
+}

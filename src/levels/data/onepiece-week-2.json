@@ -1,6 +1,6 @@
 {
   "id": "onepiece-week-2",
-  "name": "Week 2 – Seas and Fruits",
+  "name": "Arc 2",
   "worldId": "onepiece",
   "week": 2,
   "promptLanguage": "en",
@@ -21,6 +21,11 @@
     { "id": "q12", "prompt": "Desert kingdom of Vivi?", "answers": ["Alabasta"] },
     { "id": "q13", "prompt": "Warlord and crocodile-man?", "answers": ["Crocodile"] },
     { "id": "q14", "prompt": "Haki that senses others?", "answers": ["Observation", "Kenbunshoku"] },
-    { "id": "q15", "prompt": "Sun god of Gear 5?", "answers": ["Nika"] }
+    { "id": "q15", "prompt": "Sun god of Gear 5?", "answers": ["Nika"] },
+    { "id": "q16", "prompt": "What is the name of the pirate crew led by Shanks?", "answers": ["Red Hair Pirates", "Red-Haired Pirates"] },
+    { "id": "q17", "prompt": "Which sea route is entered after Reverse Mountain?", "answers": ["Grand Line"] },
+    { "id": "q18", "prompt": "What material are Poneglyphs made from?", "answers": ["Stone"] },
+    { "id": "q19", "prompt": "What is the name of the organization of the world's kings and kingdoms?", "answers": ["World Government"] },
+    { "id": "q20", "prompt": "What is the name of the Marines' highest military rank?", "answers": ["Fleet Admiral"] }
   ]
 }

@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-28",
+  "name": "Arc 28",
+  "worldId": "onepiece",
+  "week": 28,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which Warlord proposes an alliance with Luffy on Punk Hazard?", "answers": ["Trafalgar D. Water Law", "Trafalgar Law", "Law"] },
+    { "id": "q2", "prompt": "Who is the scientist conducting dangerous experiments on the island?", "answers": ["Caesar Clown", "Caesar"] },
+    { "id": "q3", "prompt": "Which samurai is searching for his son Momonosuke?", "answers": ["Kinemon"] },
+    { "id": "q4", "prompt": "Which Marine vice admiral is investigating Punk Hazard?", "answers": ["Smoker"] },
+    { "id": "q5", "prompt": "What is the name of the child-sized dragon on Punk Hazard?", "answers": ["Momonosuke"] },
+    { "id": "q6", "prompt": "What is the name of the samurai whose torso travels around Punk Hazard?", "answers": ["Kinemon"] },
+    { "id": "q7", "prompt": "What is the name of the gas creature created by Caesar?", "answers": ["Smiley"] },
+    { "id": "q8", "prompt": "What weapon does Caesar Clown produce for the World Government?", "answers": ["SAD"] },
+    { "id": "q9", "prompt": "What is the name of the pink gas that spreads across the island?", "answers": ["Shinokuni"] },
+    { "id": "q10", "prompt": "Which Straw Hat is captured by Caesar's subordinates?", "answers": ["Nami"] },
+    { "id": "q11", "prompt": "Which Straw Hat takes over Nami's body during the island adventure?", "answers": ["Sanji"] },
+    { "id": "q12", "prompt": "What is the name of the Marine vice admiral who is also a G-5 commander?", "answers": ["Smoker"] },
+    { "id": "q13", "prompt": "What is the name of the Marine swordswoman who serves under Smoker at G-5?", "answers": ["Tashigi"] },
+    { "id": "q14", "prompt": "What are the children on Punk Hazard being given by Caesar?", "answers": ["Candy", "Giantification drugs"] },
+    { "id": "q15", "prompt": "Which Warlord's crew is Law allied with on Punk Hazard?", "answers": ["Straw Hat Pirates", "Luffy's crew"] },
+    { "id": "q16", "prompt": "What is the name of the island's former laboratory scientist?", "answers": ["Caesar Clown"] },
+    { "id": "q17", "prompt": "What two elements divided Punk Hazard after the battle between Admirals?", "answers": ["Ice and fire", "Fire and ice"] },
+    { "id": "q18", "prompt": "Which Admiral fought Aokiji for the position of Fleet Admiral on Punk Hazard?", "answers": ["Akainu", "Sakazuki"] },
+    { "id": "q19", "prompt": "What is the name of the samurai boy searching for his father?", "answers": ["Momonosuke"] },
+    { "id": "q20", "prompt": "Which Straw Hat cuts off the dragon's head on Punk Hazard?", "answers": ["Zoro"] }
+  ]
+}

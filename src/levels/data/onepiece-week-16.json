@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-16",
+  "name": "Arc 16",
+  "worldId": "onepiece",
+  "week": 16,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which pirate captain challenges the Straw Hats to a Davy Back Fight?", "answers": ["Foxy"] },
+    { "id": "q2", "prompt": "What is the name of the game used to wager crew members?", "answers": ["Davy Back Fight"] },
+    { "id": "q3", "prompt": "Which Straw Hat temporarily wears an afro during the boxing match?", "answers": ["Luffy"] },
+    { "id": "q4", "prompt": "What is the name of the old man living on Long Ring Long Land?", "answers": ["Tonjit"] },
+    { "id": "q5", "prompt": "What is the name of Foxy's pirate crew?", "answers": ["Foxy Pirates"] },
+    { "id": "q6", "prompt": "What power does Foxy's Slow-Slow Fruit give him?", "answers": ["Slows things down", "Slow beams"] },
+    { "id": "q7", "prompt": "What is the name of Foxy's Devil Fruit?", "answers": ["Noro Noro no Mi", "Slow-Slow Fruit"] },
+    { "id": "q8", "prompt": "Which Straw Hat is wagered away to Foxy's crew?", "answers": ["Chopper"] },
+    { "id": "q9", "prompt": "Who leads the Groggy Monsters team in the Groggy Ring game?", "answers": ["Hamburg"] },
+    { "id": "q10", "prompt": "What is the name of the three-round pirate crew contest?", "answers": ["Davy Back Fight"] },
+    { "id": "q11", "prompt": "What type of animal is Tonjit's pet horse?", "answers": ["Horse"] },
+    { "id": "q12", "prompt": "What is the name of Tonjit's horse?", "answers": ["Shelly"] },
+    { "id": "q13", "prompt": "Which Admiral appears at the end of the Long Ring Long Land adventure?", "answers": ["Aokiji", "Kuzan"] },
+    { "id": "q14", "prompt": "What is Aokiji's former Marine name?", "answers": ["Kuzan"] },
+    { "id": "q15", "prompt": "What is the name of the event where crews compete to steal members?", "answers": ["Davy Back Fight"] },
+    { "id": "q16", "prompt": "Which Straw Hat defeats Foxy in the final match?", "answers": ["Luffy"] },
+    { "id": "q17", "prompt": "Which Foxy Pirates member is part of the Groggy Monsters team?", "answers": ["Pickles"] },
+    { "id": "q18", "prompt": "What does Foxy call his slow beams?", "answers": ["Noro Noro Beam", "Slow-Slow Beam"] },
+    { "id": "q19", "prompt": "What is the name of the island where the Straw Hats meet Foxy?", "answers": ["Long Ring Long Land"] },
+    { "id": "q20", "prompt": "What is the name of Foxy's pink-haired crew member?", "answers": ["Porche"] }
+  ]
+}

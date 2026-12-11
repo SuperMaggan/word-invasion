@@ -1,0 +1,21 @@
+{
+  "id": "natur-week-1",
+  "name": "Vecka 1 – Kroppen och naturen",
+  "worldId": "natur",
+  "week": 1,
+  "promptLanguage": "sv",
+  "answerLanguage": "sv",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Vilket organ pumpar runt blodet i kroppen?", "answers": ["Hjärtat"] },
+    { "id": "q2", "prompt": "Vilken gas andas människor in för att leva?", "answers": ["Syre", "Syret"] },
+    { "id": "q3", "prompt": "Vilket ämne gör att växter är gröna?", "answers": ["Klorofyll"] },
+    { "id": "q4", "prompt": "Hur många ben har en vuxen människa ungefär?", "answers": ["206"] },
+    { "id": "q5", "prompt": "Vilken gas tar växter upp vid fotosyntesen?", "answers": ["Koldioxid"] },
+    { "id": "q6", "prompt": "Vilket är kroppens största organ?", "answers": ["Huden"] },
+    { "id": "q7", "prompt": "Vad kallas djur som bara äter växter?", "answers": ["Växtätare", "Herbivorer"] },
+    { "id": "q8", "prompt": "Vilket organ använder vi för att tänka?", "answers": ["Hjärnan"] },
+    { "id": "q9", "prompt": "Vad kallas processen när vatten blir till ånga?", "answers": ["Förångning", "Avdunstning"] },
+    { "id": "q10", "prompt": "Vilken planet är närmast solen?", "answers": ["Merkurius"] }
+  ]
+}

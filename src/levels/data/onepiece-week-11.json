@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-11",
+  "name": "Arc 11",
+  "worldId": "onepiece",
+  "week": 11,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which two giant warriors have dueled on Little Garden for a century?", "answers": ["Dorry and Brogy", "Brogy and Dorry"] },
+    { "id": "q2", "prompt": "What is the name of the island where the giants live out their duel?", "answers": ["Little Garden"] },
+    { "id": "q3", "prompt": "Which Straw Hat is especially inspired by the giants' bravery?", "answers": ["Usopp"] },
+    { "id": "q4", "prompt": "Which Baroque Works agents try to defeat the giants?", "answers": ["Mr. 3 and Miss Goldenweek", "Mr. 3"] },
+    { "id": "q5", "prompt": "What is the name of Mr. 3's wax-based Devil Fruit?", "answers": ["Doru Doru no Mi", "Wax-Wax Fruit"] },
+    { "id": "q6", "prompt": "What is the name of the Baroque Works agent who uses colors to influence people?", "answers": ["Miss Goldenweek"] },
+    { "id": "q7", "prompt": "Which giant fights alongside Dorry?", "answers": ["Brogy"] },
+    { "id": "q8", "prompt": "Which giant fights alongside Brogy?", "answers": ["Dorry"] },
+    { "id": "q9", "prompt": "What is the name of the dinosaur-hunting island?", "answers": ["Little Garden"] },
+    { "id": "q10", "prompt": "What is the name of the giant who wears a horned helmet?", "answers": ["Dorry"] },
+    { "id": "q11", "prompt": "What is the name of the giant who has a braided beard?", "answers": ["Brogy"] },
+    { "id": "q12", "prompt": "How long have Dorry and Brogy been fighting on Little Garden?", "answers": ["100 years", "A hundred years"] },
+    { "id": "q13", "prompt": "Which Straw Hat is captured in Mr. 3's wax trap?", "answers": ["Luffy"] },
+    { "id": "q14", "prompt": "Which Straw Hat is trapped inside a wax candle?", "answers": ["Zoro"] },
+    { "id": "q15", "prompt": "What is the name of the giant goldfish living near Little Garden?", "answers": ["Island Eater"] },
+    { "id": "q16", "prompt": "What do the giants call the goldfish that makes islands look small?", "answers": ["Island Eater"] },
+    { "id": "q17", "prompt": "Which Baroque Works pair arrives to capture Vivi on Little Garden?", "answers": ["Mr. 3 and Miss Goldenweek"] },
+    { "id": "q18", "prompt": "Which giant's duel is interrupted by an explosive hidden in his drink?", "answers": ["Dorry"] },
+    { "id": "q19", "prompt": "What kind of people are Dorry and Brogy?", "answers": ["Giants", "Elbaf giants"] },
+    { "id": "q20", "prompt": "Which island's warriors inspire Usopp's dream?", "answers": ["Elbaf"] }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "onepiece-week-8",
+  "name": "Arc 8",
+  "worldId": "onepiece",
+  "week": 8,
+  "promptLanguage": "en",
+  "answerLanguage": "en",
+  "quiz": true,
+  "words": [
+    { "id": "q1", "prompt": "Which Pirate King was executed in Loguetown?", "answers": ["Gol D. Roger", "Gold Roger"] },
+    { "id": "q2", "prompt": "Which Marine captain with a smoke-based power pursues Luffy?", "answers": ["Smoker"] },
+    { "id": "q3", "prompt": "Which swordswoman meets Zoro while shopping for swords?", "answers": ["Tashigi"] },
+    { "id": "q4", "prompt": "Who intervenes during Luffy's execution at the scaffold?", "answers": ["Monkey D. Dragon", "Dragon"] },
+    { "id": "q5", "prompt": "What is the name of the town where the Pirate King was born and executed?", "answers": ["Loguetown"] },
+    { "id": "q6", "prompt": "Which Marine captain is stationed in Loguetown?", "answers": ["Smoker"] },
+    { "id": "q7", "prompt": "What is the name of Smoker's sword-wielding Marine assistant?", "answers": ["Tashigi"] },
+    { "id": "q8", "prompt": "What type of weapon does Smoker carry?", "answers": ["Jitte", "Seastone jitte"] },
+    { "id": "q9", "prompt": "What was Gol D. Roger's final title?", "answers": ["Pirate King"] },
+    { "id": "q10", "prompt": "Where did Roger say he had hidden his treasure?", "answers": ["At the end of the Grand Line", "The Grand Line"] },
+    { "id": "q11", "prompt": "What is the name of the sword shop in Loguetown?", "answers": ["Ipponmatsu's sword shop", "Sword shop"] },
+    { "id": "q12", "prompt": "What is the name of the sword Zoro finds in Loguetown?", "answers": ["Sandai Kitetsu"] },
+    { "id": "q13", "prompt": "What is the name of the cursed sword Zoro tests by tossing it into the air?", "answers": ["Sandai Kitetsu"] },
+    { "id": "q14", "prompt": "Which sword does Tashigi identify as a famous blade in the shop?", "answers": ["Yubashiri"] },
+    { "id": "q15", "prompt": "What kind of weather helps the Straw Hats escape Loguetown?", "answers": ["A storm", "Lightning storm"] },
+    { "id": "q16", "prompt": "Which pirate crew is Luffy leading toward the Grand Line?", "answers": ["Straw Hat Pirates"] },
+    { "id": "q17", "prompt": "What is the name of the execution platform in Loguetown?", "answers": ["Execution platform", "Scaffold"] },
+    { "id": "q18", "prompt": "What does Smoker use to restrain Luffy when he catches him?", "answers": ["Seastone", "Seastone jitte"] },
+    { "id": "q19", "prompt": "Which organization does Dragon lead?", "answers": ["Revolutionary Army"] },
+    { "id": "q20", "prompt": "What is Loguetown known as because of Roger's life and death there?", "answers": ["The town of the beginning and the end"] }
+  ]
+}
