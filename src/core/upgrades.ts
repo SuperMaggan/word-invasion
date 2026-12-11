@@ -166,6 +166,7 @@ export function classOwning(upgradeId: string): ClassDef | undefined {
 }
 
 export const CLASS_COST = 100;
+export const UNLEARN_COST = 250;
 
 export const CLASSES: ClassDef[] = [
   {
@@ -216,12 +217,12 @@ export function chooseClass(profile: PlayerProfile, classId: ClassId, free = fal
   return { ...profile, gold: free ? profile.gold : profile.gold - CLASS_COST, playerClass: classId };
 }
 
-/** Drops the current class for free and refunds its class points (its upgrades are reset). */
-export function unlearnClass(profile: PlayerProfile): PlayerProfile {
+/** Drops the current class for UNLEARN_COST gold and refunds its class points (its upgrades are reset); null if gold is short. */
+export function unlearnClass(profile: PlayerProfile, free = false): PlayerProfile | null {
   const { playerClass, ...rest } = profile;
-  if (!playerClass) return profile;
+  if (!playerClass || (!free && profile.gold < UNLEARN_COST)) return null;
   const upgrades = Object.fromEntries(Object.entries(rest.upgrades).filter(([id]) => !classOwning(id)));
-  return { ...rest, upgrades };
+  return { ...rest, gold: free ? rest.gold : rest.gold - UNLEARN_COST, upgrades };
 }
 
 export const UPGRADES: UpgradeDef[] = [
@@ -692,7 +693,7 @@ export const UPGRADES: UpgradeDef[] = [
     id: 'refinery',
     sectionId: 'base',
     name: 'Refinery',
-    description: 'Each level gives 1 more gold per enemy.',
+    description: 'Each level gives 0.75 more gold per enemy.',
     maxLevel: 20,
     baseCost: 20,
     growth: 1.5,
@@ -775,10 +776,16 @@ export function maxLives(profile: PlayerProfile): number {
   return STARTING_HEALTH + upgradeLevel(profile, 'lives') + (profile.playerClass === 'tank' ? upgradeLevel(profile, 'tank-skin') : 0) + (hasArtifact(profile, 'heart-amulet') ? 2 : 0) + (hasArtifact(profile, 'clover') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'phoenix-feather') ? 5 : 0);
 }
 
-/** Gold awarded for a kill: base reward plus 1 per refinery level, scaled by difficulty. */
+/** Gold awarded for a kill: base reward plus 0.75 per refinery level, scaled by difficulty. */
+export const REFINERY_GOLD_PER_LEVEL = 0.75;
+
+/** Flat gold added to every kill from the refinery and artifacts. */
+export function killGoldBonus(profile: PlayerProfile): number {
+  return (hasArtifact(profile, 'lucky-coin') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'midas-touch') ? 3 : 0) + upgradeLevel(profile, 'refinery') * REFINERY_GOLD_PER_LEVEL;
+}
+
 export function goldForKill(profile: PlayerProfile, baseGold: number, goldMultiplier = 1): number {
-  const bonus = (hasArtifact(profile, 'lucky-coin') ? 1 : 0) + (hasArtifact(profile, 'crown') ? 1 : 0) + (hasArtifact(profile, 'midas-touch') ? 3 : 0);
-  return Math.round((baseGold + upgradeLevel(profile, 'refinery') + bonus) * goldMultiplier);
+  return Math.round((baseGold + killGoldBonus(profile)) * goldMultiplier);
 }
 
 export function upgradeLevel(profile: PlayerProfile, upgradeId: string): number {

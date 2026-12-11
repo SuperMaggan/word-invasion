@@ -22,7 +22,7 @@ describe('playerStats', () => {
     };
     expect(find(geared, 'Laser damage')).toBe('4');
     expect(find(geared, 'Lives')).toBe('5');
-    expect(find(geared, 'Bonus gold per kill')).toBe('+4');
+    expect(find(geared, 'Bonus gold per kill')).toBe('+3.25');
     expect(find(geared, 'Crit chance')).toBe('15%');
     expect(find(geared, 'Crit damage')).toContain('300%');
   });

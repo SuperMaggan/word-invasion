@@ -126,7 +126,7 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#e0872e';
-    ctx.fillText({ 'harvester-count': '🚜', 'harvester-gold': '💰', 'harvester-life': '🛡', 'harvester-capacity': '🛢', 'harvester-heal': '🔧' }[upgradeId] ?? '🚜', 0, 2);
+    ctx.fillText({ 'harvester-gold': '💰', 'harvester-life': '🛡', 'harvester-capacity': '🛢', 'harvester-heal': '🔧' }[upgradeId] ?? '', 0, 2);
   } else if (upgradeId === 'wall') {
     // A section of the real wall, seen from the base side.
     ctx.translate(0, 26);

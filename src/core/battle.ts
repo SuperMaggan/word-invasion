@@ -275,9 +275,13 @@ export interface GoldPopup {
   damage?: number;
   /** The hit was a critical strike. */
   crit?: boolean;
+  /** The correctly spelled answer, shown over a killed enemy so the player learns it. */
+  answer?: string;
 }
 
 export const POPUP_SECONDS = 1;
+export const ANSWER_SECONDS = 2;
+const answerPopup = (enemy: Enemy): GoldPopup => ({ pos: enemy.pos, amount: 0, answer: enemy.word?.answers?.[0] ?? '', ttl: ANSWER_SECONDS });
 const damagePopup = (pos: Point, damage: number, crit: boolean): GoldPopup => ({ pos, amount: 0, damage, ...(crit ? { crit } : {}), ttl: POPUP_SECONDS });
 export const EXPLOSION_SECONDS = 0.6;
 export const MISSED_ANSWER_SECONDS = 2.5;
@@ -688,7 +692,7 @@ export function fire(
     splashHits.push({ enemy, killed });
     popups.push(damagePopup(enemy.pos, splash, crit));
     if (killed) {
-      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS });
+      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS }, answerPopup(enemy));
       return null;
     }
     let word = enemy.word;
@@ -735,7 +739,7 @@ function hurt(state: BattleState, targets: Enemy[], damage: number, goldFor: (ba
     popups.push(damagePopup(enemy.pos, damage, false));
     beams.push({ target: enemy.pos, ttl: BEAM_SECONDS, ...(origin === ORIGIN ? {} : { from: origin }) });
     if (killed) {
-      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS });
+      popups.push({ pos: enemy.pos, amount: goldFor(ENEMY_GOLD[enemy.type]), exp: ENEMY_EXP[enemy.type], ttl: POPUP_SECONDS }, answerPopup(enemy));
       return null;
     }
     let word = enemy.word;
@@ -875,7 +879,7 @@ function fireDirect(state: BattleState, typed: string, goldFor: (baseGold: numbe
     state: {
       ...base,
       enemies: state.enemies.filter((e) => e.id !== hit.id),
-      popups: [...base.popups, { pos: hit.pos, amount: goldFor(ENEMY_GOLD[hit.type]), exp: ENEMY_EXP[hit.type], ttl: POPUP_SECONDS }],
+      popups: [...base.popups, { pos: hit.pos, amount: goldFor(ENEMY_GOLD[hit.type]), exp: ENEMY_EXP[hit.type], ttl: POPUP_SECONDS }, answerPopup(hit)],
     },
   };
 }

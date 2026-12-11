@@ -51,7 +51,7 @@ The server must run as a single machine because rooms live in memory.
 Levels 1–10 keep their existing prices; levels 11–20 use a steeper 2× cost increase per level.
 
 - **Houses** – inhabitants yell clues (partial answers) every 12 seconds.
-- **Refinery** – +1 gold per kill.
+- **Refinery** – +0.75 gold per kill per level.
 - **Wall** – reduces damage taken by 1 per level (minimum 1).
 - **Lives** – +1 base life per level.
 - **Factory** – each level gives 1 gold every 5 seconds while you defend.
@@ -71,7 +71,7 @@ A Dune 2 style harvester drives from the base to a spice field, fills up (10 spi
 
 ### Classes
 
-A new tab in the upgrade screen. Choosing a class costs 100 gold and is permanent; each class has one own upgrade (100 gold start).
+A new tab in the upgrade screen. Choosing a class costs 100 gold; unlearning it (which resets its upgrades) costs 250 gold; each class has one own upgrade (100 gold start).
 
 - **Healer** – in co-op a green word shows under hurt teammates; typing it heals them (1 + upgrade level).
 - **Chronomancer** – a clock flies past with a word; typing it freezes all enemies (5 s + 1 s per upgrade level).

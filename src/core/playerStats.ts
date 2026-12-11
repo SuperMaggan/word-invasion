@@ -22,7 +22,7 @@ import {
   focusBonus,
   fortifyCharges,
   freezeSeconds,
-  goldForKill,
+  killGoldBonus,
   healAmount,
   interestOn,
   laserDamage,
@@ -95,7 +95,7 @@ export function playerStats(profile: PlayerProfile): StatGroup[] {
     {
       title: 'Economy',
       rows: [
-        { label: 'Bonus gold per kill', value: `+${goldForKill(profile, 0)}` },
+        { label: 'Bonus gold per kill', value: `+${killGoldBonus(profile)}` },
         { label: 'Factory', value: factory > 0 ? `${factory} gold / ${FACTORY_SECONDS} s` : 'None' },
         { label: 'Bank interest', value: bank > 0 ? pct(bankBonus) : 'None' },
       ],

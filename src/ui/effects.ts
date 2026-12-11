@@ -1,7 +1,8 @@
-import { BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
+import { ANSWER_SECONDS, BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
 import { isSpell, SPELL_COLORS, SPELL_ICONS } from '../core/buffs';
 import { type World } from '../core/world';
 import { laserLook } from './defense';
+import { drawHarvester } from './harvester';
 
 export function drawBlasts(ctx: CanvasRenderingContext2D, battle: BattleState): void {
   ctx.save();
@@ -78,6 +79,18 @@ export function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleStat
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const p of battle.popups) {
+    if (p.answer !== undefined) {
+      const at = 1 - p.ttl / ANSWER_SECONDS;
+      ctx.font = 'bold 24px system-ui, sans-serif';
+      ctx.globalAlpha = Math.min(1, p.ttl / (ANSWER_SECONDS * 0.4));
+      ctx.lineWidth = 5;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(10, 50, 20, 0.9)';
+      ctx.fillStyle = '#b8ff9a';
+      ctx.strokeText(p.answer, p.pos.x, p.pos.y - 34 - at * 18);
+      ctx.fillText(p.answer, p.pos.x, p.pos.y - 34 - at * 18);
+      continue;
+    }
     const t = 1 - p.ttl / POPUP_SECONDS;
     if (p.damage !== undefined) {
       ctx.font = p.crit ? 'bold 38px system-ui, sans-serif' : 'bold 28px system-ui, sans-serif';
@@ -156,7 +169,7 @@ export function drawFreeze(ctx: CanvasRenderingContext2D, world: World, seconds:
   ctx.restore();
 }
 
-const CLASS_PICKUPS: Record<string, [string, string] | undefined> = { whirlwind: ['🌀', '#c4412c'], rampage: ['🔥', '#d9722b'], fireball: ['☄', '#e8602c'], nova: ['❄', '#6cc4ff'], missiles: ['✨', '#b66cff'], meteor: ['🌠', '#8a5a2b'], fortify: ['🛡', '#3b79d8'], bash: ['💫', '#e0b83a'], quake: ['🌋', '#8a5a2b'], bloodbath: ['🩸', '#a8142a'], rewind: ['⏪', '#2f8fa8'], haste: ['💨', '#d9922b'], stasis: ['🧊', '#5fb4e6'], harvester: ['🚜', '#c9822e'] };
+const CLASS_PICKUPS: Record<string, [string, string] | undefined> = { whirlwind: ['🌀', '#c4412c'], rampage: ['🔥', '#d9722b'], fireball: ['☄', '#e8602c'], nova: ['❄', '#6cc4ff'], missiles: ['✨', '#b66cff'], meteor: ['🌠', '#8a5a2b'], fortify: ['🛡', '#3b79d8'], bash: ['💫', '#e0b83a'], quake: ['🌋', '#8a5a2b'], bloodbath: ['🩸', '#a8142a'], rewind: ['⏪', '#2f8fa8'], haste: ['💨', '#d9922b'], stasis: ['🧊', '#5fb4e6'], harvester: ['', '#c9822e'] };
 
 /** A clock flying past or a shield on the field; its word must be typed to use it. */
 export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
@@ -197,7 +210,12 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#fff';
-    ctx.fillText(CLASS_PICKUPS[p.kind]![0], 0, 2);
+    if (p.kind === 'harvester') {
+      ctx.scale(0.8, 0.8);
+      drawHarvester(ctx, { slot: 0, status: 'returning', pos: { x: 0, y: 0 }, spice: 6, capacity: 10, lives: 1, maxLives: 1, speed: 0, value: 1, heal: 0 }, { seed: 0 } as World, 0);
+    } else {
+      ctx.fillText(CLASS_PICKUPS[p.kind]![0], 0, 2);
+    }
   } else if (isSpell(p.kind)) {
     ctx.fillStyle = SPELL_COLORS[p.kind];
     ctx.strokeStyle = '#ffffff';
@@ -231,7 +249,7 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const label = p.kind === 'clock' || p.kind === 'shield' ? p.word.prompt : !isSpell(p.kind) ? `${CLASS_PICKUPS[p.kind]![0]} ${p.word.prompt}` : `${SPELL_ICONS[p.kind]} ${p.word.prompt}`;
+  const label = p.kind === 'clock' || p.kind === 'shield' || p.kind === 'harvester' ? p.word.prompt : !isSpell(p.kind) ? `${CLASS_PICKUPS[p.kind]![0]} ${p.word.prompt}` : `${SPELL_ICONS[p.kind]} ${p.word.prompt}`;
   const w = ctx.measureText(label).width + 16;
   ctx.fillStyle = p.kind === 'clock' ? 'rgba(20, 50, 90, 0.9)' : p.kind === 'shield' ? 'rgba(20, 40, 100, 0.9)' : p.kind in CLASS_PICKUPS ? 'rgba(40, 40, 70, 0.92)' : 'rgba(20, 60, 30, 0.92)';
   ctx.beginPath();

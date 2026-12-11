@@ -1,6 +1,6 @@
 import type { PlayerProfile } from '../core/types';
 import { characterTitle, CLASS_UNLOCK_LEVEL, playerLevel } from '../core/experience';
-import { ARTIFACTS, type ClassDef, type UpgradeDef, artifactSource, classPointsAvailable, TIER_UNLOCK_POINTS, tierUnlocked, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, upgradeCooldown, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
+import { ARTIFACTS, type ClassDef, type UpgradeDef, artifactSource, classPointsAvailable, TIER_UNLOCK_POINTS, tierUnlocked, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, UNLEARN_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, upgradeCooldown, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
 import { drawUpgradeIcon } from '../ui/worldRenderer';
 import { devMode, repo, root } from '../app/context';
 import { showIntro } from './intro';
@@ -16,7 +16,7 @@ const BASE_EFFECTS: Record<string, (level: number) => string> = {
   laser: (l) => `${1 + l} damage`,
   bank: (l) => `${Math.round(interestRate(l) * 100)}% bonus`,
   houses: (l) => `${Math.round((l / 12) * 100)}% of the word shown`,
-  refinery: (l) => `+${l} gold / enemy`,
+  refinery: (l) => `+${l * 0.75} gold / enemy`,
   wall: (l) => `-${l} damage taken`,
   lives: (l) => `+${l} lives`,
   'harvester-count': (l) => `${l} ${l === 1 ? 'harvester' : 'harvesters'}`,
@@ -198,7 +198,7 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
   return panel;
 }
 
-/** The card for one class; a class is bought once, can be unlearned for free, and relearned for the usual cost. */
+/** The card for one class; a class is bought once, can be unlearned for a fee, and relearned for the usual cost. */
 export function classCard(profile: PlayerProfile, cls: ClassDef, onBack?: () => void): HTMLElement {
   {
     const card = document.createElement('div');
@@ -209,12 +209,12 @@ export function classCard(profile: PlayerProfile, cls: ClassDef, onBack?: () => 
     card.querySelector('.desc')!.textContent = cls.description;
     const free = devMode(profile);
     const buy = card.querySelector<HTMLButtonElement>('.buy')!;
-    if (profile.playerClass === cls.id) buy.textContent = 'Unlearn · free';
+    if (profile.playerClass === cls.id) buy.textContent = free ? 'Unlearn · free' : `Unlearn · ${UNLEARN_COST} gold`;
     else if (playerLevel(profile) < CLASS_UNLOCK_LEVEL) buy.textContent = `Reach level ${CLASS_UNLOCK_LEVEL}`;
     else buy.textContent = free ? 'Choose · free' : `Choose · ${CLASS_COST} gold`;
-    buy.disabled = profile.playerClass === cls.id ? false : profile.playerClass !== undefined || (!free && profile.gold < CLASS_COST) || playerLevel(profile) < CLASS_UNLOCK_LEVEL;
+    buy.disabled = profile.playerClass === cls.id ? !free && profile.gold < UNLEARN_COST : profile.playerClass !== undefined || (!free && profile.gold < CLASS_COST) || playerLevel(profile) < CLASS_UNLOCK_LEVEL;
     buy.addEventListener('click', () => {
-      const next = profile.playerClass === cls.id ? unlearnClass(profile) : chooseClass(profile, cls.id, free);
+      const next = profile.playerClass === cls.id ? unlearnClass(profile, free) : chooseClass(profile, cls.id, free);
       if (!next) return;
       void repo.save(next);
       showUpgrade(next, onBack, `class:${cls.id}`);

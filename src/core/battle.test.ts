@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { type BattleState, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, cleave, bloodbath, bash, quake, strike, scorch, nova, missiles, meteor, STARTING_HEALTH, stepBattle } from './battle';
+import { type BattleState, ANSWER_SECONDS, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, cleave, bloodbath, bash, quake, strike, scorch, nova, missiles, meteor, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -144,10 +144,11 @@ describe('battle', () => {
       { pos: first.state.popups[0]!.pos, amount: 0, damage: 1, ttl: POPUP_SECONDS },
       { pos: r.hit!.pos, amount: 0, damage: 1, ttl: POPUP_SECONDS },
       { pos: r.hit!.pos, amount: ENEMY_GOLD[r.hit!.type], exp: ENEMY_EXP[r.hit!.type], ttl: POPUP_SECONDS },
+      { pos: r.hit!.pos, amount: 0, answer: word.answers[0], ttl: ANSWER_SECONDS },
     ]);
     const doubled = fire(first.state, answer, (g) => g * 2);
     expect(doubled.state.popups.find((p) => p.amount > 0)!.amount).toBe(ENEMY_GOLD[doubled.hit!.type] * 2);
-    const later = stepBattle(r.state, POPUP_SECONDS + 0.1, level, ['a', 'b'], world);
+    const later = stepBattle(r.state, ANSWER_SECONDS + 0.1, level, ['a', 'b'], world);
     expect(later.popups).toHaveLength(0);
   });
 

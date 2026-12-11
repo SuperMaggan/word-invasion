@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
 import { playerLevel } from './experience';
-import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf, planShot, rageBonus, executeThreshold, lastStandMultiplier } from './upgrades';
+import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, UNLEARN_COST, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf, planShot, rageBonus, executeThreshold, lastStandMultiplier } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -80,8 +80,8 @@ describe('upgrades', () => {
     expect(upgradePercent({ ...p, upgrades: { houses: 1 } })).toBeGreaterThan(0);
   });
 
-  it('refinery adds 1 gold per level to kills', () => {
-    const p = { ...createProfile('p', 'P'), upgrades: { refinery: 3 } };
+  it('refinery adds 0.75 gold per level to kills', () => {
+    const p = { ...createProfile('p', 'P'), upgrades: { refinery: 4 } };
     expect(goldForKill(p, 2)).toBe(5);
     expect(goldForKill(createProfile('p', 'P'), 2)).toBe(2);
   });
@@ -149,11 +149,12 @@ describe('upgrades', () => {
     expect(chooseClass({ ...p, exp: 100000 }, 'mage')).not.toBeNull();
   });
 
-  it('unlearning a class is free and refunds its class points; learning it again costs gold', () => {
+  it('unlearning a class costs gold and refunds its class points; learning it again costs gold', () => {
     const mage = { ...chooseClass({ ...createProfile('p', 'P'), exp: 100000, gold: 500 }, 'mage')!, upgrades: { 'mage-power': 2, houses: 1 } };
-    const none = unlearnClass(mage);
+    expect(unlearnClass({ ...mage, gold: UNLEARN_COST - 1 })).toBeNull();
+    const none = unlearnClass(mage)!;
     expect(none.playerClass).toBeUndefined();
-    expect(none.gold).toBe(mage.gold);
+    expect(none.gold).toBe(mage.gold - UNLEARN_COST);
     expect(none.upgrades).toEqual({ houses: 1 });
     expect(chooseClass({ ...none, gold: 0 }, 'mage')).toBeNull();
     expect(chooseClass(none, 'mage')!.gold).toBe(none.gold - 100);
