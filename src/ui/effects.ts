@@ -4,7 +4,7 @@ import { type World } from '../core/world';
 import { laserLook } from './defense';
 import { drawHarvester } from './harvester';
 
-type PopupCanvas = Pick<CanvasRenderingContext2D, 'save' | 'restore' | 'font' | 'textAlign' | 'textBaseline' | 'globalAlpha' | 'lineWidth' | 'lineJoin' | 'strokeStyle' | 'fillStyle' | 'strokeText' | 'fillText'>;
+type PopupCanvas = Pick<CanvasRenderingContext2D, 'save' | 'restore' | 'font' | 'textAlign' | 'textBaseline' | 'globalAlpha' | 'lineWidth' | 'lineJoin' | 'strokeStyle' | 'fillStyle' | 'strokeText' | 'fillText' | 'createRadialGradient' | 'beginPath' | 'arc' | 'fill'>;
 
 export function drawBlasts(ctx: CanvasRenderingContext2D, battle: BattleState): void {
   ctx.save();
@@ -75,6 +75,13 @@ export function drawMissedAnswers(ctx: CanvasRenderingContext2D, battle: BattleS
   ctx.restore();
 }
 
+const ARTIFACT_GLOW = {
+  common: { color: 'rgba(190, 200, 210, 0.55)', radius: 26, font: 30 },
+  boss: { color: 'rgba(80, 160, 255, 0.6)', radius: 32, font: 32 },
+  epic: { color: 'rgba(190, 90, 255, 0.7)', radius: 40, font: 36 },
+  mythic: { color: 'rgba(255, 170, 40, 0.85)', radius: 54, font: 42 },
+} as const;
+
 export function drawGoldPopups(ctx: PopupCanvas, battle: BattleState): void {
   ctx.save();
   ctx.font = 'bold 26px system-ui, sans-serif';
@@ -86,7 +93,21 @@ export function drawGoldPopups(ctx: PopupCanvas, battle: BattleState): void {
       const x = p.pos.x + 28;
       const y = p.pos.y - 48 - t * 58;
       ctx.globalAlpha = Math.min(1, p.ttl / (ARTIFACT_POPUP_SECONDS * 0.25));
-      ctx.font = '30px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      const glow = p.tier ? ARTIFACT_GLOW[p.tier] : undefined;
+      if (glow) {
+        // The bigger the rarity, the larger and more insistent the halo.
+        const pulse = 1 + 0.12 * Math.sin(t * 24);
+        const radius = glow.radius * pulse;
+        const halo = ctx.createRadialGradient(x, y, 2, x, y, radius);
+        halo.addColorStop(0, glow.color);
+        halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+      }
+      ctx.font = `${glow?.font ?? 30}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#4b3100';
       ctx.strokeText(p.icon, x, y);

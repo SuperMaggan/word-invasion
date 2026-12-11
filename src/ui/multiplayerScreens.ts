@@ -6,7 +6,8 @@ import { ARTIFACT_POPUP_SECONDS, CLOUD_MATCH_SCALE, cloudHit, type GoldPopup } f
 import type { PlayerProfile } from '../core/types';
 import { markEnemiesSeen } from '../core/enemies';
 import { addExp } from '../core/experience';
-import { factoryGold, FACTORY_SECONDS, goldForKill, grantArtifact, interestOn, loadoutOf, type ArtifactDef, type DropRoll } from '../core/upgrades';
+import { selectedAchievementTitle } from '../core/achievements';
+import { artifactTier, factoryGold, FACTORY_SECONDS, goldForKill, grantArtifact, interestOn, loadoutOf, type ArtifactDef, type DropRoll } from '../core/upgrades';
 import type { Point, World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
@@ -105,6 +106,10 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   };
 
   let playerName = '';
+  const titleField = () => {
+    const title = selectedAchievementTitle(profile)?.title;
+    return title ? { title } : {};
+  };
   const passwordField = () => {
     const password = deps.password();
     return password ? { password } : {};
@@ -200,7 +205,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     root.querySelector('#back')!.addEventListener('click', leave);
     root.querySelector('#host')!.addEventListener('submit', (e) => {
       e.preventDefault();
-      client.send({ t: 'join', create: true, room: room.value, name: playerName, ...passwordField(), mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) });
+      client.send({ t: 'join', create: true, room: room.value, name: playerName, ...passwordField(), mode, loadout: loadoutOf(profile), avatar: avatarOf(profile), ...titleField() });
     });
     renderRooms();
     client.send({ t: 'browse' });
@@ -223,7 +228,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       const join = document.createElement('button');
       join.textContent = 'Join';
       join.disabled = full || r.inProgress;
-      join.addEventListener('click', () => client.send({ t: 'join', room: r.code, name: playerName, ...passwordField(), mode: r.mode, loadout: loadoutOf(profile), avatar: avatarOf(profile) }));
+      join.addEventListener('click', () => client.send({ t: 'join', room: r.code, name: playerName, ...passwordField(), mode: r.mode, loadout: loadoutOf(profile), avatar: avatarOf(profile), ...titleField() }));
       li.append(join);
       ul.append(li);
     }
@@ -280,7 +285,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const ul = root.querySelector('.players')!;
     for (const p of l.players) {
       const li = document.createElement('li');
-      li.textContent = `${p.name}${p.id === l.host ? ' (host)' : ''}${p.id === l.you ? ' (you)' : ''}`;
+      li.textContent = `${p.playerClass ? CLASS_ICONS[p.playerClass] + ' ' : ''}${p.title ? p.title + ' ' : ''}${p.name}${p.id === l.host ? ' (host)' : ''}${p.id === l.you ? ' (you)' : ''}`;
       ul.append(li);
     }
     const config = root.querySelector('#config')!;
@@ -552,7 +557,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
         profile = drop.profile;
         matchDrops.push(drop.artifact);
         deps.saveProfile(profile);
-        artifactPopups.push({ pos, amount: 0, icon: drop.artifact.icon, ttl: ARTIFACT_POPUP_SECONDS });
+        artifactPopups.push({ pos, amount: 0, icon: drop.artifact.icon, tier: artifactTier(drop.artifact), ttl: ARTIFACT_POPUP_SECONDS });
       },
       onState(s) {
         snapshot = s;
@@ -569,7 +574,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             card.className = `mp-card${p.id === lobby?.you ? ' you' : ''}${p.health <= 0 ? ' out' : ''}`;
             const hearts = '♥'.repeat(p.health) + '♡'.repeat(Math.max(0, p.maxHealth - p.health));
             card.innerHTML = `<div></div><div class="hearts">${hearts}</div><div></div>`;
-            card.children[0]!.textContent = `${p.playerClass ? CLASS_ICONS[p.playerClass] + ' ' : ''}${p.name}`;
+            card.children[0]!.textContent = `${p.playerClass ? CLASS_ICONS[p.playerClass] + ' ' : ''}${p.title ? p.title + ' ' : ''}${p.name}`;
             card.children[2]!.textContent = s.mode === 'coop' ? `${p.kills} kills` : `🚀 ${p.missilesSent} · ${p.kills} kills`;
             return card;
           }),

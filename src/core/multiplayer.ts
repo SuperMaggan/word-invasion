@@ -49,6 +49,7 @@ export interface MatchPlayer {
   id: string;
   name: string;
   avatar?: string;
+  title?: string;
   kills: number;
   missilesSent: number;
   loadout: Loadout;
@@ -106,6 +107,7 @@ export interface PlayerInit {
   id: string;
   name: string;
   avatar?: string;
+  title?: string;
   loadout?: Loadout;
 }
 
@@ -116,7 +118,7 @@ export function createMatch(mode: MatchMode, level: Level, difficultyLevel: numb
   const matchPlayers: MatchPlayer[] = players.map((p) => {
     const loadout = p.loadout ?? NO_LOADOUT;
     const maxHealth = MATCH_LIVES + loadout.lives + (loadout.tank?.skin ?? 0);
-    return { id: p.id, name: p.name, ...(p.avatar ? { avatar: p.avatar } : {}), kills: 0, missilesSent: 0, loadout, health: maxHealth, maxHealth };
+    return { id: p.id, name: p.name, ...(p.avatar ? { avatar: p.avatar } : {}), ...(p.title ? { title: p.title } : {}), kills: 0, missilesSent: 0, loadout, health: maxHealth, maxHealth };
   });
   const battles: Record<string, BattleState> = {};
   const attacks: Record<string, AttackWord | null> = {};

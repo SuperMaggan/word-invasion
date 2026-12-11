@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Level } from '../src/core/types';
 import type { ServerMessage } from '../src/net/protocol';
 import { RoomManager, sanitizeLoadout } from './rooms';
+import { ACHIEVEMENTS } from '../src/core/achievements';
 
 const level: Level = {
   id: 'l1',
@@ -61,6 +62,16 @@ describe('RoomManager', () => {
       const state = c.received.filter((m) => m.t === 'state').at(-1);
       expect(state && state.t === 'state' && state.snapshot.players.map((p) => p.avatar)).toEqual(['🦊', '🐙']);
     }
+  });
+
+  it('shares known achievement titles and ignores invented ones', () => {
+    const rooms = new RoomManager([level]);
+    const a = client();
+    const b = client();
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop', title: ACHIEVEMENTS[0]!.title });
+    rooms.handle(b.conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop', title: 'Grand Emperor' });
+    const lobby = a.received.filter((m) => m.t === 'lobby').at(-1);
+    expect(lobby && lobby.t === 'lobby' && lobby.players.map((p) => p.title)).toEqual([ACHIEVEMENTS[0]!.title, undefined]);
   });
 
   it('closes the room and notifies the others when the host leaves', () => {

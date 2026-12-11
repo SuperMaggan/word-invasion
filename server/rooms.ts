@@ -1,6 +1,7 @@
 import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, submitClick, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import { isBoss } from '../src/core/battle';
+import { ACHIEVEMENTS } from '../src/core/achievements';
 import type { Level } from '../src/core/types';
 import { ARTIFACTS, normalizeActiveArtifacts, rollCoopDropRolls, type Loadout } from '../src/core/upgrades';
 import { createWorld } from '../src/core/world';
@@ -14,6 +15,7 @@ interface Member {
   id: string;
   name: string;
   avatar?: string;
+  title?: string;
   loadout: Loadout;
   /** Canonical account name when the player logged in; only these are rated. */
   account?: string;
@@ -148,8 +150,9 @@ export class RoomManager {
     if (room.members.length >= MAX_PLAYERS) return conn.send({ t: 'error', message: 'The room is full.' });
     const id = `p${this.nextId++}`;
     const avatar = typeof msg.avatar === 'string' ? [...msg.avatar].slice(0, 4).join('') : '';
+    const title = ACHIEVEMENTS.find((a) => a.title === msg.title)?.title;
     // Only players who prove they own an account are rated, under that account's name.
-    room.members.push({ id, name: account ?? name, ...(account ? { account } : {}), ...(avatar ? { avatar } : {}), loadout: sanitizeLoadout(msg.loadout), conn });
+    room.members.push({ id, name: account ?? name, ...(account ? { account } : {}), ...(avatar ? { avatar } : {}), ...(title ? { title } : {}), loadout: sanitizeLoadout(msg.loadout), conn });
     if (!room.host) room.host = id;
     this.byConn.set(conn, { room, id });
     this.browsers.delete(conn);
@@ -173,7 +176,7 @@ export class RoomManager {
     const level = this.levels.find((l) => l.id === room.levelId);
     if (!level) return conn.send({ t: 'error', message: 'Pick a level first.' });
     if (room.members.length < 2) return conn.send({ t: 'error', message: 'Wait for another player to join.' });
-    room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), loadout: m.loadout })), this.rand);
+    room.match = createMatch(room.mode, level, room.difficulty, room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), ...(m.title ? { title: m.title } : {}), loadout: m.loadout })), this.rand);
     room.rated = new Map(room.members.flatMap((m) => (m.account ? [[m.id, m.account] as const] : [])));
     this.broadcastState(room);
     this.notifyBrowsers();
@@ -252,7 +255,7 @@ export class RoomManager {
   }
 
   private broadcastLobby(room: Room): void {
-    const players = room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), loadout: m.loadout }));
+    const players = room.members.map((m) => ({ id: m.id, name: m.name, ...(m.avatar ? { avatar: m.avatar } : {}), ...(m.title ? { title: m.title } : {}), playerClass: m.loadout.playerClass, loadout: m.loadout }));
     for (const m of room.members) {
       m.conn.send({ t: 'lobby', room: room.code, mode: room.mode, you: m.id, host: room.host, players, levelId: room.levelId, difficulty: room.difficulty });
     }

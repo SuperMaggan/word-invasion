@@ -8,7 +8,7 @@ import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
 import type { PlayerProfile } from '../core/types';
-import { dropArtifact, hasArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, artifactTier, FACTORY_SECONDS, factoryPayout, freezeSeconds, goldForKill, interestOn, laserDamage, luckyDiceChance, mageAreaRadius, rollCrit, maxLives, spiceDeliveryMultiplier, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
+import { ARTIFACTS, dropArtifact, hasArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, artifactTier, FACTORY_SECONDS, factoryPayout, freezeSeconds, goldForKill, interestOn, laserDamage, luckyDiceChance, mageAreaRadius, rollCrit, maxLives, spiceDeliveryMultiplier, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
@@ -238,14 +238,21 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   };
 
   if (import.meta.env.DEV) {
-    const devWin = document.createElement('button');
-    devWin.type = 'button';
-    devWin.className = 'dev-win';
-    devWin.tabIndex = -1;
-    devWin.textContent = 'Win (dev)';
-    devWin.addEventListener('mousedown', (e) => e.preventDefault());
-    devWin.addEventListener('click', () => {
-      if (paused || pendingFinish) return;
+    const devTools = document.createElement('div');
+    devTools.className = 'dev-tools';
+    const devButton = (label: string, action: () => void) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.textContent = label;
+      button.addEventListener('mousedown', (e) => e.preventDefault());
+      button.addEventListener('click', () => {
+        if (paused || pendingFinish) return;
+        action();
+      });
+      devTools.append(button);
+    };
+    devButton('Win (dev)', () => {
       if (settings.boss) {
         battle = { ...battle, enemies: battle.enemies.filter((enemy) => !isBoss(enemy.type)) };
         void finish('Boss defeated! Level complete!', true);
@@ -258,14 +265,24 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       }
       void finish('Level complete!', true);
     });
-    root.querySelector('.battle')!.append(devWin);
+    devButton('Lose (dev)', () => void finish('The base has fallen!'));
+    const dropTiers = ['common', 'boss', 'epic', 'mythic'] as const;
+    let nextTier = 0;
+    devButton('Drop (dev)', () => {
+      const tier = dropTiers[nextTier++ % dropTiers.length]!;
+      const artifact = ARTIFACTS.find((a) => artifactTier(a) === tier);
+      if (!artifact) return;
+      const pos = { x: world.size * (0.3 + Math.random() * 0.4), y: world.size * 0.4 };
+      battle = { ...battle, popups: [...battle.popups, { pos, amount: 0, icon: artifact.icon, tier, ttl: ARTIFACT_POPUP_SECONDS }] };
+    });
+    root.querySelector('.battle')!.append(devTools);
   }
 
   const showArtifactDrop = (artifact: ArtifactDef, enemy: Enemy) => {
     droppedArtifact = artifact;
     battle = {
       ...battle,
-      popups: [...battle.popups, { pos: enemy.pos, amount: 0, icon: artifact.icon, ttl: ARTIFACT_POPUP_SECONDS }],
+      popups: [...battle.popups, { pos: enemy.pos, amount: 0, icon: artifact.icon, tier: artifactTier(artifact), ttl: ARTIFACT_POPUP_SECONDS }],
     };
   };
 

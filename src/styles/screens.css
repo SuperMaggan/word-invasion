@@ -124,11 +124,15 @@
   padding: 3px 8px;
   font-size: 0.75rem;
 }
-.battle .dev-win {
+.battle .dev-tools {
   position: absolute;
   right: 12px;
   top: 12px;
   z-index: 4;
+  display: flex;
+  gap: 6px;
+}
+.battle .dev-tools button {
   padding: 3px 8px;
   font-size: 0.75rem;
 }
@@ -275,6 +279,16 @@ button:disabled {
 }
 .level-complete-splash--loss {
   color: #ffd9d2;
+  /* The word lands, then the whole splash shudders. */
+  animation: level-complete-shake 0.5s ease-in-out 1.8s both;
+}
+@keyframes level-complete-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-14px); }
+  30% { transform: translateX(12px); }
+  45% { transform: translateX(-9px); }
+  60% { transform: translateX(7px); }
+  75% { transform: translateX(-4px); }
 }
 .level-complete-splash h1 {
   margin: 0;

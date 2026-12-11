@@ -269,7 +269,8 @@ export interface GoldPopup {
   amount: number;
   /** Artifact icon that floats up after a drop. */
   icon?: string;
-  /** Experience gained, shown under the gold. */
+  /** Rarity of the artifact, which sets the glow around its icon. */
+  tier?: 'common' | 'boss' | 'epic' | 'mythic';
   exp?: number;
   ttl: number;
   /** Shown instead of the gold amount, e.g. "miss". */

@@ -17,6 +17,10 @@ export interface RoomPlayer {
   name: string;
   /** The icon on this player's banner, shown to everyone. */
   avatar?: string;
+  /** The achievement title the player has chosen to show before their name. */
+  title?: string;
+  /** The player's class, shown as an icon before the name. */
+  playerClass?: ClassId | null;
 }
 
 export interface PlayerView extends RoomPlayer {
@@ -52,7 +56,7 @@ export interface MatchSnapshot {
 export type ClientMessage =
   | { t: 'browse' }
   /** create hosts a new room; without it the room must already exist. */
-  | { t: 'join'; room: string; name: string; password?: string; mode: MatchMode; create?: boolean; loadout?: Loadout; avatar?: string }
+  | { t: 'join'; room: string; name: string; password?: string;   mode: MatchMode; create?: boolean; loadout?: Loadout; avatar?: string; title?: string }
   | { t: 'config'; levelId: string; difficulty: number }
   | { t: 'start' }
   | { t: 'answer'; text: string }
@@ -129,6 +133,7 @@ export function snapshotFor(match: Match, playerId: string): MatchSnapshot {
         id: p.id,
         name: p.name,
         ...(p.avatar ? { avatar: p.avatar } : {}),
+        ...(p.title ? { title: p.title } : {}),
         kills: p.kills,
         missilesSent: p.missilesSent,
         health: p.health,
