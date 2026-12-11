@@ -1,6 +1,5 @@
-import { SPICE_FIELD_RADIUS, spiceField, type Harvester } from '../core/harvester';
+import { fieldRadius, type Harvester, type SpiceField } from '../core/harvester';
 import { WORM_BURST_SECONDS, WORM_WARNING_SECONDS, type Worm } from '../core/worm';
-import type { World } from '../core/world';
 
 /** The Dune worm: sand that bubbles and cracks under its prey, then a ringed maw with a dark Y-shaped mouth bursts out. */
 export function drawWorm(ctx: CanvasRenderingContext2D, worm: Worm, time: number): void {
@@ -104,12 +103,12 @@ export function drawWormWarning(ctx: CanvasRenderingContext2D, worm: Worm): void
   ctx.restore();
 }
 
-/** An orange patch of spice on the sand, with darker ripples that drift slowly. */
-export function drawSpiceField(ctx: CanvasRenderingContext2D, world: World, time: number): void {
-  const { x, y } = spiceField(world);
+/** An orange patch of spice on the sand, with darker ripples that drift slowly. Its size follows the spice left in it. */
+export function drawSpiceField(ctx: CanvasRenderingContext2D, field: SpiceField, time: number): void {
+  const { x, y } = field.pos;
   ctx.save();
   ctx.translate(x, y);
-  const r = SPICE_FIELD_RADIUS;
+  const r = fieldRadius(field.units);
   const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
   glow.addColorStop(0, 'rgba(214, 120, 40, 0.85)');
   glow.addColorStop(0.7, 'rgba(196, 98, 32, 0.6)');
@@ -130,8 +129,8 @@ export function drawSpiceField(ctx: CanvasRenderingContext2D, world: World, time
 }
 
 /** A Dune 2 style harvester: a chunky blue rounded hull on dark tracks, a spice hopper at the back and a dark intake at the front. */
-export function drawHarvester(ctx: CanvasRenderingContext2D, harvester: Harvester, world: World, time: number): void {
-  const field = spiceField(world);
+export function drawHarvester(ctx: CanvasRenderingContext2D, harvester: Harvester, fields: readonly SpiceField[], time: number): void {
+  const field = fields.find((f) => f.id === harvester.fieldId)?.pos ?? { x: 0, y: 0 };
   const heading = harvester.status === 'outbound' || harvester.status === 'harvesting'
     ? Math.atan2(field.y - harvester.pos.y, field.x - harvester.pos.x)
     : Math.atan2(-harvester.pos.y, -harvester.pos.x);
@@ -195,6 +194,17 @@ export function drawHarvester(ctx: CanvasRenderingContext2D, harvester: Harveste
   ctx.moveTo(-10, -11);
   ctx.lineTo(8, -11);
   ctx.stroke();
+  if (harvester.turret) {
+    ctx.fillStyle = '#10163a';
+    ctx.strokeStyle = '#8fa6ff';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(-1, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8fa6ff';
+    ctx.fillRect(-1, -1.5, 13, 3);
+  }
   if (harvester.status === 'harvesting') {
     ctx.fillStyle = 'rgba(224, 135, 46, 0.7)';
     for (let i = 0; i < 4; i++) {

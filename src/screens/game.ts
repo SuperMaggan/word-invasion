@@ -12,7 +12,7 @@ import { dropArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loa
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
-import { freeSlot, sendHarvester } from '../core/harvester';
+import { freeSlot, generateSpiceFields, sendHarvester, spiceFieldCount } from '../core/harvester';
 import { dispelWorm, stepWorm } from '../core/worm';
 import { attachTouchInput } from '../ui/touchInput';
 import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTML, useWorldTheme, DIRECTION_KEY, isReversed, getLevel, gameSpeed, cycleGameSpeed } from '../app/context';
@@ -112,7 +112,8 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   let battle = createBattle(maxLives(profile));
   const harvesterLevels = harvesterLevelsOf(profile);
   const harvesterCount = harvesterLevels.count;
-  if (harvesterCount > 0) battle = { ...battle, harvesters: Array.from({ length: harvesterCount }, (_, slot) => sendHarvester(harvesterLevels, world, slot)) };
+  const fields = harvesterCount > 0 ? generateSpiceFields(world, spiceFieldCount(settings.level), settings.level) : [];
+  if (harvesterCount > 0) battle = { ...battle, fields, harvesters: Array.from({ length: harvesterCount }, (_, slot) => sendHarvester(harvesterLevels, world, slot, fields)) };
   let harvesterEarned = 0;
   let typed = '';
   // Words destroyed in this run; kept separate so a completed level can be replayed.
@@ -270,7 +271,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     const taken = takePickup(battle, ME, typed);
     if (taken && taken.pickup.kind === 'harvester') {
       const slot = freeSlot(taken.state.harvesters ?? [], harvesterCount);
-      battle = slot === null ? taken.state : { ...taken.state, harvesters: [...(taken.state.harvesters ?? []), sendHarvester(harvesterLevels, world, slot)] };
+      battle = slot === null ? taken.state : { ...taken.state, harvesters: [...(taken.state.harvesters ?? []), sendHarvester(harvesterLevels, world, slot, taken.state.fields ?? [])] };
       return;
     }
     if (taken) {
@@ -305,28 +306,29 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
   }
 
-  /** Rewards the kills among `hits` (gold, exp, drops, drain) and ends the level when its goal is met. */
-  function settleKills(hits: { enemy: Enemy; killed: boolean }[]): void {
+  /** Rewards the kills among `hits` (gold, exp, drops, drain) and ends the level when its goal is met. `share` scales the rewards (harvester turret kills pay half and give no word credit). */
+  function settleKills(hits: { enemy: Enemy; killed: boolean }[], share = 1): void {
     {
       for (const { enemy, killed } of hits) {
         if (!killed) continue;
-        fury = { ...fury, streak: fury.streak + 1 };
-        if (profile.playerClass === 'chronomancer') battle = bankTime(battle, 1, upgradeLevel(profile, 'chrono-bank'));
-        if (profile.playerClass === 'berserker') {
+        if (share === 1) fury = { ...fury, streak: fury.streak + 1 };
+        if (share === 1 && profile.playerClass === 'chronomancer') battle = bankTime(battle, 1, upgradeLevel(profile, 'chrono-bank'));
+        if (share === 1 && profile.playerClass === 'berserker') {
           const drained = drainHeal(drainCarry, enemy.maxLives, upgradeLevel(profile, 'drain'));
           drainCarry = drained.carry;
           if (drained.heal > 0) battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + drained.heal) };
         }
-        const gold = goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier);
+        const gold = share === 1 ? goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier) : Math.max(1, Math.round(goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier) * share));
+        const exp = share === 1 ? ENEMY_EXP[enemy.type] : Math.max(1, Math.round(ENEMY_EXP[enemy.type] * share));
         profile = addGold(profile, gold);
         killGold += gold;
-        profile = addExp(profile, ENEMY_EXP[enemy.type]);
-        killExp += ENEMY_EXP[enemy.type];
-        if (!isSummoned(enemy.type)) {
+        profile = addExp(profile, exp);
+        killExp += exp;
+        if (share === 1 && !isSummoned(enemy.type)) {
           sessionMastered.push(enemy.word.id);
           recordKill(run, enemy.word);
         }
-        if (!isSummoned(enemy.type) && !isBoss(enemy.type) && !droppedArtifact) {
+        if (share === 1 && !isSummoned(enemy.type) && !isBoss(enemy.type) && !droppedArtifact) {
           const common = dropArtifact(profile, Math.random, 'common');
           if (common) {
             profile = common.profile;
@@ -374,7 +376,8 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     for (const e of battle.landed) if (!isSummoned(e.type)) recordMiss(run, e.word);
     if (battle.landed.length > 0) fury = { ...fury, streak: 0 };
     battle = stepWorm(battle, dt, level);
-    battle = stepPickups(battle, dt, level, harvesterCount > 0 && freeSlot(battle.harvesters ?? [], harvesterCount) !== null ? [...pickupSpecs, { owner: ME, kind: 'harvester' }] : pickupSpecs);
+    if (battle.turretKills) settleKills(battle.turretKills.map((enemy) => ({ enemy, killed: true })), 0.5);
+    battle = stepPickups(battle, dt, level, harvesterCount > 0 && (battle.fields?.length ?? 0) > 0 && freeSlot(battle.harvesters ?? [], harvesterCount) !== null ? [...pickupSpecs, { owner: ME, kind: 'harvester' }] : pickupSpecs);
     if (battle.harvested) {
       profile = addGold(profile, battle.harvested);
       harvesterEarned += battle.harvested;

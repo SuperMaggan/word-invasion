@@ -212,7 +212,7 @@ export function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup): void {
     ctx.fillStyle = '#fff';
     if (p.kind === 'harvester') {
       ctx.scale(0.8, 0.8);
-      drawHarvester(ctx, { slot: 0, status: 'returning', pos: { x: 0, y: 0 }, spice: 6, capacity: 10, lives: 1, maxLives: 1, speed: 0, value: 1, heal: 0 }, { seed: 0 } as World, 0);
+      drawHarvester(ctx, { slot: 0, status: 'returning', pos: { x: 0, y: 0 }, spice: 6, capacity: 10, lives: 1, maxLives: 1, speed: 0, value: 1, heal: 0 }, [], 0);
     } else {
       ctx.fillText(CLASS_PICKUPS[p.kind]![0], 0, 2);
     }

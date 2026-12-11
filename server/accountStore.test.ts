@@ -66,7 +66,7 @@ describe('AccountStore', () => {
     const accounts = store();
     for (const [name, difficulty] of [['Anna', 3], ['Bo', 5], ['Cy', 5]] as const) {
       await accounts.login(name, '1');
-      await accounts.saveProfile(name, '1', { id: `user:${name.toLowerCase()}`, gold: 0, upgrades: name === 'Cy' ? { lives: 1 } : {}, difficultyCleared: { w1: difficulty } });
+      await accounts.saveProfile(name, '1', { id: `user:${name.toLowerCase()}`, gold: 0, upgrades: name === 'Cy' ? { lives: 10 } : {}, difficultyCleared: { w1: difficulty } });
     }
     await accounts.login('Dee', '1');
     const scores = accounts.highscores();

@@ -2,7 +2,7 @@ import { bossLivesFor, difficultySettings, enemyQuota, type DifficultySettings }
 import { absorbDamage, bulkBonus, tickBuffs, type PlayerBuffs, type Spell } from './buffs';
 import { isCorrect } from './game';
 import type { Level, Word } from './types';
-import { stepHarvester, HARVESTER_RADIUS, type Harvester } from './harvester';
+import { stepHarvester, HARVESTER_RADIUS, type Harvester, type SpiceField } from './harvester';
 import type { Worm } from './worm';
 import type { Point, World } from './world';
 
@@ -13,6 +13,7 @@ export function nearestHarvester(harvesters: readonly Harvester[], from: Point):
   let best: Harvester | undefined;
   let bestDist = Infinity;
   for (const h of harvesters) {
+    if (h.status === 'idle') continue;
     const d = Math.hypot(from.x - h.pos.x, from.y - h.pos.y);
     if (d < bestDist) {
       best = h;
@@ -356,6 +357,10 @@ export interface BattleState {
   landed: Enemy[];
   /** The spice harvesters that are out. Enemies nearer to one than to the base go for it. */
   harvesters?: Harvester[];
+  /** Spice fields on the level; they shrink as they are harvested and vanish when empty. */
+  fields?: SpiceField[];
+  /** Enemies the harvester turrets killed during the last step. */
+  turretKills?: Enemy[];
   /** The Dune worm stalking a harvester, if one is near. */
   worm?: Worm;
   /** Seconds until the next worm may appear. */
@@ -534,13 +539,44 @@ export function stepBattle(
   const beams = state.beams.map((b) => ({ ...b, ttl: b.ttl - dt })).filter((b) => b.ttl > 0);
   const popups = [...state.popups.map((p) => ({ ...p, ttl: p.ttl - dt })).filter((p) => p.ttl > 0), ...lostPopups];
   let harvested = 0;
+  const mined = new Map<number, number>();
   harvesters = harvesters.map((h) => {
-    const stepped = stepHarvester(h, dt, world);
+    const stepped = stepHarvester(h, dt, world, state.fields ?? []);
+    if (stepped.mined > 0 && h.fieldId !== undefined) mined.set(h.fieldId, (mined.get(h.fieldId) ?? 0) + stepped.mined);
     if (stepped.delivered > 0) {
       harvested += stepped.delivered;
       popups.push({ pos: { x: 0, y: -world.base.wallRadius - 10 }, amount: stepped.delivered, ttl: POPUP_SECONDS });
     }
     return stepped.harvester;
+  });
+  // Harvester turrets shoot the nearest enemy in range; the game pays half the gold and exp for their kills.
+  const turretKills: Enemy[] = [];
+  harvesters = harvesters.map((h) => {
+    if (!h.turret || h.status === 'idle') return h;
+    const cooldown = h.turret.cooldown - dt;
+    if (cooldown > 0) return { ...h, turret: { ...h.turret, cooldown } };
+    let target: Enemy | undefined;
+    let best = h.turret.radius;
+    for (const e of enemies) {
+      const d = Math.hypot(e.pos.x - h.pos.x, e.pos.y - h.pos.y);
+      if (d <= best && !isShielded(e)) {
+        target = e;
+        best = d;
+      }
+    }
+    if (!target) return { ...h, turret: { ...h.turret, cooldown: 0 } };
+    const dealt = h.turret.damage;
+    const index = enemies.indexOf(target);
+    beams.push({ target: { ...target.pos }, ttl: BEAM_SECONDS, from: { ...h.pos } });
+    popups.push(damagePopup(target.pos, dealt, false));
+    if (target.lives <= dealt) {
+      enemies.splice(index, 1);
+      turretKills.push(target);
+      explosions.push({ pos: { ...target.pos }, ttl: EXPLOSION_SECONDS });
+    } else {
+      enemies[index] = { ...target, lives: target.lives - dealt };
+    }
+    return { ...h, turret: { ...h.turret, cooldown: h.turret.interval } };
   });
   let { nextId, spawnTimer, bossSpawned, bossShotTimer } = state;
   const elapsed = (state.elapsed ?? 0) + dt;
@@ -648,6 +684,9 @@ export function stepBattle(
   const next: BattleState = { ...state, elapsed, enemies, beams, explosions, blasts, missed, popups, baseHealth, spawnTimer, nextId, bossSpawned, bossCount, bossShotTimer, freeze, afterFreeze, slowTtl, slowFactor, warpTtl, taunt, landed, harvested, buffs: tickBuffs(buffs, dt) };
   if (harvesters.length > 0) next.harvesters = harvesters;
   else delete next.harvesters;
+  if (turretKills.length > 0) next.turretKills = turretKills;
+  else delete next.turretKills;
+  if (state.fields) next.fields = state.fields.map((f) => ({ ...f, units: f.units - (mined.get(f.id) ?? 0) })).filter((f) => f.units > 1e-6);
   return next;
 }
 

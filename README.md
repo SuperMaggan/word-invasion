@@ -66,6 +66,11 @@ A Dune 2 style harvester drives from the base to a spice field, fills up (10 spi
 - **Harvester armour** (10 levels, from 150) – +1 life.
 - **Spice hopper** (10 levels, from 200) – +2 spice capacity.
 - **Repair crew** (10 levels, from 100) – heals 1 life per 5 spice brought back, per level.
+- **Turret** (10 levels, from 300) – mounts a gun on every harvester; +1 damage per level. Kills pay half the usual gold and exp.
+- **Turret speed** (10 levels, from 250) – faster shots (5 s down to 0.5 s).
+- **Turret range** (10 levels, from 200) – +15 range per level (from 100).
+
+Spice fields hold 15 units plus 5 per difficulty level: a field shrinks as it is harvested and disappears when empty. The number of fields is random and grows with difficulty. A harvester with no field left waits at the base.
 
 **Dune worm:** now and then, while a harvester is out in the field, the ground under it bubbles and a word appears with a 6 second countdown. Type the word to drive the worm off; otherwise it bursts out and eats the harvester. The worm only targets harvesters, and is not part of the level's kill quota.
 

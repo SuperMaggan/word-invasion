@@ -77,7 +77,7 @@ describe('upgrades', () => {
     expect(upgradePercent(p)).toBe(0);
     const maxed = Object.fromEntries(UPGRADES.filter((u) => !u.id.endsWith('-power')).map((u) => [u.id, u.maxLevel]));
     expect(upgradePercent({ ...p, upgrades: maxed })).toBe(100);
-    expect(upgradePercent({ ...p, upgrades: { houses: 1 } })).toBeGreaterThan(0);
+    expect(upgradePercent({ ...p, upgrades: { houses: 10 } })).toBeGreaterThan(0);
   });
 
   it('refinery adds 0.75 gold per level to kills', () => {

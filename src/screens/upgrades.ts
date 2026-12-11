@@ -24,6 +24,9 @@ const BASE_EFFECTS: Record<string, (level: number) => string> = {
   'harvester-life': (l) => `${1 + l} ${l === 0 ? 'life' : 'lives'}`,
   'harvester-capacity': (l) => `${10 + 2 * l} spice`,
   'harvester-heal': (l) => `${l} ${l === 1 ? 'life' : 'lives'} / 5 spice`,
+  'harvester-turret-damage': (l) => (l === 0 ? 'no turret' : `${l} damage`),
+  'harvester-turret-speed': (l) => `1 shot / ${(5 - 0.45 * l).toFixed(2).replace(/\.?0+$/, '')} s`,
+  'harvester-turret-radius': (l) => `${100 + 15 * l} range`,
 };
 
 function effectLine(id: string, level: number, maxLevel: number): string {

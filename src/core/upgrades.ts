@@ -764,11 +764,38 @@ export const UPGRADES: UpgradeDef[] = [
     baseCost: 100,
     growth: 1.5,
   },
+  {
+    id: 'harvester-turret-damage',
+    sectionId: 'harvester',
+    name: 'Turret',
+    description: 'Mounts a turret on every harvester. Each level adds 1 damage per shot.',
+    maxLevel: 10,
+    baseCost: 300,
+    growth: 1.5,
+  },
+  {
+    id: 'harvester-turret-speed',
+    sectionId: 'harvester',
+    name: 'Turret speed',
+    description: 'Each level makes the harvester turret fire faster. Needs the Turret.',
+    maxLevel: 10,
+    baseCost: 250,
+    growth: 1.5,
+  },
+  {
+    id: 'harvester-turret-radius',
+    sectionId: 'harvester',
+    name: 'Turret range',
+    description: 'Each level adds range to the harvester turret. Needs the Turret.',
+    maxLevel: 10,
+    baseCost: 200,
+    growth: 1.5,
+  },
 ];
 
 /** The player's harvester upgrade levels. */
 export function harvesterLevelsOf(profile: PlayerProfile): HarvesterLevels {
-  return { count: upgradeLevel(profile, 'harvester-count'), gold: upgradeLevel(profile, 'harvester-gold'), life: upgradeLevel(profile, 'harvester-life'), capacity: upgradeLevel(profile, 'harvester-capacity'), heal: upgradeLevel(profile, 'harvester-heal') };
+  return { count: upgradeLevel(profile, 'harvester-count'), gold: upgradeLevel(profile, 'harvester-gold'), life: upgradeLevel(profile, 'harvester-life'), capacity: upgradeLevel(profile, 'harvester-capacity'), heal: upgradeLevel(profile, 'harvester-heal'), turretDamage: upgradeLevel(profile, 'harvester-turret-damage'), turretSpeed: upgradeLevel(profile, 'harvester-turret-speed'), turretRadius: upgradeLevel(profile, 'harvester-turret-radius') };
 }
 
 /** Starting lives for a battle: 3 plus 1 per Lives level. */

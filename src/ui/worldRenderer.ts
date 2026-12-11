@@ -118,7 +118,7 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     drawHarvester(
       ctx,
       { slot: 0, status: 'returning', pos: { x: 0, y: 0 }, spice: 6, capacity: 10, lives: 1, maxLives: 1, speed: 0, value: 1, heal: 0 },
-      { seed: 0 } as World,
+      [],
       0,
     );
   } else if (upgradeId.startsWith('harvester-')) {
@@ -126,7 +126,7 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#e0872e';
-    ctx.fillText({ 'harvester-gold': '💰', 'harvester-life': '🛡', 'harvester-capacity': '🛢', 'harvester-heal': '🔧' }[upgradeId] ?? '', 0, 2);
+    ctx.fillText({ 'harvester-gold': '💰', 'harvester-life': '🛡', 'harvester-capacity': '🛢', 'harvester-heal': '🔧', 'harvester-turret-damage': '🎯', 'harvester-turret-speed': '⚡', 'harvester-turret-radius': '📡' }[upgradeId] ?? '', 0, 2);
   } else if (upgradeId === 'wall') {
     // A section of the real wall, seen from the base side.
     ctx.translate(0, 26);
@@ -151,7 +151,7 @@ export function drawUpgradeIcon(canvas: HTMLCanvasElement, upgradeId: string, le
     ctx.fillStyle = style[0]!;
     ctx.fillText(style[1]!, 0, 2);
   }
-  if (['factory', 'laser', 'bank', 'houses', 'refinery', 'wall', 'lives', 'harvester-count', 'harvester-gold', 'harvester-life', 'harvester-capacity', 'harvester-heal'].includes(upgradeId) && level > 0) {
+  if (['factory', 'laser', 'bank', 'houses', 'refinery', 'wall', 'lives', 'harvester-count', 'harvester-gold', 'harvester-life', 'harvester-capacity', 'harvester-heal', 'harvester-turret-damage', 'harvester-turret-speed', 'harvester-turret-radius'].includes(upgradeId) && level > 0) {
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.fillStyle = level > 10 ? '#49345f' : 'rgba(43, 33, 22, 0.9)';
@@ -382,9 +382,9 @@ export function renderWorld(canvas: HTMLCanvasElement, world: World, overlay?: O
     drawFactory(ctx, overlay.factory ?? 0, overlay.time);
     drawBanner(ctx, overlay.avatar, overlay.time);
     const out = overlay.battle.harvesters ?? [];
-    if (overlay.harvesterLevel || out.length > 0) drawSpiceField(ctx, world, overlay.time);
+    for (const f of overlay.battle.fields ?? []) drawSpiceField(ctx, f, overlay.time);
     if (overlay.battle.worm) drawWorm(ctx, overlay.battle.worm, overlay.time);
-    for (const h of out) drawHarvester(ctx, h, world, overlay.time);
+    for (const h of out) if (h.status !== 'idle') drawHarvester(ctx, h, overlay.battle.fields ?? [], overlay.time);
     drawHouses(ctx, overlay);
     drawBeams(ctx, overlay.battle, overlay.laser ?? 0);
     for (const e of overlay.battle.enemies) {
