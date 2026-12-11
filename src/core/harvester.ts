@@ -96,15 +96,39 @@ export function spiceFieldCount(difficultyLevel: number, rand: () => number = Ma
   return 1 + Math.floor(rand() * max);
 }
 
-/** Scatters `count` fields around the base, evenly spread in angle with some jitter. Each holds 15 units plus 5 per difficulty level. */
+/** Scatters `count` fields around the base, evenly spread in angle with some jitter. Each holds 15 units plus 5 per difficulty level, varied by up to 40%. */
 export function generateSpiceFields(world: World, count: number, difficultyLevel: number, rand: () => number = Math.random): SpiceField[] {
   const start = spiceFieldAngle(world);
-  const units = 15 + 5 * difficultyLevel;
   return Array.from({ length: count }, (_, id) => {
     const angle = start + (id / count) * Math.PI * 2 + (rand() - 0.5) * 0.5;
     const distance = SPICE_FIELD_DISTANCE * (0.8 + rand() * 0.4);
+    const units = fieldUnits(difficultyLevel, rand);
     return { id, pos: { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance }, units, maxUnits: units };
   });
+}
+
+export const NEW_FIELD_SECONDS = 40;
+
+function fieldUnits(difficultyLevel: number, rand: () => number): number {
+  return Math.max(1, Math.round((15 + 5 * difficultyLevel) * (0.6 + rand() * 0.8)));
+}
+
+/** A fresh field at a random spot, placed as far as possible from the existing ones. */
+export function spawnSpiceField(fields: readonly SpiceField[], difficultyLevel: number, rand: () => number = Math.random): SpiceField {
+  let best: Point = { x: SPICE_FIELD_DISTANCE, y: 0 };
+  let bestGap = -1;
+  for (let i = 0; i < 8; i++) {
+    const angle = rand() * Math.PI * 2;
+    const distance = SPICE_FIELD_DISTANCE * (0.8 + rand() * 0.4);
+    const pos = { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance };
+    const gap = Math.min(Infinity, ...fields.map((f) => Math.hypot(f.pos.x - pos.x, f.pos.y - pos.y)));
+    if (gap > bestGap) {
+      best = pos;
+      bestGap = gap;
+    }
+  }
+  const units = fieldUnits(difficultyLevel, rand);
+  return { id: Math.max(-1, ...fields.map((f) => f.id)) + 1, pos: best, units, maxUnits: units };
 }
 
 const LANES = [0, 1, -1];

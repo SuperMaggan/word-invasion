@@ -12,7 +12,7 @@ import { dropArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loa
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
-import { freeSlot, generateSpiceFields, sendHarvester, spiceFieldCount } from '../core/harvester';
+import { freeSlot, generateSpiceFields, NEW_FIELD_SECONDS, sendHarvester, spawnSpiceField, spiceFieldCount } from '../core/harvester';
 import { dispelWorm, stepWorm } from '../core/worm';
 import { attachTouchInput } from '../ui/touchInput';
 import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTML, useWorldTheme, DIRECTION_KEY, isReversed, getLevel, gameSpeed, cycleGameSpeed } from '../app/context';
@@ -124,6 +124,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   let factoryEarned = 0;
   let droppedArtifact: ArtifactDef | undefined;
   let factoryClock = 0;
+  let fieldClock = 0;
   let drainCarry = 0;
   let fury: Fury = NO_FURY;
   let breathSpent = false;
@@ -388,6 +389,13 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       void repo.save(profile);
     }
     factoryClock += dt;
+    if (harvesterCount > 0) {
+      fieldClock += dt;
+      if (fieldClock >= NEW_FIELD_SECONDS) {
+        fieldClock -= NEW_FIELD_SECONDS;
+        battle = { ...battle, fields: [...(battle.fields ?? []), spawnSpiceField(battle.fields ?? [], settings.level)] };
+      }
+    }
     while (factoryClock >= FACTORY_SECONDS) {
       factoryClock -= FACTORY_SECONDS;
       const gold = factoryGold(profile);

@@ -70,7 +70,7 @@ A Dune 2 style harvester drives from the base to a spice field, fills up (10 spi
 - **Turret speed** (10 levels, from 250) – faster shots (5 s down to 0.5 s).
 - **Turret range** (10 levels, from 200) – +15 range per level (from 100).
 
-Spice fields hold 15 units plus 5 per difficulty level: a field shrinks as it is harvested and disappears when empty. The number of fields is random and grows with difficulty. A harvester with no field left waits at the base.
+Spice fields hold 15 units plus 5 per difficulty level (varied by up to 40%) and a new field appears every 40 s: a field shrinks as it is harvested and disappears when empty. The number of fields is random and grows with difficulty. A harvester with no field left waits at the base.
 
 **Dune worm:** now and then, while a harvester is out in the field, the ground under it bubbles and a word appears with a 6 second countdown. Type the word to drive the worm off; otherwise it bursts out and eats the harvester. The worm only targets harvesters, and is not part of the level's kill quota.
 
