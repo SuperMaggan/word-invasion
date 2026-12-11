@@ -34,6 +34,6 @@ describe('achievements and titles', () => {
       achievementIds: ['first-victory'],
       selectedTitleId: 'first-victory',
     };
-    expect(playerBaseLabel(profile)).toBe('Defender · 🛡 Tank · Player');
+    expect(playerBaseLabel(profile)).toBe('🛡 Defender Player');
   });
 });

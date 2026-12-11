@@ -3,7 +3,7 @@ import { abilityStatuses, castMage, mageFollowups, lastBreath, activatePickup, b
 import { empowerBonus } from '../core/buffs';
 import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
 import { addGold, applyAnswer, clearDifficulty } from '../core/game';
-import { allBossesSlain, chainStrike, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing, cleave, bloodbath, strike, quake } from '../core/battle';
+import { allBossesSlain, ARTIFACT_POPUP_SECONDS, chainStrike, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing, cleave, bloodbath, strike, quake } from '../core/battle';
 import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
@@ -21,6 +21,7 @@ import { PLAYER_ID, ME, MAX_FIELD_STRETCH, repo, levels, world, root, CANVAS_HTM
 import { showBaseBehind, showIntro } from './intro';
 import { showUpgrade } from './upgrades';
 import { showWeekSelect } from './weekSelect';
+import { showCompletionSplash } from '../ui/completionSplash';
 
 export async function startLevel(profile: PlayerProfile, levelId: string, difficulty = 1): Promise<void> {
   const level = await getLevel(levelId);
@@ -199,7 +200,9 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     document.removeEventListener('keydown', onKey);
   };
 
-  const finish = async (message: string, won = false) => {
+  let pendingFinish: { message: string; won: boolean; remaining: number } | null = null;
+  const finishImmediately = async (message: string, won = false) => {
+    const splash = showCompletionSplash(root, { outcome: won ? 'win' : 'loss' });
     stop();
     profile = commitRun(profile, levelId, level.words, run, won);
     let interest = 0;
@@ -214,13 +217,56 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     profile = updateAchievements(profile);
     await repo.save(profile);
+    await splash;
     if (won) {
-      void showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, harvesterGold: harvesterEarned, interest, firstClearGold, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
+      await showLevelComplete(profile, levelId, settings.level, { stats: run, killGold, killExp, factoryGold: factoryEarned, harvesterGold: harvesterEarned, interest, firstClearGold, ...(droppedArtifact ? { artifact: droppedArtifact } : {}) });
       return;
     }
     root.innerHTML = `<div class="screen"><h1>${level.name}</h1><p>${message}</p><div><button id="again">Play again</button> <button id="back">Back</button></div></div>`;
     root.querySelector('#again')!.addEventListener('click', () => void startLevel(profile, levelId, settings.level));
     root.querySelector('#back')!.addEventListener('click', () => void showWeekSelect(profile, level.worldId));
+  };
+
+  const finish = async (message: string, won = false) => {
+    if (pendingFinish) return;
+    const artifactPopupTime = Math.max(0, ...battle.popups.filter((popup) => popup.icon).map((popup) => popup.ttl));
+    if (artifactPopupTime > 0) {
+      pendingFinish = { message, won, remaining: artifactPopupTime };
+      return;
+    }
+    await finishImmediately(message, won);
+  };
+
+  if (import.meta.env.DEV) {
+    const devWin = document.createElement('button');
+    devWin.type = 'button';
+    devWin.className = 'dev-win';
+    devWin.tabIndex = -1;
+    devWin.textContent = 'Win (dev)';
+    devWin.addEventListener('mousedown', (e) => e.preventDefault());
+    devWin.addEventListener('click', () => {
+      if (paused || pendingFinish) return;
+      if (settings.boss) {
+        battle = { ...battle, enemies: battle.enemies.filter((enemy) => !isBoss(enemy.type)) };
+        void finish('Boss defeated! Level complete!', true);
+        return;
+      }
+      const quota = enemyQuota(settings.level, level.words.length);
+      for (const word of level.words) {
+        if (sessionMastered.length >= quota) break;
+        sessionMastered.push(word.id);
+      }
+      void finish('Level complete!', true);
+    });
+    root.querySelector('.battle')!.append(devWin);
+  }
+
+  const showArtifactDrop = (artifact: ArtifactDef, enemy: Enemy) => {
+    droppedArtifact = artifact;
+    battle = {
+      ...battle,
+      popups: [...battle.popups, { pos: enemy.pos, amount: 0, icon: artifact.icon, ttl: ARTIFACT_POPUP_SECONDS }],
+    };
   };
 
   function onKey(e: KeyboardEvent): void {
@@ -230,7 +276,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       e.preventDefault();
       return;
     }
-    if (paused) return;
+    if (paused || pendingFinish) return;
     if (e.key === 'Enter') {
       submit();
       typed = '';
@@ -245,6 +291,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   }
 
   function submit(): void {
+    if (pendingFinish) return;
     const driven = dispelWorm(battle, typed);
     if (driven) {
       battle = driven;
@@ -382,7 +429,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
           const common = dropArtifact(profile, Math.random, 'common');
           if (common) {
             profile = common.profile;
-            droppedArtifact = common.artifact;
+            showArtifactDrop(common.artifact, enemy);
           }
         }
       }
@@ -394,7 +441,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
           : dropArtifact(profile, Math.random, 'boss');
         if (drop) {
           profile = drop.profile;
-          droppedArtifact = drop.artifact;
+          showArtifactDrop(drop.artifact, bossKill.enemy);
         }
         void repo.save(profile);
         if (allBossesSlain(battle, settings)) void finish('Boss defeated! Level complete!', true);
@@ -402,10 +449,39 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
   }
 
+  const renderFrame = (now: number) => renderWorld(canvas, world, {
+    battle,
+    typed,
+    gold: profile.gold,
+    houses: upgradeLevel(profile, 'houses'),
+    refinery: upgradeLevel(profile, 'refinery'),
+    wall: upgradeLevel(profile, 'wall'),
+    laser: upgradeLevel(profile, 'laser'),
+    factory: upgradeLevel(profile, 'factory'),
+    harvesterLevel: harvesterCount,
+    artifacts: equippedArtifacts(profile),
+    playerLabel: playerBaseLabel(profile),
+    ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
+    time: now / 1000,
+  });
+
   const tick = (now: number) => {
     const realDt = Math.min((now - last) / 1000, 0.1);
     const dt = realDt * speed;
     last = now;
+    if (pendingFinish) {
+      pendingFinish.remaining -= dt;
+      battle = { ...battle, popups: battle.popups.map((popup) => ({ ...popup, ttl: popup.ttl - dt })).filter((popup) => popup.ttl > 0) };
+      renderFrame(now);
+      if (pendingFinish.remaining <= 0) {
+        const { message, won } = pendingFinish;
+        pendingFinish = null;
+        void finishImmediately(message, won);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+      return;
+    }
     run.seconds += realDt;
     scholarBonusSeconds = Math.max(0, scholarBonusSeconds - dt);
     critHealCooldown = Math.max(0, critHealCooldown - dt);
@@ -484,23 +560,10 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     updateAbilities(abilityStatuses(battle, ME, abilityKinds));
     killCount.textContent = `${settings.boss ? 0 : sessionMastered.length}/${totalEnemies}`;
-    renderWorld(canvas, world, {
-      battle,
-      typed,
-      gold: profile.gold,
-      houses: upgradeLevel(profile, 'houses'),
-      refinery: upgradeLevel(profile, 'refinery'),
-      wall: upgradeLevel(profile, 'wall'),
-      laser: upgradeLevel(profile, 'laser'),
-      factory: upgradeLevel(profile, 'factory'),
-      harvesterLevel: harvesterCount,
-      artifacts: equippedArtifacts(profile),
-      playerLabel: playerBaseLabel(profile),
-      ...(profile.id !== PLAYER_ID ? { avatar: avatarOf(profile) } : {}),
-      time: now / 1000,
-    });
+    renderFrame(now);
     if (isDefeated(battle)) {
       void finish('The base has fallen!');
+      if (pendingFinish) frame = requestAnimationFrame(tick);
       return;
     }
     frame = requestAnimationFrame(tick);
@@ -513,7 +576,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   });
   root.querySelector('#resume')!.addEventListener('click', togglePause);
   canvas.addEventListener('pointerdown', (ev) => {
-    if (paused) return;
+    if (paused || pendingFinish) return;
     const hit = cloudHit(battle, canvasToWorld(canvas, world.size, ev.clientX, ev.clientY));
     if (!hit) return;
     const clicked = clickCloudWord(battle, hit.enemyId, hit.index);
@@ -523,7 +586,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   document.addEventListener('keydown', onKey);
   attachTouchInput(root.querySelector<HTMLElement>('.battle')!, {
     onText: (text) => {
-      if (!paused) typed = text;
+      if (!paused && !pendingFinish) typed = text;
     },
     onSubmit: () => {
       if (!paused) submit();
@@ -560,7 +623,7 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
   const nextLevel = difficulty >= MAX_DIFFICULTY ? list[index + 1] : undefined;
   const canContinue = difficulty < MAX_DIFFICULTY || nextLevel !== undefined;
 
-  root.innerHTML = `<div class="screen"><h1>Level complete!</h1><p></p><table class="stats"></table>
+  root.innerHTML = `<div class="screen level-complete-details"><h1>Level complete!</h1><p></p><table class="stats"></table>
     <p class="gold total"><span class="coin"></span>+${total} gold</p>
     <p class="artifact-drop" hidden></p>
     <div><button id="menu">Menu</button> <button id="upgrades">Upgrades</button> <button id="next"${canContinue ? '' : ' disabled'}>Next</button></div></div>`;

@@ -110,6 +110,14 @@ describe('co-op', () => {
     expect(result.match.players.map((p) => p.kills)).toEqual([0, enemy.lives <= 1 ? 1 : 0]);
   });
 
+  it('records co-op kill ownership and position for server-side artifact rolls', () => {
+    const m = createMatch('coop', level, 1, players, () => 0.5);
+    const enemy = { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 25, y: -40 }, lives: 1, maxLives: 1 };
+    const battle = { ...m.battles[TEAM]!, enemies: [enemy] };
+    const result = submitAnswer({ ...m, battles: { ...m.battles, [TEAM]: battle } }, 'B', 'aa');
+    expect(result.match.artifactKills).toEqual([{ playerId: 'B', enemyType: 'crawler', pos: enemy.pos }]);
+  });
+
   it('is won once the team has slain the quota', () => {
     let m = createMatch('coop', level, 1, players, () => 0.5);
     const quota = Math.round(level.words.length * 1.2 ** (players.length - 1));

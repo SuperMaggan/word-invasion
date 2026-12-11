@@ -180,12 +180,9 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
     return `<span class="slot${def ? ' filled' : ''}${def ? ` ${artifactTier(def)}` : ''}"${def ? ` title="${def.name}"` : ''}>${def ? def.icon : ''}</span>`;
   }).join('');
   const found = ARTIFACTS.filter((a) => owned.includes(a.id)).length;
-  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}<span class="artifact-found">Found ${found}/${ARTIFACTS.length}</span></div><div class="artifact-filters"><label>Tier <select class="artifact-tier-filter" aria-label="Filter artifacts by tier"><option value="all">All tiers</option><option value="common">Common</option><option value="boss">Boss</option><option value="epic">Epic</option><option value="mythic">Mythic</option></select></label><label>Focus <select class="artifact-focus-filter" aria-label="Filter artifacts by focus"><option value="all">All focuses</option><option value="offense">Offense</option><option value="defense">Defense</option><option value="economy">Economy</option><option value="harvester">Harvester</option><option value="control">Control</option><option value="hybrid">Hybrid</option></select></label></div><div class="artifact-grid"></div><p class="desc artifact-detail">Select an artifact to view its effect, trigger, and drop source.</p><p class="desc artifact-rates">Drop chances by tier: ${['common', 'boss', 'epic', 'mythic'].map((tier) => { const def = ARTIFACTS.find((a) => artifactTier(a) === tier); return def ? artifactSource(def) : ''; }).join(' ')}</p>`;
+  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}<span class="artifact-found">Found ${found}/${ARTIFACTS.length}</span></div><div class="artifact-grid"></div><p class="desc artifact-detail">Select an artifact to view its effect, trigger, and drop source.</p><p class="desc artifact-rates">Drop chances by tier: ${['common', 'boss', 'epic', 'mythic'].map((tier) => { const def = ARTIFACTS.find((a) => artifactTier(a) === tier); return def ? artifactSource(def) : ''; }).join(' ')}</p>`;
   const grid = panel.querySelector('.artifact-grid')!;
   const detail = panel.querySelector<HTMLElement>('.artifact-detail')!;
-  const tierFilter = panel.querySelector<HTMLSelectElement>('.artifact-tier-filter')!;
-  const focusFilter = panel.querySelector<HTMLSelectElement>('.artifact-focus-filter')!;
-  const tiles: HTMLButtonElement[] = [];
   for (const def of artifacts) {
     const isOwned = owned.includes(def.id);
     const isActive = active.includes(def.id);
@@ -214,16 +211,7 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
       showUpgrade(next, onBack, 'artifacts');
     });
     grid.append(tile);
-    tiles.push(tile);
   }
-  const applyFilters = () => {
-    for (let i = 0; i < tiles.length; i++) {
-      const def = artifacts[i]!;
-      tiles[i]!.hidden = (tierFilter.value !== 'all' && tierFilter.value !== artifactTier(def)) || (focusFilter.value !== 'all' && focusFilter.value !== def.focus);
-    }
-  };
-  tierFilter.addEventListener('change', applyFilters);
-  focusFilter.addEventListener('change', applyFilters);
   const initialDetail = ARTIFACTS.find((a) => active.includes(a.id)) ?? ARTIFACTS.find((a) => owned.includes(a.id));
   if (initialDetail) detail.textContent = `${initialDetail.name} — ${initialDetail.description} Focus: ${focusNames[initialDetail.focus]}.${active.includes(initialDetail.id) ? ' Equipped.' : ''} ${artifactSource(initialDetail)}`;
   return panel;

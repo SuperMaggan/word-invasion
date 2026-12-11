@@ -98,8 +98,8 @@ export function playerBaseLabel(profile: PlayerProfile): string {
   const selectedTitle = selectedAchievementTitle(profile);
   const playerClass = CLASSES.find((classDef) => classDef.id === profile.playerClass);
   return [
+    playerClass?.icon,
     selectedTitle?.title,
-    playerClass ? `${playerClass.icon} ${playerClass.name}` : undefined,
     profile.name,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' ');
 }

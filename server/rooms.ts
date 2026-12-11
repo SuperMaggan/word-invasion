@@ -1,5 +1,6 @@
 import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, submitClick, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
+import { isBoss } from '../src/core/battle';
 import type { Level } from '../src/core/types';
 import { ARTIFACTS, normalizeActiveArtifacts, rollCoopDropRolls, type Loadout } from '../src/core/upgrades';
 import { createWorld } from '../src/core/world';
@@ -116,7 +117,7 @@ export class RoomManager {
     for (const room of this.rooms.values()) {
       if (!room.match) continue;
       room.match = stepMatch(room.match, dt, world, this.rand);
-      if (room.match.over) this.rollDrops(room, room.match);
+      this.sendArtifactDrops(room);
       this.broadcastState(room);
       if (room.match.over) {
         this.rate(room, room.match.over.winner);
@@ -183,6 +184,7 @@ export class RoomManager {
     if (!entry?.room.match) return;
     const result = submitAnswer(entry.room.match, entry.id, String(text).slice(0, 100), this.rand);
     entry.room.match = result.match;
+    this.sendArtifactDrops(entry.room);
     if (result.gold > 0 && entry.room.mode === 'coop') {
       const share = coopGoldShare(result.gold, entry.room.members.length);
       for (const m of entry.room.members) {
@@ -201,14 +203,21 @@ export class RoomManager {
     if (result.outcome !== 'miss') conn.send({ t: 'feedback', outcome: result.outcome, gold: 0 });
   }
 
-  /** Co-op artifact drops are rolled here, not on the client, and sent before the final state. */
-  private rollDrops(room: Room, match: Match): void {
-    if (room.mode !== 'coop' || !match.over) return;
-    const won = match.over.winner !== null;
-    const bosses = won && match.difficulty.boss ? match.difficulty.bosses : [];
-    for (const m of room.members) {
-      const kills = match.players.find((p) => p.id === m.id)?.kills ?? 0;
-      m.conn.send({ t: 'drops', rolls: rollCoopDropRolls(bosses, kills, this.rand) });
+  /** Rolls each co-op drop at the kill and sends it only to the player(s) who should receive it. */
+  private sendArtifactDrops(room: Room): void {
+    const match = room.match;
+    if (!match) return;
+    const kills = match.artifactKills ?? [];
+    if (kills.length === 0) return;
+    room.match = { ...match, artifactKills: [] };
+    if (room.mode !== 'coop') return;
+    for (const kill of kills) {
+      const boss = isBoss(kill.enemyType);
+      const rolls = rollCoopDropRolls(boss ? [kill.enemyType] : [], boss ? 0 : 1, this.rand);
+      const recipients = boss ? room.members : room.members.filter((member) => member.id === kill.playerId);
+      for (const recipient of recipients) {
+        for (const roll of rolls) recipient.conn.send({ t: 'artifact-drop', roll, pos: kill.pos });
+      }
     }
   }
 

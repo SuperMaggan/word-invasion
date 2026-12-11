@@ -1,8 +1,10 @@
-import { ANSWER_SECONDS, BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
+import { ANSWER_SECONDS, ARTIFACT_POPUP_SECONDS, BLAST_SECONDS, EXPLOSION_SECONDS, MISSED_ANSWER_SECONDS, POPUP_SECONDS, type Beam, type BattleState, type Pickup } from '../core/battle';
 import { isSpell, SPELL_COLORS, SPELL_ICONS } from '../core/buffs';
 import { type World } from '../core/world';
 import { laserLook } from './defense';
 import { drawHarvester } from './harvester';
+
+type PopupCanvas = Pick<CanvasRenderingContext2D, 'save' | 'restore' | 'font' | 'textAlign' | 'textBaseline' | 'globalAlpha' | 'lineWidth' | 'lineJoin' | 'strokeStyle' | 'fillStyle' | 'strokeText' | 'fillText'>;
 
 export function drawBlasts(ctx: CanvasRenderingContext2D, battle: BattleState): void {
   ctx.save();
@@ -73,12 +75,24 @@ export function drawMissedAnswers(ctx: CanvasRenderingContext2D, battle: BattleS
   ctx.restore();
 }
 
-export function drawGoldPopups(ctx: CanvasRenderingContext2D, battle: BattleState): void {
+export function drawGoldPopups(ctx: PopupCanvas, battle: BattleState): void {
   ctx.save();
   ctx.font = 'bold 26px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const p of battle.popups) {
+    if (p.icon) {
+      const t = 1 - p.ttl / ARTIFACT_POPUP_SECONDS;
+      const x = p.pos.x + 28;
+      const y = p.pos.y - 48 - t * 58;
+      ctx.globalAlpha = Math.min(1, p.ttl / (ARTIFACT_POPUP_SECONDS * 0.25));
+      ctx.font = '30px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#4b3100';
+      ctx.strokeText(p.icon, x, y);
+      ctx.fillText(p.icon, x, y);
+      continue;
+    }
     if (p.answer !== undefined) {
       const at = 1 - p.ttl / ANSWER_SECONDS;
       ctx.font = 'bold 24px system-ui, sans-serif';

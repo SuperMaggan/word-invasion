@@ -22,7 +22,7 @@ import { showAdmin } from './admin';
 import { showStatistics } from './statistics';
 import { showQuests } from './quests';
 import { claimableQuests, ensureDailyQuests } from '../core/quests';
-import { updateAchievements } from '../core/achievements';
+import { selectedAchievementTitle, updateAchievements } from '../core/achievements';
 import { showAchievements } from './achievements';
 import { showWorldManager } from './worlds';
 import { showWeekSelect } from './weekSelect';
@@ -305,7 +305,8 @@ export function renderAccount(box: HTMLElement, profile: PlayerProfile): void {
     who.innerHTML = `<span class="avatar"></span> `;
     const classIcon = CLASSES.find((c) => c.id === profile.playerClass)?.icon;
     who.querySelector('.avatar')!.textContent = classIcon ? ` ` : avatarOf(profile);
-    who.append(profile.name);
+    const title = selectedAchievementTitle(profile)?.title;
+    who.append(title ? `${title} ${profile.name}` : profile.name);
     const menu = document.createElement('div');
     menu.className = 'account-menu';
     menu.hidden = true;

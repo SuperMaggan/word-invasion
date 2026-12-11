@@ -5,6 +5,7 @@ import { battleKey, type Match, type MatchMode, type Outcome, spellKey } from '.
 import { enemyQuota } from '../core/difficulty';
 import type { ClassId, Word } from '../core/types';
 import type { DropRoll, Loadout } from '../core/upgrades';
+import type { Point } from '../core/world';
 
 export const MAX_PLAYERS = 4;
 export const DEFAULT_PORT = 8787;
@@ -81,10 +82,10 @@ export type ServerMessage =
     }
   | { t: 'state'; snapshot: MatchSnapshot }
   | { t: 'feedback'; outcome: Outcome; gold: number; exp?: number }
+  /** A server-rolled artifact drop, sent only to its recipient(s) at the defeated enemy's position. */
+  | { t: 'artifact-drop'; roll: DropRoll; pos: Point }
   /** Sent to a logged-in player when a versus match changes their rating. */
   | { t: 'rating'; delta: number; rating: number }
-  /** Sent just before a co-op match ends: the artifact drops the server rolled for this player. */
-  | { t: 'drops'; rolls: DropRoll[] }
   | { t: 'closed' }
   | { t: 'error'; message: string };
 

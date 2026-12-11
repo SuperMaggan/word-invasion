@@ -70,7 +70,7 @@ export async function showHighscores(profile: PlayerProfile, tab: Board = 'diffi
       row.insertCell().textContent = String(i + 1);
       const cls = CLASSES.find((c) => c.id === s.playerClass);
       const nameCell = row.insertCell();
-      nameCell.textContent = `${cls?.icon ?? '👶'} ${s.name}${s.title ? ` · ${s.title}` : ''}`;
+      nameCell.textContent = `${cls?.icon ?? '👶'} ${s.title ? `${s.title} ` : ''}${s.name}`;
       nameCell.title = [cls?.name, s.title].filter(Boolean).join(' · ') || 'No class yet';
       row.insertCell().textContent = board.value(s);
     });

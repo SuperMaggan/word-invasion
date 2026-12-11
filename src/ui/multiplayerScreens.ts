@@ -2,12 +2,12 @@ import type { LevelProvider } from '../levels/levelProvider';
 import { createAbilityBar } from './abilityBar';
 import { difficultySettings, MAX_DIFFICULTY } from '../core/difficulty';
 import { baseSlots, MATCH_VIEW, type MatchMode } from '../core/multiplayer';
-import { CLOUD_MATCH_SCALE, cloudHit } from '../core/battle';
+import { ARTIFACT_POPUP_SECONDS, CLOUD_MATCH_SCALE, cloudHit, type GoldPopup } from '../core/battle';
 import type { PlayerProfile } from '../core/types';
 import { markEnemiesSeen } from '../core/enemies';
 import { addExp } from '../core/experience';
 import { factoryGold, FACTORY_SECONDS, goldForKill, grantArtifact, interestOn, loadoutOf, type ArtifactDef, type DropRoll } from '../core/upgrades';
-import type { World } from '../core/world';
+import type { Point, World } from '../core/world';
 import { defaultServerUrl, GameClient } from '../net/client';
 import type { MatchSnapshot, RoomInfo, ServerMessage } from '../net/protocol';
 import { canvasToWorld, renderMatch } from './worldRenderer';
@@ -16,6 +16,7 @@ import { skullSvg } from './skullIcons';
 import { avatarOf } from './avatars';
 import { worldIconHtml } from './worldIcons';
 import { availableWorldIds, clearDifficulty, completeLevel, unlockedDifficultyForProfile } from '../core/game';
+import { showCompletionSplash } from './completionSplash';
 
 export interface MultiplayerDeps {
   root: HTMLElement;
@@ -63,6 +64,7 @@ function escapeHtml(text: string): string {
 interface MatchHandlers {
   onState(s: MatchSnapshot): void;
   onFeedback(outcome: string, gold: number, exp?: number): void;
+  onArtifactDrop(roll: DropRoll, pos: Point): void;
 }
 
 export function showMultiplayer(deps: MultiplayerDeps): void {
@@ -71,7 +73,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   let lobby: Lobby | null = null;
   let stopMatch: (() => void) | null = null;
   let matchHandlers: MatchHandlers | null = null;
-  /** While a result is on screen, lobby updates must not replace it. */
+  /** While a completion splash is on screen, lobby updates must not replace it. */
   let showingResult = false;
   let profile = deps.profile;
   /** Gold earned in the current match; added to the profile when the match ends or the player leaves. */
@@ -109,8 +111,29 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
   };
   /** Summary of the last finished match, shown on the room screen until the next one starts. */
   let lastResult = '';
-  let pendingDrops: DropRoll[] = [];
+  let matchDrops: ArtifactDef[] = [];
+  let pvpRating: { delta: number; rating: number } | null = null;
   let rooms: RoomInfo[] = [];
+
+  const pvpRatingText = (rating: { delta: number; rating: number }): string =>
+    rating.delta === 0
+      ? `PvP rating ${rating.rating} (unrated: too far apart)`
+      : `PvP rating ${rating.rating} · ${rating.delta > 0 ? '+' : ''}${rating.delta} victory points`;
+  const pvpPointsText = (delta: number): string => (delta === 0 ? 'Unrated match · no victory points' : `${delta > 0 ? '+' : ''}${delta} victory points`);
+  const updatePvpRating = () => {
+    if (!pvpRating) return;
+    const text = pvpRatingText(pvpRating);
+    if (lastResult) {
+      lastResult = lastResult.replace(/<p class="pvp-rating">[\s\S]*?<\/p>/, '').replace(/<\/div>$/, `<p class="pvp-rating">${escapeHtml(text)}</p></div>`);
+    }
+    const visibleRating = root.querySelector<HTMLElement>('.pvp-rating');
+    if (visibleRating) visibleRating.textContent = text;
+    const visiblePoints = root.querySelector<HTMLElement>('.level-complete-splash__points');
+    if (visiblePoints) {
+      visiblePoints.hidden = false;
+      visiblePoints.textContent = pvpPointsText(pvpRating.delta);
+    }
+  };
 
   /** Connects with the logged-in player's name and the saved or default server, then opens the room browser. */
   async function showConnect(error = ''): Promise<void> {
@@ -228,12 +251,11 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
       matchHandlers?.onState(msg.snapshot);
     } else if (msg.t === 'feedback') {
       matchHandlers?.onFeedback(msg.outcome, msg.gold, msg.exp);
-    } else if (msg.t === 'drops') {
-      pendingDrops = msg.rolls;
+    } else if (msg.t === 'artifact-drop') {
+      matchHandlers?.onArtifactDrop(msg.roll, msg.pos);
     } else if (msg.t === 'rating') {
-      // The lobby update that follows redraws the room with this line in the result.
-      const text = msg.delta === 0 ? `PvP rating ${msg.rating} (unrated: too far apart)` : `PvP rating ${msg.rating} (${msg.delta > 0 ? '+' : ''}${msg.delta})`;
-      lastResult = lastResult.replace(/<\/div>$/, `<p>${text}</p></div>`);
+      pvpRating = { delta: msg.delta, rating: msg.rating };
+      updatePvpRating();
     } else if (msg.t === 'closed') {
       showClosed();
     } else if (msg.t === 'error') {
@@ -415,6 +437,8 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     root.querySelector('.hint')!.textContent = 'Esc to leave';
     let typed = '';
     let snapshot: MatchSnapshot | null = null;
+    let artifactPopups: GoldPopup[] = [];
+    let pendingResult: MatchSnapshot | null = null;
     let frame = 0;
     let toastTimer = 0;
     earned = 0;
@@ -422,10 +446,14 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const names: Record<string, string> = {};
     let factoryClock = 0;
     let lastDraw = performance.now();
+    matchDrops = [];
+    pvpRating = null;
 
     const draw = (now: number) => {
-      factoryClock += Math.min((now - lastDraw) / 1000, 0.1);
+      const dt = Math.min(Math.max((now - lastDraw) / 1000, 0), 0.1);
+      factoryClock += dt;
       lastDraw = now;
+      artifactPopups = artifactPopups.map((popup) => ({ ...popup, ttl: popup.ttl - dt })).filter((popup) => popup.ttl > 0);
       if (snapshot && !snapshot.over) {
         while (factoryClock >= FACTORY_SECONDS) {
           factoryClock -= FACTORY_SECONDS;
@@ -440,7 +468,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
         const slots = baseSlots(s.players.length);
         const you = lobby?.you;
         renderMatch(canvas, world, {
-          mine: s.battle,
+          mine: artifactPopups.length > 0 ? { ...s.battle, popups: [...s.battle.popups, ...artifactPopups] } : s.battle,
           shared: s.mode === 'coop',
           typed,
           gold: profile.gold + earned,
@@ -466,6 +494,12 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             ...(p.id !== you && p.spells.length > 0 ? { spells: p.spells.map((sp) => ({ text: sp.prompt, spell: sp.spell })) } : {}),
           })),
         });
+      }
+      if (pendingResult && artifactPopups.length === 0) {
+        const result = pendingResult;
+        pendingResult = null;
+        void showResult(result);
+        return;
       }
       frame = requestAnimationFrame(draw);
     };
@@ -512,6 +546,14 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
         clearTimeout(toastTimer);
         toastTimer = window.setTimeout(() => (toast.textContent = ''), 900);
       },
+      onArtifactDrop(roll, pos) {
+        const drop = grantArtifact(profile, roll);
+        if (!drop) return;
+        profile = drop.profile;
+        matchDrops.push(drop.artifact);
+        deps.saveProfile(profile);
+        artifactPopups.push({ pos, amount: 0, icon: drop.artifact.icon, ttl: ARTIFACT_POPUP_SECONDS });
+      },
       onState(s) {
         snapshot = s;
         // Every enemy in the shared battle counts as met by all participants.
@@ -532,20 +574,22 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
             return card;
           }),
         );
-        if (s.over) showResult(s);
+        if (s.over) {
+          if (artifactPopups.length > 0) pendingResult = s;
+          else void showResult(s);
+        }
       },
     };
   }
 
-  function showResult(s: MatchSnapshot): void {
+  async function showResult(s: MatchSnapshot): Promise<void> {
     endMatchView();
     const winner = s.players.find((p) => p.id === s.over!.winner);
     // Co-op: everyone on the winning team clears it; versus: the survivor does.
     const won = s.mode === 'coop' ? s.over!.winner !== null : winner?.id === lobby?.you;
     let { total, bonus } = commitEarnings(won);
     let firstClearGold = 0;
-    const drops = s.mode === 'coop' ? applyCoopDrops() : [];
-    if (drops.length > 0) deps.saveProfile(profile);
+    const drops = s.mode === 'coop' ? matchDrops : [];
     if (won && lobby?.levelId) {
       const cleared = clearDifficulty(profile, lobby.levelId, lobby.difficulty);
       profile = cleared.profile;
@@ -568,22 +612,19 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const goldLine = `<p class="gold"><span class="coin"></span>+${total} gold${earningNotes.length ? ` (incl. ${earningNotes.join(', ')})` : ''}</p>`;
     // The room screen shows the result so the host can start the next game straight away.
     const dropLines = drops.map((a) => `<p class="artifact-drop${a.mythic ? ' mythic' : a.epic ? ' epic' : a.common ? ' common' : ''}">Artifact found: ${a.icon} ${escapeHtml(a.name)}! ${escapeHtml(a.description)}</p>`).join('');
-    lastResult = `<div class="result"><h2>${message}</h2>${goldLine}${dropLines}<ul class="results">${rows}</ul></div>`;
+    lastResult = `<div class="result level-complete-details"><h2>${message}</h2>${goldLine}${dropLines}<ul class="results">${rows}</ul></div>`;
+    updatePvpRating();
+    {
+      showingResult = true;
+      const points = s.mode === 'versus' && pvpRating ? pvpPointsText(pvpRating.delta) : undefined;
+      await showCompletionSplash(root, {
+        outcome: won ? 'win' : 'loss',
+        ...(points ? { points } : {}),
+      });
+      if (!showingResult) return;
+    }
     showingResult = false;
     if (lobby) void showLobby(lobby);
-  }
-
-  /** Awards the drops the server rolled for this match; the client never rolls its own. */
-  function applyCoopDrops(): ArtifactDef[] {
-    const found: ArtifactDef[] = [];
-    for (const roll of pendingDrops) {
-      const drop = grantArtifact(profile, roll);
-      if (!drop) continue;
-      profile = drop.profile;
-      found.push(drop.artifact);
-    }
-    pendingDrops = [];
-    return found;
   }
 
   showConnect();

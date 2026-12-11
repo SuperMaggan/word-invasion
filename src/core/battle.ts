@@ -267,6 +267,8 @@ export interface Beam {
 export interface GoldPopup {
   pos: Point;
   amount: number;
+  /** Artifact icon that floats up after a drop. */
+  icon?: string;
   /** Experience gained, shown under the gold. */
   exp?: number;
   ttl: number;
@@ -281,6 +283,7 @@ export interface GoldPopup {
 }
 
 export const POPUP_SECONDS = 1;
+export const ARTIFACT_POPUP_SECONDS = 1.5;
 export const ANSWER_SECONDS = 2;
 const answerPopup = (enemy: Enemy): GoldPopup => ({ pos: enemy.pos, amount: 0, answer: enemy.word?.answers?.[0] ?? '', ttl: ANSWER_SECONDS });
 const damagePopup = (pos: Point, damage: number, crit: boolean): GoldPopup => ({ pos, amount: 0, damage, ...(crit ? { crit } : {}), ttl: POPUP_SECONDS });

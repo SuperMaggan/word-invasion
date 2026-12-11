@@ -118,18 +118,55 @@ describe('RoomManager', () => {
     expect(JSON.stringify(states)).toContain('hej');
   });
 
-  it('sends each co-op player their server-rolled drops just before the final state', () => {
-    const rooms = new RoomManager([level], () => 0.5);
+  it('sends a co-op drop to the killer immediately, not to teammates', () => {
+    const rooms = new RoomManager([level], () => 0);
     const a = client();
+    const b = client();
     rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop' });
-    rooms.handle(client().conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
+    rooms.handle(b.conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
     rooms.handle(a.conn, { t: 'start' });
-    for (let i = 0; i < 6000 && !a.received.some((m) => m.t === 'drops'); i++) rooms.tick(0.1);
-    const at = a.received.findIndex((m) => m.t === 'drops');
-    expect(at).toBeGreaterThan(-1);
-    expect(a.received[at]).toEqual({ t: 'drops', rolls: [] });
-    const next = a.received[at + 1];
-    expect(next && next.t === 'state' && next.snapshot.over).not.toBeNull();
+    for (let i = 0; i < 100 && !a.received.some((m) => m.t === 'state' && m.snapshot.battle.enemies.length > 0); i++) rooms.tick(0.1);
+    const enemy = a.received.filter((m) => m.t === 'state' && m.snapshot.battle.enemies.length > 0).at(-1);
+    if (!enemy || enemy.t !== 'state') throw new Error('Expected a co-op enemy to spawn');
+    const pos = enemy.snapshot.battle.enemies[0]!.pos;
+    rooms.handle(a.conn, { t: 'answer', text: 'hello' });
+    const drop = a.received.find((m) => m.t === 'artifact-drop');
+    expect(drop).toMatchObject({ t: 'artifact-drop', roll: { tier: 'common' }, pos });
+    expect(b.received.some((m) => m.t === 'artifact-drop')).toBe(false);
+  });
+
+  it('sends boss drops to every co-op player at the boss position', () => {
+    const rooms = new RoomManager([level], () => 0);
+    const a = client();
+    const b = client();
+    rooms.handle(a.conn, { t: 'join', create: true, room: 'r', name: 'Ann', mode: 'coop' });
+    rooms.handle(b.conn, { t: 'join', room: 'r', name: 'Bob', mode: 'coop' });
+    rooms.handle(a.conn, { t: 'config', levelId: level.id, difficulty: 4 });
+    rooms.handle(a.conn, { t: 'start' });
+
+    let bossPos: { x: number; y: number } | undefined;
+    let bossAnswer = '';
+    for (let i = 0; i < 1000 && !bossPos; i++) {
+      rooms.tick(0.1);
+      const state = a.received.filter((m) => m.t === 'state').at(-1);
+      if (state?.t !== 'state') continue;
+      const boss = state.snapshot.battle.enemies.find((enemy) => enemy.type === 'boss');
+      if (boss) {
+        bossPos = boss.pos;
+        bossAnswer = 'hello';
+      } else {
+        if (state.snapshot.battle.enemies.length > 0) rooms.handle(a.conn, { t: 'answer', text: 'hello' });
+      }
+    }
+    expect(bossPos).toBeDefined();
+    for (let i = 0; i < 50 && !a.received.some((m) => m.t === 'artifact-drop' && m.roll.tier === 'boss'); i++) {
+      rooms.handle(a.conn, { t: 'answer', text: bossAnswer });
+    }
+
+    const aDrop = a.received.find((m) => m.t === 'artifact-drop' && m.roll.tier === 'boss');
+    const bDrop = b.received.find((m) => m.t === 'artifact-drop' && m.roll.tier === 'boss');
+    expect(aDrop).toMatchObject({ t: 'artifact-drop', pos: bossPos });
+    expect(bDrop).toMatchObject({ t: 'artifact-drop', pos: bossPos });
   });
 
   it('scores an answer and reports the outcome', () => {

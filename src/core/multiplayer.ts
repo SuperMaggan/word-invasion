@@ -84,8 +84,16 @@ export interface Match {
   healTimers: Record<string, number>;
   /** Co-op: word ids of every enemy slain so far, repeats included. */
   slain: string[];
+  /** Co-op kills awaiting server-side artifact rolls. */
+  artifactKills?: ArtifactKillEvent[];
   /** Set once the match is decided: the winning player's id, or 'team' for a co-op victory. */
   over: { winner: string | null } | null;
+}
+
+export interface ArtifactKillEvent {
+  playerId: string;
+  enemyType: Enemy['type'];
+  pos: Point;
 }
 
 export const TEAM = 'team';
@@ -415,6 +423,15 @@ function settleHits(match: Match, playerId: string, state: BattleState, hits: { 
   const killed = kills.filter(({ enemy }) => !isSummoned(enemy.type));
   const gold = killed.reduce((sum, { enemy }) => sum + ENEMY_GOLD[enemy.type], 0);
   const exp = killed.reduce((sum, { enemy }) => sum + ENEMY_EXP[enemy.type], 0);
+  if (match.mode === 'coop' && killed.length > 0) {
+    next = {
+      ...next,
+      artifactKills: [
+        ...(match.artifactKills ?? []),
+        ...killed.map(({ enemy }) => ({ playerId, enemyType: enemy.type, pos: enemy.pos })),
+      ],
+    };
+  }
   if (kills.length === 0) return { match: next, gold, exp };
   next = {
     ...next,
