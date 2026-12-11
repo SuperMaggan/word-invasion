@@ -84,6 +84,15 @@ A new tab in the upgrade screen. Choosing a class costs 100 gold; unlearning it 
 
 Bosses fire projectiles at the base; type a projectile's word to destroy it.
 
+### Artifacts
+
+The Artifacts tab lets you filter the collection by rarity and focus. Equip up to 3 artifacts at once, but only 1 mythic. Effects that require a trigger show it in the artifact description.
+
+- **Common** (0.1% per regular enemy kill): Four-leaf clover (+1 life), Shiny button (+1 factory gold and doubles every fifth payout), Old compass (+2% bank interest plus up to 5% from bosses defeated), Rabbit's foot (+2% crit chance and heals 1 on a critical kill every 15 seconds), Whetstone (+20% crit damage), Spice ledger (+10% harvester delivery gold), Scholar's seal (+20% experience for 8 seconds after five correct answers in a row).
+- **Boss** (20% per standard boss kill): Lucky coin (+1 gold per kill), Heart amulet (+2 lives), Sharp lens (+1 laser damage and chains 1 damage to another enemy every eighth correct answer), Golden gear (+2 factory gold), Piggy bank (+5% bank interest), Crown (+1 life and gold per kill), Lucky dice (+5% crit chance and up to +10% from consecutive non-crit shots), Executioner's axe (+50% crit damage and chains half the overkill damage on a critical kill), Echo prism (chains half shot damage to another enemy every sixth correct answer), Sandglass (slows enemies every 30 seconds).
+- **Epic** (20% per raid boss kill): Void core (+3 laser damage), Phoenix feather (+5 lives), Midas touch (+3 gold per kill), Dragon vault (+15% bank interest), Eagle eye (+10% crit chance), Dragon fang (+100% crit damage), Worm ward (extends the first worm warning by 2 seconds).
+- **Mythic** (1% per raid boss kill): Phoenix heart (once per level, prevents a lethal hit and freezes enemies for 2 seconds), Hourglass of dominion (every tenth correct answer freezes regular enemies and slows bosses), Spice sovereign (50% more harvester capacity, +1 gold per spice and +25% delivery gold). A raid boss roll awards either a mythic or, if that roll fails, an epic.
+
 ### Daily quests
 
 The 📜 button on the start screen shows 3 quests per day (kill N enemies, kill N of one enemy type, defeat a boss, clear a difficulty, clear N levels). Quests grow harder and pay more with the share of upgrades owned; the base reward is the first-clear gold of your hardest cleared difficulty, and the exp reward equals the gold. Claim each one once it is complete.

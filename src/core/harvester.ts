@@ -40,6 +40,8 @@ export interface HarvesterLevels {
   turretDamage: number;
   turretSpeed: number;
   turretRadius: number;
+  capacityBonus?: number;
+  goldBonus?: number;
 }
 
 export const NO_HARVESTERS: HarvesterLevels = { count: 0, gold: 0, life: 0, capacity: 0, heal: 0, turretDamage: 0, turretSpeed: 0, turretRadius: 0 };
@@ -64,7 +66,13 @@ export interface HarvesterStats {
 
 /** Base harvester: 1 life, 10 spice, 1 gold per unit and slow. Each upgrade level adds 2 spice, 1 life, 1 gold per unit or 1 life healed per 5 spice. The turret (damage level 1+) fires every 5 s at 100 range, improved by 0.45 s and 15 range per level. */
 export function harvesterStats(levels: HarvesterLevels): HarvesterStats {
-  const stats: HarvesterStats = { capacity: 10 + 2 * levels.capacity, lives: 1 + levels.life, speed: 30, value: 1 + levels.gold, heal: levels.heal };
+  const stats: HarvesterStats = {
+    capacity: Math.round((10 + 2 * levels.capacity) * (1 + (levels.capacityBonus ?? 0))),
+    lives: 1 + levels.life,
+    speed: 30,
+    value: 1 + levels.gold + (levels.goldBonus ?? 0),
+    heal: levels.heal,
+  };
   if (levels.turretDamage > 0) stats.turret = { damage: levels.turretDamage, radius: 100 + 15 * levels.turretRadius, interval: 5 - 0.45 * levels.turretSpeed };
   return stats;
 }

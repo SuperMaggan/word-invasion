@@ -1,4 +1,4 @@
-import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS } from '../core/upgrades';
+import { ARTIFACTS, artifactTier, MAX_ACTIVE_ARTIFACTS } from '../core/upgrades';
 import { type Point, type World } from '../core/world';
 import { mulberry32 } from './worldRenderer';
 
@@ -40,7 +40,7 @@ export function drawBase(ctx: CanvasRenderingContext2D, world: World, turretAngl
   }
 }
 
-export const ARTIFACT_PLATE = { common: '#9a9a9a', boss: '#d8b04a', epic: '#8e3fd6' };
+export const ARTIFACT_PLATE = { common: '#9a9a9a', boss: '#d8b04a', epic: '#8e3fd6', mythic: '#e0a526' };
 
 /** Equipped artifacts, mounted as small medals on the top of the wall. */
 export function drawWallArtifacts(ctx: CanvasRenderingContext2D, wallRadius: number, wallLevel: number, ids: string[]): void {
@@ -57,7 +57,7 @@ export function drawWallArtifacts(ctx: CanvasRenderingContext2D, wallRadius: num
     const y = Math.sin(angle) * radius;
     ctx.beginPath();
     ctx.arc(x, y, 9, 0, Math.PI * 2);
-    ctx.fillStyle = ARTIFACT_PLATE[def.epic ? 'epic' : def.common ? 'common' : 'boss'];
+    ctx.fillStyle = ARTIFACT_PLATE[artifactTier(def)];
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = '#2b2116';

@@ -26,7 +26,7 @@ export interface Worm {
 const between = (range: readonly [number, number], rand: () => number) => range[0] + rand() * (range[1] - range[0]);
 
 /** The Dune worm only hunts harvesters that are out in the sand; it is not an enemy and needs no kill to finish a level. */
-export function stepWorm(state: BattleState, dt: number, level: Level, rand: () => number = Math.random): BattleState {
+export function stepWorm(state: BattleState, dt: number, level: Level, rand: () => number = Math.random, warningBonus = 0): BattleState {
   const harvesters = state.harvesters ?? [];
   let { worm, wormTimer } = state;
   let result = state;
@@ -63,7 +63,7 @@ export function stepWorm(state: BattleState, dt: number, level: Level, rand: () 
       const word = free[Math.floor(rand() * free.length)];
       const targets = harvesters.filter((h) => Math.hypot(h.pos.x, h.pos.y) >= SAFE_DISTANCE);
       const prey = targets[Math.floor(rand() * targets.length)]!;
-      if (word) worm = { slot: prey.slot, word, pos: { ...prey.pos }, ttl: WORM_WARNING_SECONDS };
+      if (word) worm = { slot: prey.slot, word, pos: { ...prey.pos }, ttl: WORM_WARNING_SECONDS + Math.max(0, warningBonus) };
       else wormTimer = 1;
     }
   }

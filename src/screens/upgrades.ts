@@ -1,6 +1,6 @@
 import type { PlayerProfile } from '../core/types';
 import { characterTitle, CLASS_UNLOCK_LEVEL, playerLevel } from '../core/experience';
-import { ARTIFACTS, type ClassDef, type UpgradeDef, artifactSource, classPointsAvailable, TIER_UNLOCK_POINTS, tierUnlocked, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, UNLEARN_COST, CLASSES, interestRate, classOwning, nextUpgradeCost, upgradeCooldown, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
+import { ARTIFACTS, type ClassDef, type UpgradeDef, artifactSource, artifactTier, classPointsAvailable, TIER_UNLOCK_POINTS, tierUnlocked, MAX_ACTIVE_ARTIFACTS, toggleArtifact, buyUpgrade, chooseClass, unlearnClass, CLASS_COST, UNLEARN_COST, CLASSES, equippedArtifacts, interestRate, classOwning, nextUpgradeCost, upgradeCooldown, UPGRADE_SECTIONS, UPGRADES, upgradeLevel, upgradePercent } from '../core/upgrades';
 import { drawUpgradeIcon } from '../ui/worldRenderer';
 import { devMode, repo, root } from '../app/context';
 import { showIntro } from './intro';
@@ -170,34 +170,62 @@ export function artifactPanel(profile: PlayerProfile, onBack?: () => void): HTML
   const panel = document.createElement('div');
   panel.className = 'artifacts';
   const owned = profile.artifacts ?? [];
-  const active = profile.activeArtifacts ?? [];
+  const active = equippedArtifacts(profile);
+  const tierNames = { common: 'Common', boss: 'Boss', epic: 'Epic', mythic: 'Mythic' };
+  const tierOrder = { common: 0, boss: 1, epic: 2, mythic: 3 };
+  const artifacts = [...ARTIFACTS].sort((a, b) => tierOrder[artifactTier(a)] - tierOrder[artifactTier(b)] || a.name.localeCompare(b.name));
+  const focusNames = { offense: 'Offense', defense: 'Defense', economy: 'Economy', harvester: 'Harvester', control: 'Control', hybrid: 'Hybrid' };
   const slots = Array.from({ length: MAX_ACTIVE_ARTIFACTS }, (_, i) => {
     const def = ARTIFACTS.find((a) => a.id === active[i]);
-    return `<span class="slot${def ? ' filled' : ''}    ${def?.epic ? ' epic' : ''}${def?.common ? ' common' : ''}">${def ? def.icon : ''}</span>`;
+    return `<span class="slot${def ? ' filled' : ''}${def ? ` ${artifactTier(def)}` : ''}"${def ? ` title="${def.name}"` : ''}>${def ? def.icon : ''}</span>`;
   }).join('');
   const found = ARTIFACTS.filter((a) => owned.includes(a.id)).length;
-  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}<span class="artifact-found">Found ${found}/${ARTIFACTS.length}</span></div><div class="artifact-grid"></div><p class="desc artifact-detail">Tap an owned artifact to equip it, or point at a "?" to see how it drops.</p><p class="desc artifact-rates">Drop chances per kill: ${[ARTIFACTS.find((a) => !a.epic && !a.common), ARTIFACTS.find((a) => a.epic), ARTIFACTS.find((a) => a.common)].map((a) => (a ? artifactSource(a) : '')).join(' ')}</p>`;
+  panel.innerHTML = `<div class="artifact-slots"><span>Active ${active.length}/${MAX_ACTIVE_ARTIFACTS}</span>${slots}<span class="artifact-found">Found ${found}/${ARTIFACTS.length}</span></div><div class="artifact-filters"><label>Tier <select class="artifact-tier-filter" aria-label="Filter artifacts by tier"><option value="all">All tiers</option><option value="common">Common</option><option value="boss">Boss</option><option value="epic">Epic</option><option value="mythic">Mythic</option></select></label><label>Focus <select class="artifact-focus-filter" aria-label="Filter artifacts by focus"><option value="all">All focuses</option><option value="offense">Offense</option><option value="defense">Defense</option><option value="economy">Economy</option><option value="harvester">Harvester</option><option value="control">Control</option><option value="hybrid">Hybrid</option></select></label></div><div class="artifact-grid"></div><p class="desc artifact-detail">Select an artifact to view its effect, trigger, and drop source.</p><p class="desc artifact-rates">Drop chances by tier: ${['common', 'boss', 'epic', 'mythic'].map((tier) => { const def = ARTIFACTS.find((a) => artifactTier(a) === tier); return def ? artifactSource(def) : ''; }).join(' ')}</p>`;
   const grid = panel.querySelector('.artifact-grid')!;
   const detail = panel.querySelector<HTMLElement>('.artifact-detail')!;
-  for (const def of ARTIFACTS) {
+  const tierFilter = panel.querySelector<HTMLSelectElement>('.artifact-tier-filter')!;
+  const focusFilter = panel.querySelector<HTMLSelectElement>('.artifact-focus-filter')!;
+  const tiles: HTMLButtonElement[] = [];
+  for (const def of artifacts) {
     const isOwned = owned.includes(def.id);
     const isActive = active.includes(def.id);
+    const tier = artifactTier(def);
     const tile = document.createElement('button');
-    tile.className = `artifact${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}${def.epic ? ' epic' : ''}${def.common ? ' common' : ''}`;
-    tile.innerHTML = isOwned ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span>` : `<span class="a-icon">?</span><span class="a-name">Not found</span>`;
-    const text = isOwned ? `${def.name}: ${def.description}${isActive ? ' (equipped)' : ''}` : `Not found yet. ${artifactSource(def)}`;
+    tile.className = `artifact ${tier}${isOwned ? ' owned' : ''}${isActive ? ' active' : ''}`;
+    tile.innerHTML = isOwned
+      ? `<span class="a-icon">${def.icon}</span><span class="a-name">${def.name}</span><span class="a-tier">${tierNames[tier]}</span>`
+      : `<span class="a-icon">?</span><span class="a-name">Not found</span><span class="a-tier">${tierNames[tier]}</span>`;
+    const text = isOwned ? `${def.name} — ${def.description} Focus: ${focusNames[def.focus]}.${isActive ? ' Equipped.' : ''} ${artifactSource(def)}` : `Not found yet. ${tierNames[tier]} · ${focusNames[def.focus]}. ${artifactSource(def)}`;
     tile.title = text;
-    tile.disabled = !isOwned || (!isActive && active.length >= MAX_ACTIVE_ARTIFACTS);
+    const activeMythic = active.some((id) => ARTIFACTS.some((a) => a.id === id && a.mythic));
+    tile.disabled = isOwned && !isActive && (active.length >= MAX_ACTIVE_ARTIFACTS || Boolean(def.mythic && activeMythic));
+    if (def.mythic && activeMythic && !isActive) tile.title = `${text} Unequip the active mythic first.`;
+    else if (isOwned && !isActive && active.length >= MAX_ACTIVE_ARTIFACTS) tile.title = `${text} All artifact slots are full.`;
     tile.addEventListener('mouseenter', () => (detail.textContent = text));
     tile.addEventListener('focus', () => (detail.textContent = text));
     tile.addEventListener('click', () => {
+      if (!isOwned) {
+        detail.textContent = text;
+        return;
+      }
       const next = toggleArtifact(profile, def.id);
       if (!next) return;
       void repo.save(next);
       showUpgrade(next, onBack, 'artifacts');
     });
     grid.append(tile);
+    tiles.push(tile);
   }
+  const applyFilters = () => {
+    for (let i = 0; i < tiles.length; i++) {
+      const def = artifacts[i]!;
+      tiles[i]!.hidden = (tierFilter.value !== 'all' && tierFilter.value !== artifactTier(def)) || (focusFilter.value !== 'all' && focusFilter.value !== def.focus);
+    }
+  };
+  tierFilter.addEventListener('change', applyFilters);
+  focusFilter.addEventListener('change', applyFilters);
+  const initialDetail = ARTIFACTS.find((a) => active.includes(a.id)) ?? ARTIFACTS.find((a) => owned.includes(a.id));
+  if (initialDetail) detail.textContent = `${initialDetail.name} — ${initialDetail.description} Focus: ${focusNames[initialDetail.focus]}.${active.includes(initialDetail.id) ? ' Equipped.' : ''} ${artifactSource(initialDetail)}`;
   return panel;
 }
 

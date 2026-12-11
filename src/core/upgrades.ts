@@ -40,9 +40,12 @@ export interface ArtifactDef {
   name: string;
   icon: string;
   description: string;
+  focus: 'offense' | 'defense' | 'economy' | 'harvester' | 'control' | 'hybrid';
   /** Epic artifacts only drop from the raid boss and are shown in purple. */
   epic?: boolean;
-  /** Common artifacts are weak, drop very rarely from any enemy and are shown in grey. */
+  /** Mythic artifacts are raid-only, shown in gold, and only one may be equipped. */
+  mythic?: boolean;
+  /** Common artifacts drop very rarely from regular enemy kills and are shown in grey. */
   common?: boolean;
   /** Extra crit chance (0.05 = +5%). */
   critChance?: number;
@@ -51,52 +54,82 @@ export interface ArtifactDef {
 }
 
 export const ARTIFACTS: ArtifactDef[] = [
-  { id: 'clover', name: 'Four-leaf clover', icon: '🍀', description: '+1 life in every level.', common: true },
-  { id: 'shiny-button', name: 'Shiny button', icon: '🔘', description: 'The factory produces 1 more gold each time.', common: true },
-  { id: 'old-compass', name: 'Old compass', icon: '🧭', description: '+2% bank interest (needs a Bank).', common: true },
-  { id: 'rabbit-foot', name: "Rabbit's foot", icon: '🐇', description: '+2% crit chance.', common: true, critChance: 0.02 },
-  { id: 'whetstone', name: 'Whetstone', icon: '🪨', description: '+20% crit damage.', common: true, critDamage: 0.2 },
-  { id: 'lucky-coin', name: 'Lucky coin', icon: '🪙', description: '+1 gold for every enemy destroyed.' },
-  { id: 'heart-amulet', name: 'Heart amulet', icon: '❤️', description: '+2 lives in every level.' },
-  { id: 'sharp-lens', name: 'Sharp lens', icon: '🔍', description: '+1 laser damage.' },
-  { id: 'gear', name: 'Golden gear', icon: '⚙️', description: 'The factory produces 2 more gold each time.' },
-  { id: 'piggy-bank', name: 'Piggy bank', icon: '🐷', description: '+5% bank interest (needs a Bank).' },
-  { id: 'crown', name: 'Crown', icon: '👑', description: '+1 life and +1 gold per enemy.' },
-  { id: 'lucky-dice', name: 'Lucky dice', icon: '🎲', description: '+5% crit chance.', critChance: 0.05 },
-  { id: 'executioner-axe', name: "Executioner's axe", icon: '🪓', description: '+50% crit damage.', critDamage: 0.5 },
-  { id: 'void-core', name: 'Void core', icon: '🔮', description: '+3 laser damage.', epic: true },
-  { id: 'phoenix-feather', name: 'Phoenix feather', icon: '🪶', description: '+5 lives in every level.', epic: true },
-  { id: 'midas-touch', name: 'Midas touch', icon: '💎', description: '+3 gold for every enemy destroyed.', epic: true },
-  { id: 'dragon-vault', name: 'Dragon vault', icon: '🐲', description: '+15% bank interest (needs a Bank).', epic: true },
-  { id: 'eagle-eye', name: 'Eagle eye', icon: '🦅', description: '+10% crit chance.', epic: true, critChance: 0.1 },
-  { id: 'dragon-fang', name: 'Dragon fang', icon: '🦷', description: '+100% crit damage.', epic: true, critDamage: 1 },
+  { id: 'clover', name: 'Four-leaf clover', icon: '🍀', description: '+1 life in every level.', focus: 'defense', common: true },
+  { id: 'shiny-button', name: 'Shiny button', icon: '🔘', description: 'Factory produces +1 gold each payout; every fifth payout is doubled.', focus: 'economy', common: true },
+  { id: 'old-compass', name: 'Old compass', icon: '🧭', description: '+2% bank interest. Each boss defeated adds +1% for this run, up to +5%. Requires a Bank.', focus: 'economy', common: true },
+  { id: 'rabbit-foot', name: "Rabbit's foot", icon: '🐇', description: '+2% crit chance. A critical kill heals 1 life, at most once every 15 seconds.', focus: 'offense', common: true, critChance: 0.02 },
+  { id: 'whetstone', name: 'Whetstone', icon: '🪨', description: '+20% crit damage.', focus: 'offense', common: true, critDamage: 0.2 },
+  { id: 'lucky-coin', name: 'Lucky coin', icon: '🪙', description: '+1 gold for every enemy destroyed.', focus: 'economy' },
+  { id: 'heart-amulet', name: 'Heart amulet', icon: '❤️', description: '+2 lives in every level.', focus: 'defense' },
+  { id: 'sharp-lens', name: 'Sharp lens', icon: '🔍', description: '+1 laser damage. Every eighth correct answer chains 1 damage to another enemy.', focus: 'offense' },
+  { id: 'gear', name: 'Golden gear', icon: '⚙️', description: 'Factory produces 2 more gold each payout.', focus: 'economy' },
+  { id: 'piggy-bank', name: 'Piggy bank', icon: '🐷', description: '+5% bank interest. Requires a Bank.', focus: 'economy' },
+  { id: 'crown', name: 'Crown', icon: '👑', description: '+1 life and +1 gold per enemy.', focus: 'hybrid' },
+  { id: 'lucky-dice', name: 'Lucky dice', icon: '🎲', description: '+5% crit chance. Each non-crit shot adds +1% to the next shot, up to +10%; a crit resets the bonus.', focus: 'offense', critChance: 0.05 },
+  { id: 'executioner-axe', name: "Executioner's axe", icon: '🪓', description: '+50% crit damage. Half of a critical kill’s overkill damage chains to another enemy.', focus: 'offense', critDamage: 0.5 },
+  { id: 'echo-prism', name: 'Echo prism', icon: '🔷', description: 'Every sixth correct answer repeats half the shot damage against another enemy.', focus: 'offense' },
+  { id: 'sandglass', name: 'Sandglass', icon: '⌛', description: 'Every 30 seconds, slows all enemies by 50% for 2 seconds.', focus: 'control' },
+  { id: 'void-core', name: 'Void core', icon: '🔮', description: '+3 laser damage.', focus: 'offense', epic: true },
+  { id: 'phoenix-feather', name: 'Phoenix feather', icon: '🪶', description: '+5 lives in every level.', focus: 'defense', epic: true },
+  { id: 'midas-touch', name: 'Midas touch', icon: '💎', description: '+3 gold for every enemy destroyed.', focus: 'economy', epic: true },
+  { id: 'dragon-vault', name: 'Dragon vault', icon: '🐲', description: '+15% bank interest. Requires a Bank.', focus: 'economy', epic: true },
+  { id: 'eagle-eye', name: 'Eagle eye', icon: '🦅', description: '+10% crit chance.', focus: 'offense', epic: true, critChance: 0.1 },
+  { id: 'dragon-fang', name: 'Dragon fang', icon: '🦷', description: '+100% crit damage.', focus: 'offense', epic: true, critDamage: 1 },
+  { id: 'worm-ward', name: 'Worm ward', icon: '🪬', description: 'The first worm warning each level lasts 2 seconds longer.', focus: 'harvester', epic: true },
+  { id: 'spice-ledger', name: 'Spice ledger', icon: '📒', description: 'Harvester deliveries pay 10% more.', focus: 'harvester', common: true },
+  { id: 'scholars-seal', name: 'Scholar’s seal', icon: '📜', description: 'Five correct answers in a row grant +20% experience for 8 seconds; a miss resets the streak.', focus: 'hybrid', common: true },
+  { id: 'phoenix-heart', name: 'Phoenix heart', icon: '❤️‍🔥', description: 'Once per level, a lethal hit leaves the base at 1 life and freezes enemies for 2 seconds.', focus: 'defense', mythic: true },
+  { id: 'hourglass-dominion', name: 'Hourglass of dominion', icon: '⏳', description: 'Every ten correct answers freeze regular enemies for 2 seconds and slow bosses by 50%.', focus: 'control', mythic: true },
+  { id: 'spice-sovereign', name: 'Spice sovereign', icon: '🌶️', description: 'Harvesters carry 50% more spice, earn +1 gold per unit, and pay 25% more per delivery. The delivery bonus does not stack with Spice ledger.', focus: 'harvester', mythic: true },
 ];
 
 /** Chance that a defeated boss drops an artifact. */
 export const ARTIFACT_DROP_CHANCE = 0.2;
 /** Chance that a defeated raid boss drops an epic artifact. */
 export const EPIC_DROP_CHANCE = 0.2;
-/** Chance that any defeated enemy drops a common artifact. */
+/** Chance that a regular enemy drops a common artifact. */
 export const COMMON_DROP_CHANCE = 0.001;
+/** Chance for a raid boss to drop a mythic artifact. */
+export const MYTHIC_DROP_CHANCE = 0.01;
 
-export type ArtifactTier = 'common' | 'boss' | 'epic';
+export type ArtifactTier = 'common' | 'boss' | 'epic' | 'mythic';
 
-export function hasArtifact(profile: PlayerProfile, id: string): boolean {
-  return (profile.activeArtifacts ?? []).includes(id) && (profile.artifacts ?? []).includes(id);
+export function normalizeActiveArtifacts(activeIds: readonly string[], ownedIds: readonly string[] = activeIds): string[] {
+  const owned = new Set(ownedIds);
+  const active: string[] = [];
+  const seen = new Set<string>();
+  let mythicEquipped = false;
+  for (const id of activeIds) {
+    const def = ARTIFACTS.find((artifact) => artifact.id === id);
+    if (!def || !owned.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    if (def.mythic) {
+      if (mythicEquipped) continue;
+      mythicEquipped = true;
+    }
+    active.push(id);
+    if (active.length === MAX_ACTIVE_ARTIFACTS) break;
+  }
+  return active;
 }
 
-const tierOf = (a: ArtifactDef): ArtifactTier => (a.epic ? 'epic' : a.common ? 'common' : 'boss');
-const DROP_CHANCE: Record<ArtifactTier, number> = { common: COMMON_DROP_CHANCE, boss: ARTIFACT_DROP_CHANCE, epic: EPIC_DROP_CHANCE };
+export function hasArtifact(profile: PlayerProfile, id: string): boolean {
+  return equippedArtifacts(profile).includes(id);
+}
+
+export const artifactTier = (a: ArtifactDef): ArtifactTier => (a.mythic ? 'mythic' : a.epic ? 'epic' : a.common ? 'common' : 'boss');
+const DROP_CHANCE: Record<ArtifactTier, number> = { common: COMMON_DROP_CHANCE, boss: ARTIFACT_DROP_CHANCE, epic: EPIC_DROP_CHANCE, mythic: MYTHIC_DROP_CHANCE };
 
 const percent = (chance: number): string => `${+(chance * 100).toFixed(2)}%`;
 
 /** Where an artifact comes from and how likely each kill is to drop one of its tier (a missing one is picked at random). */
 export function artifactSource(def: ArtifactDef): string {
-  const tier = tierOf(def);
+  const tier = artifactTier(def);
   const chance = percent(DROP_CHANCE[tier]);
+  if (tier === 'mythic') return `Mythic: ${chance} chance each time you defeat a raid boss (difficulty 10 or 20). Only one mythic may be equipped.`;
   if (tier === 'epic') return `Epic: ${chance} chance each time you defeat a raid boss (difficulty 10 or 20).`;
-  if (tier === 'common') return `Common: ${chance} chance each time any enemy is defeated.`;
-  return `${chance} chance each time you defeat a boss.`;
+  if (tier === 'common') return `Common: ${chance} chance each time you defeat a regular enemy.`;
+  return `Boss: ${chance} chance each time you defeat a boss.`;
 }
 
 /** A drop decided by the server for a co-op player: the tier that hit and a 0..1 value that picks among the artifacts still missing. */
@@ -105,24 +138,33 @@ export interface DropRoll {
   pick: number;
 }
 
-/** Rolls every drop a co-op player earns: a chance per boss slain on a win, and a tiny one per kill of their own. */
+/** Rolls co-op drops: boss rolls once per defeated boss, plus a tiny roll per regular kill. */
 export function rollCoopDropRolls(bosses: readonly string[], kills: number, rng: () => number): DropRoll[] {
   const rolls: DropRoll[] = [];
   const roll = (tier: ArtifactTier): void => {
     if (rng() < DROP_CHANCE[tier]) rolls.push({ tier, pick: rng() });
   };
-  for (const boss of bosses) roll(boss === 'raid' ? 'epic' : 'boss');
-  for (let i = 0; i < kills; i++) roll('common');
+  for (const boss of bosses) {
+    if (boss === 'raid') {
+      if (rng() < DROP_CHANCE.mythic) rolls.push({ tier: 'mythic', pick: rng() });
+      else roll('epic');
+    } else roll('boss');
+  }
+  for (let i = 0; i < Math.max(0, kills - bosses.length); i++) roll('common');
   return rolls;
 }
 
 /** Awards the artifact a roll picked among the ones of its tier the player doesn't own; null when they own them all. */
 export function grantArtifact(profile: PlayerProfile, { tier, pick }: DropRoll): { profile: PlayerProfile; artifact: ArtifactDef } | null {
   const owned = profile.artifacts ?? [];
-  const missing = ARTIFACTS.filter((a) => tierOf(a) === tier && !owned.includes(a.id));
+  const missing = ARTIFACTS.filter((a) => artifactTier(a) === tier && !owned.includes(a.id));
   const artifact = missing[Math.min(missing.length - 1, Math.floor(pick * missing.length))];
   if (!artifact) return null;
-  const active = profile.activeArtifacts ?? [];
+  const active = equippedArtifacts(profile);
+  if (tier === 'mythic' && active.some((id) => ARTIFACTS.some((a) => a.id === id && a.mythic))) return {
+    artifact,
+    profile: { ...profile, artifacts: [...owned, artifact.id] },
+  };
   return {
     artifact,
     profile: {
@@ -136,16 +178,18 @@ export function grantArtifact(profile: PlayerProfile, { tier, pick }: DropRoll):
 /** Maybe awards a random artifact of the tier the player doesn't own yet; it is equipped when a slot is free. */
 export function dropArtifact(profile: PlayerProfile, rng: () => number, tier: ArtifactTier = 'boss'): { profile: PlayerProfile; artifact: ArtifactDef } | null {
   const owned = profile.artifacts ?? [];
-  if (!ARTIFACTS.some((a) => tierOf(a) === tier && !owned.includes(a.id)) || rng() >= DROP_CHANCE[tier]) return null;
+  if (!ARTIFACTS.some((a) => artifactTier(a) === tier && !owned.includes(a.id)) || rng() >= DROP_CHANCE[tier]) return null;
   return grantArtifact(profile, { tier, pick: rng() });
 }
 
 /** Equips or unequips an owned artifact; returns null when all slots are taken. */
 export function toggleArtifact(profile: PlayerProfile, id: string): PlayerProfile | null {
   if (!(profile.artifacts ?? []).includes(id)) return null;
-  const active = profile.activeArtifacts ?? [];
+  const active = equippedArtifacts(profile);
   if (active.includes(id)) return { ...profile, activeArtifacts: active.filter((a) => a !== id) };
   if (active.length >= MAX_ACTIVE_ARTIFACTS) return null;
+  const selected = ARTIFACTS.find((a) => a.id === id);
+  if (selected?.mythic && active.some((activeId) => ARTIFACTS.some((a) => a.id === activeId && a.mythic))) return null;
   return { ...profile, activeArtifacts: [...active, id] };
 }
 
@@ -795,7 +839,17 @@ export const UPGRADES: UpgradeDef[] = [
 
 /** The player's harvester upgrade levels. */
 export function harvesterLevelsOf(profile: PlayerProfile): HarvesterLevels {
-  return { count: upgradeLevel(profile, 'harvester-count'), gold: upgradeLevel(profile, 'harvester-gold'), life: upgradeLevel(profile, 'harvester-life'), capacity: upgradeLevel(profile, 'harvester-capacity'), heal: upgradeLevel(profile, 'harvester-heal'), turretDamage: upgradeLevel(profile, 'harvester-turret-damage'), turretSpeed: upgradeLevel(profile, 'harvester-turret-speed'), turretRadius: upgradeLevel(profile, 'harvester-turret-radius') };
+  return {
+    count: upgradeLevel(profile, 'harvester-count'),
+    gold: upgradeLevel(profile, 'harvester-gold'),
+    life: upgradeLevel(profile, 'harvester-life'),
+    capacity: upgradeLevel(profile, 'harvester-capacity'),
+    heal: upgradeLevel(profile, 'harvester-heal'),
+    turretDamage: upgradeLevel(profile, 'harvester-turret-damage'),
+    turretSpeed: upgradeLevel(profile, 'harvester-turret-speed'),
+    turretRadius: upgradeLevel(profile, 'harvester-turret-radius'),
+    ...(hasArtifact(profile, 'spice-sovereign') ? { capacityBonus: 0.5, goldBonus: 1 } : {}),
+  };
 }
 
 /** Starting lives for a battle: 3 plus 1 per Lives level. */
@@ -836,9 +890,10 @@ export function interestRate(bankLevel: number): number {
   return bankLevel <= 0 ? 0 : 0.05 * bankLevel;
 }
 
-export function interestOn(profile: PlayerProfile, goldWon: number): number {
+export function interestOn(profile: PlayerProfile, goldWon: number, bossesDefeated = 0): number {
   const bankLevel = upgradeLevel(profile, 'bank');
-  const bonus = bankLevel > 0 ? (hasArtifact(profile, 'piggy-bank') ? 0.05 : 0) + (hasArtifact(profile, 'old-compass') ? 0.02 : 0) + (hasArtifact(profile, 'dragon-vault') ? 0.15 : 0) : 0;
+  const compassBonus = hasArtifact(profile, 'old-compass') ? 0.02 + Math.min(5, Math.max(0, bossesDefeated)) * 0.01 : 0;
+  const bonus = bankLevel > 0 ? (hasArtifact(profile, 'piggy-bank') ? 0.05 : 0) + compassBonus + (hasArtifact(profile, 'dragon-vault') ? 0.15 : 0) : 0;
   return Math.floor(goldWon * (interestRate(bankLevel) + bonus));
 }
 
@@ -877,6 +932,19 @@ export const NO_CRIT_GEAR: CritGear = { chance: 0, damage: 0 };
 export function critGearOf(artifactIds: readonly string[] | undefined): CritGear {
   const defs = (artifactIds ?? []).slice(0, MAX_ACTIVE_ARTIFACTS).flatMap((id) => ARTIFACTS.find((a) => a.id === id) ?? []);
   return { chance: defs.reduce((sum, a) => sum + (a.critChance ?? 0), 0), damage: defs.reduce((sum, a) => sum + (a.critDamage ?? 0), 0) };
+}
+
+export function luckyDiceChance(artifactIds: readonly string[] | undefined, nonCritShots: number): number {
+  return (artifactIds ?? []).includes('lucky-dice') ? Math.min(0.1, Math.max(0, nonCritShots) * 0.01) : 0;
+}
+
+export function factoryPayout(profile: PlayerProfile, payoutNumber: number): number {
+  const payout = factoryGold(profile);
+  return payout > 0 && hasArtifact(profile, 'shiny-button') && payoutNumber > 0 && payoutNumber % 5 === 0 ? payout * 2 : payout;
+}
+
+export function spiceDeliveryMultiplier(profile: PlayerProfile): number {
+  return hasArtifact(profile, 'spice-sovereign') ? 1.25 : hasArtifact(profile, 'spice-ledger') ? 1.1 : 1;
 }
 
 /** Levels (0-5) of the Chronomancer's tier 2-4 upgrades. */
@@ -1026,7 +1094,7 @@ export interface Loadout {
 
 /** Ids of the artifacts that are both owned and equipped. */
 export function equippedArtifacts(profile: PlayerProfile): string[] {
-  return (profile.activeArtifacts ?? []).filter((id) => (profile.artifacts ?? []).includes(id)).slice(0, MAX_ACTIVE_ARTIFACTS);
+  return normalizeActiveArtifacts(profile.activeArtifacts ?? [], profile.artifacts ?? []);
 }
 
 const SPELL_OF_UPGRADE: Record<string, Spell> = { 'healer-power': 'heal', 'healer-empower': 'empower', 'healer-bulk': 'bulk', 'healer-shield': 'barrier', 'healer-divine': 'divine' };

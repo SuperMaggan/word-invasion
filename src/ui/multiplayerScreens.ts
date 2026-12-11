@@ -567,7 +567,7 @@ export function showMultiplayer(deps: MultiplayerDeps): void {
     const earningNotes = [bonus > 0 ? `${bonus} interest` : '', firstClearGold > 0 ? `${firstClearGold} first-clear bonus` : ''].filter(Boolean);
     const goldLine = `<p class="gold"><span class="coin"></span>+${total} gold${earningNotes.length ? ` (incl. ${earningNotes.join(', ')})` : ''}</p>`;
     // The room screen shows the result so the host can start the next game straight away.
-    const dropLines = drops.map((a) => `<p class="artifact-drop${a.epic ? ' epic' : a.common ? ' common' : ''}">Artifact found: ${a.icon} ${escapeHtml(a.name)}! ${escapeHtml(a.description)}</p>`).join('');
+    const dropLines = drops.map((a) => `<p class="artifact-drop${a.mythic ? ' mythic' : a.epic ? ' epic' : a.common ? ' common' : ''}">Artifact found: ${a.icon} ${escapeHtml(a.name)}! ${escapeHtml(a.description)}</p>`).join('');
     lastResult = `<div class="result"><h2>${message}</h2>${goldLine}${dropLines}<ul class="results">${rows}</ul></div>`;
     showingResult = false;
     if (lobby) void showLobby(lobby);

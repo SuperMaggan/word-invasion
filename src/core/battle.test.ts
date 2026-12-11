@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficultySettings, enemyQuota } from './difficulty';
-import { type BattleState, ANSWER_SECONDS, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, cleave, bloodbath, bash, quake, strike, scorch, nova, missiles, meteor, STARTING_HEALTH, stepBattle } from './battle';
+import { type BattleState, ANSWER_SECONDS, allBossesSlain, clickCloudWord, cloudHit, cloudSlot, createBattle, damageTaken, ENEMY_DAMAGE, ENEMY_EXP, ENEMY_GOLD, ENEMY_LIVES, fire, isShielded, isSummoned, makeCloud, MISSED_ANSWER_SECONDS, POPUP_SECONDS, rewind, stasis, cleave, bloodbath, bash, quake, strike, chainStrike, scorch, nova, missiles, meteor, STARTING_HEALTH, stepBattle } from './battle';
 import type { Level } from './types';
 import { createWorld } from './world';
 
@@ -70,6 +70,17 @@ describe('battle', () => {
     const result = fire(state, 'hus', undefined, 1, undefined, [], Math.random, 50);
     expect(result.hits?.map(({ enemy, killed }) => [enemy.id, killed])).toEqual([[1, false], [2, false]]);
     expect(result.state.enemies.map((enemy) => enemy.lives)).toEqual([2, 1]);
+  });
+
+  it('chains damage to the nearest enemy other than the original target', () => {
+    const enemies = [
+      { id: 1, type: 'crawler' as const, word: level.words[0]!, pos: { x: 100, y: 0 }, lives: 1, maxLives: 1 },
+      { id: 2, type: 'scarab' as const, word: level.words[1]!, pos: { x: 110, y: 0 }, lives: 2, maxLives: 2 },
+      { id: 3, type: 'scarab' as const, word: level.words[0]!, pos: { x: 150, y: 0 }, lives: 2, maxLives: 2 },
+    ];
+    const chained = chainStrike({ ...createBattle(), enemies }, enemies[0]!.pos, 1, 2);
+    expect(chained.hits.map(({ enemy, killed }) => [enemy.id, killed])).toEqual([[2, true]]);
+    expect(chained.state.enemies.map((enemy) => enemy.id)).toEqual([1, 3]);
   });
 
   it('boss levels send the boss first, and only the boss counts towards the level', () => {

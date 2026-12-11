@@ -797,6 +797,15 @@ export function strike(state: BattleState, count: number, damage: number, at: Po
   return hurt(state, near, damage, goldFor, origin, words, rng);
 }
 
+/** Sends a chained artifact hit to the nearest enemy other than the original target. */
+export function chainStrike(state: BattleState, at: Point, exceptId: number, damage: number, goldFor: (baseGold: number) => number = (g) => g, origin: Point = ORIGIN, words: Word[] = [], rng: () => number = Math.random): { state: BattleState; hits: { enemy: Enemy; killed: boolean }[] } {
+  const near = state.enemies
+    .filter((e) => e.id !== exceptId && !isShielded(e))
+    .sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y))
+    .slice(0, 1);
+  return hurt(state, near, damage, goldFor, origin, words, rng);
+}
+
 /** Tank Shield bash: every enemy within adius of its base is stunned for seconds. */
 export function bash(state: BattleState, seconds: number, radius: number, anchors: Record<string, Point> = {}): BattleState {
   return {

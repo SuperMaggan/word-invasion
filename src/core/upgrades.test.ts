@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from './game';
 import { playerLevel } from './experience';
-import { ARTIFACTS, artifactSource, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, UNLEARN_COST, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf, planShot, rageBonus, executeThreshold, lastStandMultiplier } from './upgrades';
+import { ARTIFACTS, artifactSource, artifactTier, classPointsAvailable, tierUnlocked, dropArtifact, grantArtifact, rollCoopDropRolls, buyUpgrade, chooseClass, rollCrit, drainHeal, swingDamage, unlearnClass, UNLEARN_COST, goldForKill, interestOn, interestRate, laserDamage, mageAreaRadius, MAX_ACTIVE_ARTIFACTS, nextUpgradeCost, toggleArtifact, upgradeLevel, upgradePercent, UPGRADES, loadoutOf, planShot, rageBonus, executeThreshold, lastStandMultiplier, factoryPayout, luckyDiceChance, spiceDeliveryMultiplier, harvesterLevelsOf, equippedArtifacts, hasArtifact } from './upgrades';
 
 const houses = UPGRADES.find((u) => u.id === 'houses')!;
 
@@ -42,11 +42,15 @@ describe('upgrades', () => {
     expect(text((a) => !a.epic && !a.common)).toContain('20% chance');
     expect(text((a) => !!a.epic)).toContain('raid boss');
     expect(text((a) => !!a.common)).toContain('0.1% chance');
+    expect(text((a) => !!a.mythic)).toContain('1% chance');
+    expect(artifactTier(ARTIFACTS.find((a) => a.mythic)!)).toBe('mythic');
   });
 
   it('rolls co-op drops once per boss and per kill, and grants the picked missing artifact', () => {
     const always = () => 0;
-    expect(rollCoopDropRolls(['wordcloud', 'raid'], 2, always).map((r) => r.tier)).toEqual(['boss', 'epic', 'common', 'common']);
+    expect(rollCoopDropRolls(['wordcloud', 'raid'], 2, always).map((r) => r.tier)).toEqual(['boss', 'mythic']);
+    expect(rollCoopDropRolls(['wordcloud', 'raid'], 4, always).map((r) => r.tier)).toEqual(['boss', 'mythic', 'common', 'common']);
+    expect(rollCoopDropRolls(['raid'], 0, () => 0.1).map((r) => r.tier)).toEqual(['epic']);
     expect(rollCoopDropRolls(['raid'], 5, () => 0.9)).toEqual([]);
     const p = createProfile('p', 'P');
     const first = grantArtifact(p, { tier: 'boss', pick: 0 })!;
@@ -56,13 +60,54 @@ describe('upgrades', () => {
     expect(grantArtifact({ ...p, artifacts: ARTIFACTS.map((a) => a.id) }, { tier: 'epic', pick: 0 })).toBeNull();
   });
 
-  it('drops epic artifacts only from the raid boss', () => {
+  it('allows only one active mythic while retaining additional mythics in the collection', () => {
+    const first = grantArtifact(createProfile('p', 'P'), { tier: 'mythic', pick: 0 })!;
+    const second = grantArtifact(first.profile, { tier: 'mythic', pick: 0 })!;
+    expect(first.artifact.mythic).toBe(true);
+    expect(second.artifact.mythic).toBe(true);
+    expect(second.profile.activeArtifacts).toEqual([first.artifact.id]);
+    expect(toggleArtifact(second.profile, second.artifact.id)).toBeNull();
+    expect(toggleArtifact(second.profile, first.artifact.id)?.activeArtifacts).toEqual([]);
+  });
+
+  it('normalizes legacy active-artifact lists to one mythic and three total slots', () => {
+    const profile = {
+      ...createProfile('p', 'P'),
+      artifacts: ['phoenix-heart', 'hourglass-dominion', 'spice-sovereign', 'lucky-coin'],
+      activeArtifacts: ['phoenix-heart', 'hourglass-dominion', 'spice-sovereign', 'lucky-coin', 'lucky-coin'],
+    };
+    expect(equippedArtifacts(profile)).toEqual(['phoenix-heart', 'lucky-coin']);
+    expect(hasArtifact(profile, 'phoenix-heart')).toBe(true);
+    expect(hasArtifact(profile, 'hourglass-dominion')).toBe(false);
+  });
+
+  it('drops epic and mythic artifacts only from the raid boss', () => {
     const p = createProfile('p', 'P');
     expect(dropArtifact(p, () => 0)!.artifact.epic).toBeUndefined();
     const epic = dropArtifact(p, () => 0, 'epic')!;
     expect(epic.artifact.epic).toBe(true);
     expect(dropArtifact(p, () => 0.9, 'epic')).toBeNull();
+    expect(dropArtifact(p, () => 0, 'mythic')!.artifact.mythic).toBe(true);
     expect(laserDamage(epic.profile)).toBe(laserDamage(p) + (epic.artifact.id === 'void-core' ? 3 : 0));
+  });
+
+  it('applies artifact trigger helpers and the strongest non-stacking spice bonus', () => {
+    const profile = {
+      ...createProfile('p', 'P'),
+      upgrades: { bank: 1, factory: 1 },
+      artifacts: ['old-compass', 'shiny-button', 'lucky-dice'],
+      activeArtifacts: ['old-compass', 'shiny-button', 'lucky-dice'],
+    };
+    expect(interestOn(profile, 250, 2)).toBe(22);
+    expect(factoryPayout(profile, 5)).toBe(4);
+    expect(luckyDiceChance(profile.activeArtifacts, 15)).toBe(0.1);
+    const spice = {
+      ...profile,
+      artifacts: ['spice-ledger', 'spice-sovereign'],
+      activeArtifacts: ['spice-ledger', 'spice-sovereign'],
+    };
+    expect(spiceDeliveryMultiplier(spice)).toBe(1.25);
+    expect(harvesterLevelsOf(spice)).toMatchObject({ capacityBonus: 0.5, goldBonus: 1 });
   });
 
   it('drops common artifacts very rarely, and never from the boss tier', () => {

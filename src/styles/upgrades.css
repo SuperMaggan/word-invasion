@@ -293,6 +293,19 @@
   font-size: 28px;
   line-height: 1.1;
 }
+.artifact .a-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact .a-tier {
+  font-size: 0.62rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+  text-transform: uppercase;
+}
 .artifact .a-cost {
   display: inline-flex;
   align-items: center;
@@ -316,6 +329,10 @@
   border-color: #a95cf0;
   background: rgba(169, 92, 240, 0.3);
 }
+.artifact-slots .slot.filled.mythic {
+  border-color: #e0a526;
+  background: rgba(224, 165, 38, 0.3);
+}
 .epic {
   color: #a95cf0;
 }
@@ -329,6 +346,57 @@
 }
 .artifact.common:not(.owned) {
   border-color: #8a8a8a;
+}
+.artifact.mythic.owned {
+  background: linear-gradient(160deg, #f3cf5b, #b88112);
+  color: #2b2116;
+  border-color: #fff0a8;
+}
+.artifact.mythic:not(.owned) {
+  border-color: #b88112;
+}
+.artifact.mythic.active {
+  outline-color: #e0a526;
+}
+.mythic {
+  color: #a56d00;
+}
+.artifact-drop {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(216, 176, 74, 0.2);
+}
+.artifact-drop.epic {
+  background: rgba(142, 63, 214, 0.16);
+}
+.artifact-drop.common {
+  background: rgba(150, 150, 150, 0.2);
+}
+.artifact-drop.mythic {
+  background: rgba(224, 165, 38, 0.25);
+  font-weight: bold;
+}
+.artifact[hidden] {
+  display: none;
+}
+.artifact-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  margin: 0 0 10px;
+}
+.artifact-filters label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+.artifact-filters select {
+  width: auto;
+  min-width: 110px;
+  padding: 5px 8px;
 }
 .artifact-slots .slot.filled.common {
   border-color: #9a9a9a;

@@ -1,7 +1,7 @@
 import { coopGoldShare, createMatch, forfeit, NO_LOADOUT, stepMatch, submitAnswer, submitClick, type Match, type MatchMode } from '../src/core/multiplayer';
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { Level } from '../src/core/types';
-import { ARTIFACTS, MAX_ACTIVE_ARTIFACTS, rollCoopDropRolls, type Loadout } from '../src/core/upgrades';
+import { ARTIFACTS, normalizeActiveArtifacts, rollCoopDropRolls, type Loadout } from '../src/core/upgrades';
 import { createWorld } from '../src/core/world';
 import { MAX_PLAYERS, snapshotFor, type ClientMessage, type RoomInfo, type ServerMessage } from '../src/net/protocol';
 
@@ -43,7 +43,7 @@ const level20 = (n: unknown): number => Math.max(0, Math.min(20, Math.round(Numb
 export function sanitizeLoadout(raw: Partial<Loadout> | undefined): Loadout {
   if (!raw) return NO_LOADOUT;
   const cls = CLASSES.includes(raw.playerClass as string) ? (raw.playerClass as Loadout['playerClass']) : null;
-  const artifacts = (Array.isArray(raw.artifacts) ? raw.artifacts : []).filter((id, i, all) => ARTIFACTS.some((a) => a.id === id) && all.indexOf(id) === i).slice(0, MAX_ACTIVE_ARTIFACTS);
+  const artifacts = normalizeActiveArtifacts((Array.isArray(raw.artifacts) ? raw.artifacts : []).filter((id, i, all) => ARTIFACTS.some((a) => a.id === id) && all.indexOf(id) === i));
   return { wall: level20(raw.wall), lives: level20(raw.lives), houses: level10(raw.houses), laser: level20(raw.laser), missile: level10(raw.missile), artifacts, playerClass: cls, classPower: cls ? level10(raw.classPower) : 0, ...(cls === 'berserker' ? { critDamage: level10(raw.critDamage), doubleSwing: level5(raw.doubleSwing), drain: level5(raw.drain) } : {}), ...(cls === 'berserker' ? { berserk: { rage: level5(raw.berserk?.rage), cleave: level5(raw.berserk?.cleave), execute: level5(raw.berserk?.execute), rampage: level5(raw.berserk?.rampage), lastStand: level5(raw.berserk?.lastStand), bloodbath: level5(raw.berserk?.bloodbath) } } : {}), ...(cls === 'mage' ? { mage: { focus: level5(raw.mage?.focus), chain: level5(raw.mage?.chain), fireball: level5(raw.mage?.fireball), nova: level5(raw.mage?.nova), surge: level5(raw.mage?.surge), missiles: level5(raw.mage?.missiles), meteor: level5(raw.mage?.meteor), overload: level5(raw.mage?.overload), echo: level5(raw.mage?.echo) } } : {}), ...(cls === 'tank' ? { tank: { skin: level5(raw.tank?.skin), retaliate: level5(raw.tank?.retaliate), fortify: level5(raw.tank?.fortify), bulwark: level5(raw.tank?.bulwark), bash: level5(raw.tank?.bash), rally: level5(raw.tank?.rally), unbreakable: level5(raw.tank?.unbreakable), quake: level5(raw.tank?.quake) } } : {}), ...(cls === 'chronomancer' ? { chrono: { slow: level5(raw.chrono?.slow), rewind: level5(raw.chrono?.rewind), bank: level5(raw.chrono?.bank), haste: level5(raw.chrono?.haste), stasis: level5(raw.chrono?.stasis), warp: level5(raw.chrono?.warp) } } : {}), ...(cls === 'healer' ? { healerBuffs: { empower: level5(raw.healerBuffs?.empower), bulk: level5(raw.healerBuffs?.bulk), shield: level5(raw.healerBuffs?.shield), divine: level5(raw.healerBuffs?.divine), swiftness: level5(raw.healerBuffs?.swiftness) } } : {}) };
 }
 

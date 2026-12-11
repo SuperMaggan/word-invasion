@@ -29,6 +29,14 @@ describe('RoomManager', () => {
     });
   });
 
+  it('limits multiplayer loadouts to one active mythic and three artifacts', () => {
+    expect(sanitizeLoadout({ artifacts: ['phoenix-heart', 'hourglass-dominion', 'lucky-coin', 'spice-ledger'] }).artifacts).toEqual([
+      'phoenix-heart',
+      'lucky-coin',
+      'spice-ledger',
+    ]);
+  });
+
   it('lets players join a room by name and makes the first the host', () => {
     const rooms = new RoomManager([level]);
     const a = client();

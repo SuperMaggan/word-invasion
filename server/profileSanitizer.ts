@@ -1,6 +1,6 @@
 import { MAX_DIFFICULTY } from '../src/core/difficulty';
 import type { PlayerProfile } from '../src/core/types';
-import { ARTIFACTS, CLASSES, MAX_ACTIVE_ARTIFACTS, UPGRADES } from '../src/core/upgrades';
+import { ARTIFACTS, CLASSES, normalizeActiveArtifacts, UPGRADES } from '../src/core/upgrades';
 import { ACHIEVEMENTS } from '../src/core/achievements';
 
 export const MAX_GOLD = 1_000_000_000;
@@ -46,7 +46,7 @@ export function sanitizeProfile(raw: unknown): PlayerProfile | null {
     if (values.length > 0) difficultyRewards[level] = values;
   }
   const artifacts = strings(raw.artifacts, (id) => ARTIFACTS.some((a) => a.id === id));
-  const activeArtifacts = strings(raw.activeArtifacts, (id) => artifacts.includes(id)).slice(0, MAX_ACTIVE_ARTIFACTS);
+  const activeArtifacts = normalizeActiveArtifacts(strings(raw.activeArtifacts, (id) => artifacts.includes(id)), artifacts);
   const profile: PlayerProfile = {
     id: raw.id.slice(0, MAX_KEY_LENGTH),
     name: typeof raw.name === 'string' ? raw.name.slice(0, MAX_KEY_LENGTH) : '',

@@ -3,12 +3,12 @@ import { abilityStatuses, castMage, mageFollowups, lastBreath, activatePickup, b
 import { empowerBonus } from '../core/buffs';
 import { accuracy, commitRun, emptyRun, recordKill, recordMiss, type RunStats } from '../core/stats';
 import { addGold, applyAnswer, clearDifficulty } from '../core/game';
-import { allBossesSlain, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing, cleave, bloodbath, strike, quake } from '../core/battle';
+import { allBossesSlain, chainStrike, clickCloudWord, cloudHit, createBattle, ENEMY_GOLD, enemyTypesAt, type Enemy, fire, fireMiss, isBoss, isDefeated, isSummoned, stepBattle, swing, cleave, bloodbath, strike, quake } from '../core/battle';
 import { addExp, ENEMY_EXP, playerLevel } from '../core/experience';
 import { bossLivesFor, difficultySettings, enemyQuota, MAX_DIFFICULTY } from '../core/difficulty';
 import { ENEMY_INFO, markEnemiesSeen } from '../core/enemies';
 import type { PlayerProfile } from '../core/types';
-import { dropArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, FACTORY_SECONDS, factoryGold, freezeSeconds, goldForKill, interestOn, laserDamage, mageAreaRadius, rollCrit, maxLives, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
+import { dropArtifact, hasArtifact, harvesterLevelsOf, critGearOf, drainHeal, healAmount, loadoutOf, equippedArtifacts, type ArtifactDef, artifactTier, FACTORY_SECONDS, factoryPayout, freezeSeconds, goldForKill, interestOn, laserDamage, luckyDiceChance, mageAreaRadius, rollCrit, maxLives, spiceDeliveryMultiplier, swingDamage, upgradeLevel, berserkLevelsOf, planShot, cleaveChance, rampageShots, NO_FURY, type Fury, tankLevelsOf, retaliateChance, bulwarkChance, quakeDistance, mageLevelsOf, surgeBonus, focusBonus } from '../core/upgrades';
 import { canvasToWorld, drawEnemyIcon, renderWorld } from '../ui/worldRenderer';
 import { avatarOf } from '../ui/avatars';
 import { skullSvg } from '../ui/skullIcons';
@@ -126,7 +126,17 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
   let factoryEarned = 0;
   let droppedArtifact: ArtifactDef | undefined;
   let factoryClock = 0;
+  let factoryPayoutCount = 0;
   let fieldClock = 0;
+  let sandglassClock = 30;
+  let answerCount = 0;
+  let nonCritShots = 0;
+  let scholarStreak = 0;
+  let scholarBonusSeconds = 0;
+  let critHealCooldown = 0;
+  let bossesDefeated = 0;
+  let phoenixHeartUsed = false;
+  let wormWardUsed = false;
   let drainCarry = 0;
   let fury: Fury = NO_FURY;
   let breathSpent = false;
@@ -199,7 +209,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       profile = cleared.profile;
       profile = recordQuestEvent(profile, { kind: 'clear', difficulty: settings.level });
       firstClearGold = cleared.goldReward;
-      interest = interestOn(profile, killGold + factoryEarned + harvesterEarned);
+      interest = interestOn(profile, killGold + factoryEarned + harvesterEarned, bossesDefeated);
       profile = { ...profile, gold: profile.gold + interest };
     }
     profile = updateAchievements(profile);
@@ -245,19 +255,45 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     const splashRadius = profile.playerClass === 'mage' ? mageAreaRadius(upgradeLevel(profile, 'mage-power')) : 0;
     const berserker = profile.playerClass === 'berserker';
     const berserk = berserker ? berserkLevelsOf(profile) : undefined;
-    const gear = critGearOf(equippedArtifacts(profile));
-    const plan = planShot(berserk, fury, battle.baseHealth, damage, berserker ? upgradeLevel(profile, 'crit-chance') : 0, berserker ? upgradeLevel(profile, 'crit-damage') : 0, Math.random, gear);
-    const roll = berserker ? plan : rollCrit(damage, 0, 0, Math.random, gear.chance, false, gear.damage);
+    const artifacts = equippedArtifacts(profile);
+    const gear = critGearOf(artifacts);
+    const shotGear = { ...gear, chance: gear.chance + luckyDiceChance(artifacts, nonCritShots) };
+    const critPlan = planShot(berserk, fury, battle.baseHealth, damage, berserker ? upgradeLevel(profile, 'crit-chance') : 0, berserker ? upgradeLevel(profile, 'crit-damage') : 0, Math.random, shotGear);
+    const roll = berserker ? critPlan : rollCrit(damage, 0, 0, Math.random, shotGear.chance, false, shotGear.damage);
     const goldFor = (g: number) => goldForKill(profile, g, settings.goldMultiplier);
-    const result = fire(battle, typed, goldFor, roll.damage, undefined, level!.words, Math.random, splashRadius, roll.crit, berserker ? plan.execute : 0, focusBonus(mage?.focus ?? 0));
+    const result = fire(battle, typed, goldFor, roll.damage, undefined, level!.words, Math.random, splashRadius, roll.crit, berserker ? critPlan.execute : 0, focusBonus(mage?.focus ?? 0));
     battle = result.state;
     if (result.hit) {
       if (coachFirstAnswer) clearAnswerHint();
+      answerCount++;
+      scholarStreak = Math.min(5, scholarStreak + 1);
+      if (hasArtifact(profile, 'scholars-seal') && scholarStreak >= 5) scholarBonusSeconds = 8;
+      if (hasArtifact(profile, 'lucky-dice')) nonCritShots = roll.crit ? 0 : Math.min(10, nonCritShots + 1);
+      const artifactHits: { enemy: Enemy; killed: boolean }[] = [];
+      const chain = (chainDamage: number) => {
+        const chained = chainStrike(battle, result.hit!.pos, result.hit!.id, chainDamage, goldFor, undefined, level!.words);
+        battle = chained.state;
+        artifactHits.push(...chained.hits);
+      };
+      if (roll.crit && result.killed && hasArtifact(profile, 'executioner-axe')) {
+        const spill = Math.floor(Math.max(0, roll.damage - result.hit.lives) / 2);
+        if (spill > 0) chain(spill);
+      }
+      if (answerCount % 8 === 0 && hasArtifact(profile, 'sharp-lens')) chain(1);
+      if (answerCount % 6 === 0 && hasArtifact(profile, 'echo-prism')) chain(Math.max(1, Math.round(roll.damage * 0.5)));
+      if (answerCount % 10 === 0 && hasArtifact(profile, 'hourglass-dominion')) {
+        battle = {
+          ...battle,
+          enemies: battle.enemies.map((enemy) => isBoss(enemy.type) ? enemy : { ...enemy, stasis: Math.max(2, enemy.stasis ?? 0) }),
+          slowTtl: Math.max(battle.slowTtl ?? 0, 2),
+          slowFactor: Math.min(battle.slowFactor ?? 1, 0.5),
+        };
+      }
       profile = applyAnswer(profile, level!, result.hit.word, typed);
-      const hits = [...(result.hits ?? [])];
+      const hits = [...(result.hits ?? []), ...artifactHits];
       if (berserker) {
-        fury = plan.fury;
-        if (plan.heal > 0) battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + plan.heal) };
+        fury = critPlan.fury;
+        if (critPlan.heal > 0) battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + critPlan.heal) };
         if (berserk && Math.random() < cleaveChance(berserk.cleave)) {
           const cleft = cleave(battle, result.hit.pos, result.hit.id, goldFor, undefined, level!.words);
           battle = cleft.state;
@@ -270,7 +306,7 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
         battle = follow.state;
         hits.push(...follow.hits);
       }
-      settleKills(hits);
+      settleKills(hits, 1, roll.crit);
       return;
     }
     const taken = takePickup(battle, ME, typed);
@@ -306,13 +342,15 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     if (typed) {
       fury = { ...fury, streak: 0 };
+      scholarStreak = 0;
+      scholarBonusSeconds = 0;
       run.wrongEntries++;
       battle = fireMiss(battle);
     }
   }
 
   /** Rewards the kills among `hits` (gold, exp, drops, drain) and ends the level when its goal is met. `share` scales the rewards (harvester turret kills pay half and give no word credit). */
-  function settleKills(hits: { enemy: Enemy; killed: boolean }[], share = 1): void {
+  function settleKills(hits: { enemy: Enemy; killed: boolean }[], share = 1, critical = false): void {
     {
       for (const { enemy, killed } of hits) {
         if (!killed) continue;
@@ -324,12 +362,18 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
           if (drained.heal > 0) battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + drained.heal) };
         }
         const gold = share === 1 ? goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier) : Math.max(1, Math.round(goldForKill(profile, ENEMY_GOLD[enemy.type], settings.goldMultiplier) * share));
-        const exp = share === 1 ? ENEMY_EXP[enemy.type] : Math.max(1, Math.round(ENEMY_EXP[enemy.type] * share));
+        const scholarBonus = scholarBonusSeconds > 0 && hasArtifact(profile, 'scholars-seal') ? 1.2 : 1;
+        const exp = share === 1 ? Math.round(ENEMY_EXP[enemy.type] * scholarBonus) : Math.max(1, Math.round(ENEMY_EXP[enemy.type] * scholarBonus * share));
         profile = addGold(profile, gold);
         killGold += gold;
         profile = addExp(profile, exp);
         killExp += exp;
         if (!isSummoned(enemy.type)) profile = recordQuestEvent(profile, { kind: 'kill', enemyType: enemy.type });
+        if (isBoss(enemy.type)) bossesDefeated++;
+        if (critical && hasArtifact(profile, 'rabbit-foot') && critHealCooldown <= 0 && battle.baseHealth < battle.maxHealth) {
+          battle = { ...battle, baseHealth: Math.min(battle.maxHealth, battle.baseHealth + 1) };
+          critHealCooldown = 15;
+        }
         if (share === 1 && !isSummoned(enemy.type)) {
           sessionMastered.push(enemy.word.id);
           recordKill(run, enemy.word);
@@ -345,7 +389,9 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
       void repo.save(profile);
       const bossKill = hits.find(({ enemy, killed }) => killed && isBoss(enemy.type));
       if (bossKill) {
-        const drop = dropArtifact(profile, Math.random, bossKill.enemy.type === 'raid' ? 'epic' : 'boss');
+        const drop = bossKill.enemy.type === 'raid'
+          ? dropArtifact(profile, Math.random, 'mythic') ?? dropArtifact(profile, Math.random, 'epic')
+          : dropArtifact(profile, Math.random, 'boss');
         if (drop) {
           profile = drop.profile;
           droppedArtifact = drop.artifact;
@@ -361,6 +407,8 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     const dt = realDt * speed;
     last = now;
     run.seconds += realDt;
+    scholarBonusSeconds = Math.max(0, scholarBonusSeconds - dt);
+    critHealCooldown = Math.max(0, critHealCooldown - dt);
     const spread = (side: number, other: number) => Math.min(MAX_FIELD_STRETCH, Math.max(1, side / other));
     battle = stepBattle(battle, dt, level, sessionMastered, world, Math.random, upgradeLevel(profile, 'wall'), settings, {
       spawnStretch: { x: spread(canvas.clientWidth, canvas.clientHeight), y: spread(canvas.clientHeight, canvas.clientWidth) },
@@ -379,14 +427,32 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
         settleKills(struck.hits);
       }
     }
+    if (isDefeated(battle) && hasArtifact(profile, 'phoenix-heart') && !phoenixHeartUsed) {
+      phoenixHeartUsed = true;
+      battle = {
+        ...battle,
+        baseHealth: 1,
+        freeze: Math.max(battle.freeze, 2),
+        popups: [...battle.popups, { pos: { x: 0, y: -world.base.wallRadius - 10 }, amount: 0, label: 'Phoenix heart!', ttl: 2 }],
+      };
+    }
     for (const e of battle.landed) if (!isSummoned(e.type)) recordMiss(run, e.word);
     if (battle.landed.length > 0) fury = { ...fury, streak: 0 };
-    battle = stepWorm(battle, dt, level);
+    battle = stepWorm(battle, dt, level, Math.random, hasArtifact(profile, 'worm-ward') && !wormWardUsed ? 2 : 0);
+    if (battle.worm?.ttl && battle.worm.ttl > 0 && hasArtifact(profile, 'worm-ward')) wormWardUsed = true;
+    if (hasArtifact(profile, 'sandglass')) {
+      sandglassClock -= dt;
+      if (sandglassClock <= 0) {
+        sandglassClock += 30;
+        battle = { ...battle, slowTtl: Math.max(battle.slowTtl ?? 0, 2), slowFactor: Math.min(battle.slowFactor ?? 1, 0.5) };
+      }
+    }
     if (battle.turretKills) settleKills(battle.turretKills.map((enemy) => ({ enemy, killed: true })), 0.5);
     battle = stepPickups(battle, dt, level, harvesterCount > 0 && (battle.fields?.length ?? 0) > 0 && freeSlot(battle.harvesters ?? [], harvesterCount) !== null ? [...pickupSpecs, { owner: ME, kind: 'harvester' }] : pickupSpecs);
     if (battle.harvested) {
-      profile = addGold(profile, battle.harvested);
-      harvesterEarned += battle.harvested;
+      const deliveryGold = Math.round(battle.harvested * spiceDeliveryMultiplier(profile));
+      profile = addGold(profile, deliveryGold);
+      harvesterEarned += deliveryGold;
     }
     const seen = markEnemiesSeen(profile, battle.enemies.map((e) => e.type));
     if (seen !== profile) {
@@ -403,7 +469,8 @@ export async function runLevel(initial: PlayerProfile, levelId: string, difficul
     }
     while (factoryClock >= FACTORY_SECONDS) {
       factoryClock -= FACTORY_SECONDS;
-      const gold = factoryGold(profile);
+      factoryPayoutCount++;
+      const gold = factoryPayout(profile, factoryPayoutCount);
       profile = addGold(profile, gold);
       factoryEarned += gold;
     }
@@ -501,9 +568,9 @@ export async function showLevelComplete(profile: PlayerProfile, levelId: string,
   if (summary.artifact) {
     const drop = root.querySelector<HTMLElement>('.artifact-drop')!;
     drop.hidden = false;
-    drop.classList.toggle('epic', !!summary.artifact.epic);
-    drop.classList.toggle('common', !!summary.artifact.common);
-    const source = summary.artifact.epic ? 'The raid boss dropped an EPIC' : summary.artifact.common ? 'An enemy dropped a common' : 'The boss dropped an';
+    const tier = artifactTier(summary.artifact);
+    drop.classList.add(tier);
+    const source = tier === 'mythic' ? 'The raid boss dropped a MYTHIC' : tier === 'epic' ? 'The raid boss dropped an EPIC' : tier === 'common' ? 'An enemy dropped a common' : 'The boss dropped an';
     drop.textContent = `${source} artifact: ${summary.artifact.icon} ${summary.artifact.name}! ${summary.artifact.description}`;
   }
   const table = root.querySelector('table')!;
